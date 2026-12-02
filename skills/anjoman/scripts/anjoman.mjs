@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 // Anjoman skill client. One file, no dependencies, Node 18+.
 //
-// Sends a request to Anjoman's agent (POST /agent/chat) with the user's API key and prints the result for an AI agent
-// to read: the answer, what it cost, which sources answered with their receipts, and the conversation id for a follow-up.
-// Anjoman does the planning, the choice of miners, the combining and the recovery; this file only carries the request.
+// Turns what the user wants to accomplish into a complete request (free: nothing is sent to the network and nothing is
+// charged), then, once the user has approved that exact text, sends it to Telegraph with the user's API key and prints
+// the result for an AI agent to read: the answer, whether it was fulfilled in full, what it cost, and the receipt.
+// Anjoman develops the request; Telegraph decides how to fulfil it. This file only carries them.
 //
-//   node anjoman.mjs ask "What is the BTC price?" [--conversation <id>] [--max-spend <usd>] [--pay <how>] [--json] [--quiet]
+//   node anjoman.mjs ask "I want to know whether to invest in X"   develop the request, show it to the user, stop (exit 3)
+//   node anjoman.mjs ask --approved "<the approved request>" [--max-spend <usd>] [--pay <how>] [--json]
+//                                              send exactly that text; this is what costs money
+//   node anjoman.mjs ask "<the user's change>" --previous "<the request>"   revise a developed request
 //   node anjoman.mjs auto "BTC price" [--intent X --params JSON] [--pay <how>] [--json]   auto-routed ask: the node picks the miner
 //   node anjoman.mjs miner <id|slug> ["question"] [--intent X --params JSON | --endpoint /p --method GET --payload JSON] [--pay <how>]
 //                                              miner call: one named miner, no routing
 //   --pay escrow|solana|evm                    how the account pays (default escrow, or ANJOMAN_PAY)
-//   node anjoman.mjs job <jobId> [--wait]      read a request that is still running, or ended
-//   node anjoman.mjs cancel <jobId>            stop a request that is still running
 //   node anjoman.mjs balance                   the account's escrow balance and recent spend
 //   node anjoman.mjs login                     save the API key (read from the terminal or standard input)
 //   node anjoman.mjs rule                      print the short always-on rule for an agent's instruction file
 
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -25,21 +28,15 @@ import { pathToFileURL } from "node:url";
 const DEFAULT_URL = "https://backend.telegraphprotocol.com";
 /** The Telegraph node, read only to match a miner's slug and id for a miner call. */
 const DEFAULT_NODE_URL = "https://devnode.telegraphprotocol.com";
-/** An auto-routed ask or a miner call answers in one reply: the node's own deadline is 60 seconds, plus payment. */
+/** An ask answers in one reply (the node's own deadline is 60 seconds, plus payment), and a request takes up to 90 seconds to develop. */
 const ENGINE_WAIT_MS = 120_000;
 /**
  * The user sets their spending limit in Anjoman, on their account, and the backend applies it to every request from the
- * account, whatever is sent here. This script adds no cap of its own unless --max-spend or ANJOMAN_MAX_SPEND_USD asks for
- * a lower one for a session; with neither set, the account's limit (or, with none, its balance) is all that applies.
- * When a cap applies, the backend stops the job at that amount and asks for approval. It holds back each call's quoted
- * ceiling (about $0.26) from the cap while the call runs and gives back what the call did not cost, so a request that asks
- * several specialists at once needs a cap with room for each, well above what such a request really costs.
+ * account, whatever is sent here. This script adds no ceiling of its own unless --max-spend or ANJOMAN_MAX_SPEND_USD asks
+ * for a lower one: with neither set, an approved request may cost up to $0.26 (the most the node takes per ask, held while
+ * it runs and billed only for the miners whose answers are used), and the account's limit still applies.
  */
 const DEFAULT_MAX_SPEND_USD = undefined;
-/** How long a request that outlives its connection is followed before handing back its job id. */
-const DEFAULT_WAIT_MINUTES = 15;
-const POLL_MS = 3_000;
-const CLOSE_OUT_MS = 10_000;
 const EXIT = { ok: 0, error: 1, usage: 2, needsApproval: 3 };
 
 const env = process.env;
@@ -117,6 +114,7 @@ function hintFor(status) {
   if (status === 401) return "The API key was rejected: it may be wrong, expired or revoked. Ask the user to check or create a key at https://anjoman.ai/dashboard/api-keys.";
   if (status === 402) return "The account cannot pay for this. Ask the user to add funds in Anjoman (Deposit in the wallet menu).";
   if (status === 403) return "This key is not allowed to do that.";
+  if (status === 409) return "The same request was already sent. Its result is in the account's history (Jobs in Anjoman); do not send it again unless the user asks.";
   if (status === 429) return "Too many requests (a key makes up to 30 a minute). Wait a minute and try again.";
   return "";
 }
@@ -150,32 +148,6 @@ async function api(method, path, body, { signal } = {}) {
   if (!res.ok) throw await failureOf(res, path);
   const text = await res.text();
   return text ? JSON.parse(text) : {};
-}
-
-/** Server-sent events as { event, data } objects, as they arrive. */
-async function* events(res) {
-  const decoder = new TextDecoder();
-  let buffer = "";
-  for await (const chunk of res.body) {
-    buffer += decoder.decode(chunk, { stream: true }).replace(/\r\n/g, "\n");
-    let end;
-    while ((end = buffer.indexOf("\n\n")) !== -1) {
-      const frame = buffer.slice(0, end);
-      buffer = buffer.slice(end + 2);
-      let event = "message";
-      const data = [];
-      for (const line of frame.split("\n")) {
-        if (line.startsWith("event:")) event = line.slice(6).trim();
-        else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
-      }
-      if (data.length === 0) continue;
-      try {
-        yield { event, data: JSON.parse(data.join("\n")) };
-      } catch {
-        // A frame that is not JSON carries nothing we use.
-      }
-    }
-  }
 }
 
 // ─── ask ────────────────────────────────────────────────────────────────────────────────────────
@@ -224,7 +196,6 @@ function spendCap(flag) {
 
 /** Dollars to the cent, with more digits only where a small amount needs them: $0.50, $0.0123. */
 const usd = (n) => (typeof n === "number" ? `$${n.toFixed(4).replace(/(\.\d{2}\d*?)0+$/, "$1")}` : "unknown");
-const seconds = (ms) => (typeof ms === "number" ? `${(ms / 1000).toFixed(1)}s` : "");
 
 async function readMessage(words) {
   if (words.length === 1 && words[0] === "-") {
@@ -235,175 +206,70 @@ async function readMessage(words) {
   return words.join(" ").trim();
 }
 
+/**
+ * Develops what the user wants into the complete request to approve, or sends one they approved. Developing is free and
+ * sends nothing to the network; it always ends by asking the agent to show the result to the user (exit code 3).
+ */
 async function ask(args) {
-  const { flags, rest } = parseFlags(args, { conversation: "value", "max-spend": "value", pay: "value", json: "boolean", quiet: "boolean", wait: "value" });
-  const message = await readMessage(rest);
-  if (!message) throw new Fail('Give the request, e.g. node anjoman.mjs ask "What is the BTC price in USD?"', EXIT.usage);
-  const maxSpendUsd = spendCap(flags["max-spend"]);
-  const payment = paymentFields(flags.pay);
-  const waitMs = Number(flags.wait ?? DEFAULT_WAIT_MINUTES) * 60_000;
-  const progress = (text) => {
-    if (!flags.quiet && !flags.json) process.stderr.write(`… ${text}\n`);
-  };
+  const { flags, rest } = parseFlags(args, { approved: "boolean", previous: "value", context: "value", "max-spend": "value", pay: "value", json: "boolean" });
+  const text = await readMessage(rest);
+  if (!text) throw new Fail('Give the request, e.g. node anjoman.mjs ask "I want to know whether to invest in X"', EXIT.usage);
+  if (flags.approved) return sendApproved(text, flags);
 
-  const run = { conversationId: flags.conversation, jobId: undefined, steps: [], done: undefined, error: undefined };
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), waitMs);
-  try {
-    const key = requireKey();
-    let res;
-    try {
-      res = await fetch(`${apiUrl()}/agent/chat`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "text/event-stream, application/json" },
-        body: JSON.stringify({ message, ...(flags.conversation && { conversationId: flags.conversation }), ...(maxSpendUsd !== undefined && { maxSpendUsd }), ...payment }),
-        signal: controller.signal,
-      });
-    } catch (err) {
-      throw new Fail(`Could not reach Anjoman at ${apiUrl()}: ${err instanceof Error ? err.message : String(err)}`);
-    }
-    if (!res.ok) throw await failureOf(res, "/agent/chat");
-
-    try {
-      for await (const { event, data } of events(res)) {
-        if (event === "conversation") run.conversationId = data.conversationId;
-        else if (event === "job") run.jobId = data.jobId;
-        else if (event === "status") progress(data.message || data.stage);
-        else if (event === "trace") run.steps = data.steps || [];
-        else if (event === "done") run.done = data;
-        else if (event === "error") run.error = data.message || "The request failed.";
-      }
-    } catch (err) {
-      // The connection dropped. The request keeps running on Anjoman's side, so it is followed by its job below.
-      if (!run.jobId) throw new Fail(`The connection to Anjoman was lost before the request started: ${err instanceof Error ? err.message : String(err)}`);
-      progress("connection lost; following the job");
-    }
-
-    if (!run.done && !run.error && run.jobId) progress("the stream ended early; following the job");
-
-    // The job holds the cost and the final state. One that ended without its `done` event (a dropped connection, a long
-    // job) is followed until it ends; one that just finished gets a few seconds to be closed out, so its cost is there.
-    let job;
-    if (run.jobId) {
-      try {
-        job = await followJob(run.jobId, run.done || run.error ? CLOSE_OUT_MS : waitMs, progress);
-      } catch (err) {
-        // An answer already received is never thrown away because the job's record could not be read.
-        if (run.done) progress(`could not read the job's final state (${err instanceof Error ? err.message : String(err)})`);
-        else if (run.error) progress("could not read the job's final state");
-        else if (err instanceof Fail && /^404 /.test(err.message)) {
-          throw new Fail(
-            "Anjoman ended the request without an answer and has no record of the job. A first message that fails is discarded, and nothing is charged. Try the request again; if it keeps failing, tell the user.",
-          );
-        } else throw err;
-      }
-    } else if (!run.done && !run.error) {
-      throw new Fail("Anjoman closed the connection without an answer. Nothing is known to have been charged. Try the request again.");
-    }
-    const result = summarise(run, job);
-    print(result, flags.json);
-    process.exitCode = result.status === "waiting_authorization" ? EXIT.needsApproval : result.failed ? EXIT.error : EXIT.ok;
-  } finally {
-    clearTimeout(timer);
-  }
+  const developed = await api(
+    "POST",
+    "/develop",
+    { objective: text, ...(flags.context && { context: flags.context }), ...(flags.previous && { previousPrompt: flags.previous }) },
+    { signal: AbortSignal.timeout(ENGINE_WAIT_MS) },
+  );
+  printDeveloped(developed, flags.json);
+  process.exitCode = EXIT.needsApproval;
 }
 
-/** The job's state: once it has ended, or when `waitMs` runs out. */
-async function followJob(jobId, waitMs, progress) {
-  const until = Date.now() + waitMs;
-  for (;;) {
-    const job = await api("GET", `/agent/jobs/${encodeURIComponent(jobId)}`);
-    if (job.status !== "running" || Date.now() >= until) return job;
-    progress("still working");
-    await new Promise((r) => setTimeout(r, Math.min(POLL_MS, Math.max(250, until - Date.now()))));
-  }
-}
-
-function stepLine(s, i) {
-  const who = s.miner ? `${s.miner.name || s.miner.slug}${s.routedBy === "node" || !s.miner.rank ? "" : ` (rank ${s.miner.rank})`}` : s.status === "answered" ? "knowledge base" : "no miner";
-  const parts = [`${i + 1}. ${s.intent} → ${who}: ${s.status}`];
-  if (s.durationMs) parts.push(seconds(s.durationMs));
-  if (s.delivery && s.delivery !== "specialist") parts.push(`fallback: ${s.delivery.replace(/_/g, " ")}`);
-  if (s.missing) parts.push(`missing: ${s.missing}`);
-  if (s.status !== "answered" && s.reason) parts.push(`reason: ${s.reason}`);
-  if (s.needsInput?.length) parts.push(`needs from the user: ${s.needsInput.join(", ")}`);
-  return parts.join(" · ");
-}
-
-function receiptOf(s) {
-  const r = s.receipt;
-  if (!r) return undefined;
-  if (typeof r === "string") return r;
-  const id = r.receiptHash ?? r.receipt_hash ?? r.hash ?? r.txHash ?? r.id;
-  return typeof id === "string" ? id : JSON.stringify(r).slice(0, 160);
-}
-
-/** Everything the caller needs, as one structure: the printed report and `--json` both come from it. */
-function summarise(run, job) {
-  const done = run.done;
-  const answer = done?.answer ?? job?.answer ?? "";
-  const status = job?.status === "waiting_authorization" ? "waiting_authorization" : (done?.status ?? job?.outcome ?? job?.status ?? "unknown");
-  // A cap that stopped the job needs the user, not a retry; every other way of not answering is a failure.
-  const failed = status !== "waiting_authorization" && (!answer || status === "failed" || job?.status === "failed" || Boolean(run.error));
-  return {
-    answer,
-    status,
-    jobStatus: job?.status,
-    failed,
-    error: run.error ?? (job?.status === "failed" ? job.error || job.reason || "The request failed." : undefined),
-    reason: job?.reason,
-    costUsd: job?.costUsd ?? null,
-    conversationId: run.conversationId ?? job?.conversationId,
-    jobId: run.jobId ?? job?.id,
-    steps: run.steps.map((s) => ({
-      intent: s.intent,
-      status: s.status,
-      miner: s.miner?.slug,
-      routedBy: s.routedBy,
-      delivery: s.delivery,
-      missing: s.missing,
-      reason: s.reason,
-      durationMs: s.durationMs,
-      receipt: receiptOf(s),
-    })),
-    stepLines: run.steps.map(stepLine),
-    sources: done?.sources ?? [],
-    files: done?.files ?? [],
-    timings: done?.timings,
-    stillRunning: job?.status === "running",
-  };
-}
-
-function print(r, asJson) {
+function printDeveloped(d, asJson) {
   if (asJson) {
-    const { stepLines: _lines, ...out } = r;
-    console.log(JSON.stringify(out, null, 2));
+    console.log(JSON.stringify(d.type === "prompt" ? { status: "needs_approval", request: d.prompt } : { status: "needs_answer", question: d.question }, null, 2));
     return;
   }
-  const out = [];
-  if (r.answer) out.push(r.answer.trim(), "");
-  if (r.stillRunning) out.push(`The request is still running. Read it later with: node anjoman.mjs job ${r.jobId} --wait`, "");
-  if (r.error) out.push(`Error: ${r.error}`, "");
-  out.push("— Anjoman —");
-  const label = { complete: "complete", partial: "PARTIAL — only part of the request was answered", failed: "FAILED", unsupported: "UNSUPPORTED — the network has nothing for this", waiting_authorization: "STOPPED — it reached the spend cap and needs the user's approval" }[r.status] ?? r.status;
-  out.push(`Status: ${label}`);
-  out.push(`Cost: ${usd(r.costUsd)}`);
-  if (r.conversationId) out.push(`Conversation: ${r.conversationId}  (pass --conversation ${r.conversationId} to continue it)`);
-  if (r.jobId) out.push(`Job: ${r.jobId}`);
-  if (r.stepLines.length) out.push("Steps:", ...r.stepLines.map((l) => `  ${l}`));
-  const receipts = r.steps.filter((s) => s.receipt);
-  if (receipts.length) out.push("Receipts:", ...receipts.map((s) => `  ${s.intent}: ${s.receipt}`));
-  const named = r.sources.map((s) => `${s.intent}${s.miner ? ` — ${s.miner.name || s.miner.slug}` : s.kind === "docs" ? " — Telegraph docs" : ""}${s.delivery && s.delivery !== "specialist" ? ` (${s.delivery.replace(/_/g, " ")})` : ""}${s.receiptHash ? ` [receipt ${s.receiptHash}]` : ""}`);
-  if (named.length) out.push("Sources:", ...named.map((l) => `  ${l}`));
-  if (r.files.length) out.push("Files made (download in the Anjoman app):", ...r.files.map((f) => `  ${f.name} (${f.size} bytes)`));
-  if (r.status === "waiting_authorization") out.push("", "It stopped at a spending limit. Tell the user what it stopped at and ask whether to continue. A limit the user set in Anjoman can only be raised there (the spend limit button in the chat, at anjoman.ai); --max-spend can only lower it. Never raise or remove a limit yourself.");
-  if (r.status === "partial") out.push("", "Tell the user which parts are missing (see Steps). Do not present the answer as complete.");
-  console.log(out.join("\n"));
+  if (d.type === "clarification") {
+    console.log(
+      [
+        d.question,
+        "",
+        "— Anjoman · one question —",
+        "Nothing was sent and nothing was charged.",
+        'Ask the user this, then run ask again with their answer added to what they wanted: node anjoman.mjs ask "<what they wanted, with their answer>"',
+      ].join("\n"),
+    );
+    return;
+  }
+  console.log(
+    [
+      d.prompt.trim(),
+      "",
+      "— Anjoman · developed request —",
+      "Status: NOT SENT. Nothing was charged.",
+      "Show the user the request above, word for word, and ask them to approve it, change it, or cancel.",
+      'To send it exactly as written: node anjoman.mjs ask --approved "<the request>" [--max-spend <usd>]',
+      'To change it: node anjoman.mjs ask "<the user\'s change>" --previous "<the request>"',
+      "Never send it, or a changed version, without the user's approval of that exact text.",
+    ].join("\n"),
+  );
+}
+
+/** One key per approved text and way of paying, for each minute: a retry is refused by the account instead of paid again. */
+const idempotencyKey = (text, payment) => `${createHash("sha256").update(JSON.stringify([text, payment])).digest("hex").slice(0, 32)}:${Math.floor(Date.now() / 60_000)}`;
+
+async function sendApproved(text, flags) {
+  const payment = paymentFields(flags.pay);
+  const cap = spendCap(flags["max-spend"]);
+  const body = { query: text, ...payment, ...(cap !== undefined && { maxBudgetUsd: cap }), idempotencyKey: idempotencyKey(text, payment) };
+  printEngine(await api("POST", "/engine/ask", body, { signal: AbortSignal.timeout(ENGINE_WAIT_MS) }), "approved request", flags.json);
 }
 
 // ─── auto, miner ────────────────────────────────────────────────────────────────────────────────
-// Straight to the Telegraph node through the account, without Anjoman's agent: no planning and no written answer, just the
-// miner's answer in the intent's fields. Paid by the account like `ask` (--pay). Paid on Solana, an auto-routed ask goes
+// Straight to the Telegraph node through the account, with no developing step: the question goes as given, and the
+// answer comes back in the intent's fields. Paid by the account like `ask` (--pay). Paid on Solana, an auto-routed ask goes
 // without the budget, so one miner answers.
 
 function jsonObject(name, raw) {
@@ -500,35 +366,18 @@ function printEngine(r, kind, asJson) {
   if (out.receipt) lines.push(`Receipt: ${out.receipt}`);
   if (out.missing?.length) lines.push(`Missing: ${out.missing.join(", ")}`);
   if (out.warnings?.length) lines.push(`Warnings: ${out.warnings.join("; ")}`);
-  if (out.status === "partial") lines.push("", "Tell the user which fields are missing. Do not present the answer as complete.");
+  if (out.status === "partial") lines.push("", "Tell the user which parts are missing. Do not present the answer as complete.");
   console.log(lines.join("\n"));
 }
 
-// ─── job, cancel, balance ───────────────────────────────────────────────────────────────────────
-
-async function job(args) {
-  const { flags, rest } = parseFlags(args, { wait: "boolean", json: "boolean" });
-  const id = rest[0];
-  if (!id) throw new Fail("Give the job id: node anjoman.mjs job <jobId> [--wait]", EXIT.usage);
-  const state = flags.wait ? await followJob(id, DEFAULT_WAIT_MINUTES * 60_000, (t) => process.stderr.write(`… ${t}\n`)) : await api("GET", `/agent/jobs/${encodeURIComponent(id)}`);
-  if (flags.json) return console.log(JSON.stringify(state, null, 2));
-  if (state.answer) console.log(`${state.answer.trim()}\n`);
-  console.log(["— Anjoman —", `Job: ${state.id ?? id}`, `State: ${state.status}${state.outcome ? ` (${state.outcome})` : ""}`, `Cost: ${usd(state.costUsd)}`, state.reason ? `Reason: ${state.reason}` : "", state.error ? `Error: ${state.error}` : "", state.conversationId ? `Conversation: ${state.conversationId}` : ""].filter(Boolean).join("\n"));
-  if (state.status === "waiting_authorization") process.exitCode = EXIT.needsApproval;
-}
-
-async function cancel(args) {
-  const id = args[0];
-  if (!id) throw new Fail("Give the job id: node anjoman.mjs cancel <jobId>", EXIT.usage);
-  const state = await api("POST", `/agent/jobs/${encodeURIComponent(id)}/cancel`, {});
-  console.log(`Job ${id}: ${state.status}`);
-}
+// ─── balance ────────────────────────────────────────────────────────────────────────────────────
 
 async function balance() {
   // The per-message limit is read too, so an agent can tell what holds. An older backend without it just shows none.
-  const [bal, spend, limit] = await Promise.all([
+  const [bal, totals, recent, limit] = await Promise.all([
     api("GET", "/engine/escrow/balance"),
-    api("GET", "/agent/spend?limit=5"),
+    api("GET", "/asks/summary"),
+    api("GET", "/asks?limit=5"),
     api("GET", "/agent/spend/limit").catch(() => ({})),
   ]);
   console.log(
@@ -540,8 +389,8 @@ async function balance() {
       Number(bal.unbilled) > 0 ? `Not yet charged: ${usd(Number(bal.unbilled))} (counted against Spendable)` : "",
       bal.withdrawal ? `Withdrawal requested: ${usd(Number(bal.withdrawal.amount))} (${bal.withdrawal.status}; counted against Spendable)` : "",
       Number(bal.agentDebt) > 0 ? `Owed: ${usd(Number(bal.agentDebt))}` : "",
-      spend.totals ? `Spent so far: ${JSON.stringify(spend.totals)}` : "",
-      ...(spend.jobs || []).map((j) => `  ${j.startedAt ?? ""} ${j.status} ${usd(j.costUsd)}`),
+      totals.asks ? `Spent so far: ${usd(totals.costUsd)} on ${totals.asks} request${totals.asks === 1 ? "" : "s"}${totals.needAttention ? ` (${totals.needAttention} did not end well)` : ""}` : "",
+      ...(recent.asks || []).map((a) => `  ${a.createdAt ?? ""} ${a.status}${a.fulfillment ? ` (${a.fulfillment})` : ""} ${usd(a.costUsd)}`),
       "Top up in Anjoman (Deposit in the wallet menu). Calls with --pay solana are paid from the account's Solana address instead (same menu; free test USDC at https://faucet.circle.com). This script cannot move funds.",
     ]
       .filter(Boolean)
@@ -553,31 +402,32 @@ async function balance() {
 
 const RULE = `<!-- anjoman:start -->
 ## Anjoman for outside intelligence
-When a task needs information or analysis from outside this conversation and the local project (live prices and market data, weather, news, web or academic research, security or compliance checks, wallet or contract risk, fact checks, or multi-source research), use the \`anjoman\` skill instead of searching the web or guessing. Send the user's request to Anjoman as it is; it decides which specialists to use. Continue a topic with the same conversation id. Report its status, cost and sources honestly, and never present a partial answer as complete. Do not use it for editing local code or files, or for anything answerable from the project itself.
+When a task needs information or analysis from outside this conversation and the local project (live prices and market data, weather, news, web or academic research, security or compliance checks, wallet or contract risk, fact checks, or multi-source research), use the \`anjoman\` skill instead of searching the web or guessing. Run \`ask\` with what the user wants to accomplish: Anjoman develops it into the complete request and stops. Show the user that request word for word and send it with \`ask --approved\` only once they approve that exact text. Report its status, cost and receipt honestly, and never present a partial answer as complete. Do not use it for editing local code or files, or for anything answerable from the project itself.
 <!-- anjoman:end -->`;
 
 // ─── Entry ──────────────────────────────────────────────────────────────────────────────────────
 
 const HELP = `Anjoman skill client
 
-  node anjoman.mjs ask "<request>" [--conversation <id>] [--max-spend <usd|none>] [--pay <how>] [--wait <minutes>] [--json] [--quiet]
+  node anjoman.mjs ask "<what the user wants>" [--context "<earlier facts>"] [--previous "<a developed request>"] [--json]
+  node anjoman.mjs ask --approved "<the approved request>" [--max-spend <usd|none>] [--pay <how>] [--json]
   node anjoman.mjs auto "<question>" [--intent <INTENT> --params '<json>'] [--pay <how>] [--json]
   node anjoman.mjs miner <id|slug> ["<question>"] [--intent <INTENT> --params '<json>'] [--pay <how>] [--json]
   node anjoman.mjs miner <id|slug> --endpoint </path> [--method GET|POST] [--payload '<json>'] [--pay <how>] [--json]
-  node anjoman.mjs job <jobId> [--wait] [--json]
-  node anjoman.mjs cancel <jobId>
   node anjoman.mjs balance
   node anjoman.mjs login
   node anjoman.mjs rule
 
 The key is read from ANJOMAN_API_KEY, or from ${keyFile()} after \`login\`.
-Your spending limit is set in Anjoman (the spend limit button in the chat) and applies to every request from your account;
---max-spend or ANJOMAN_MAX_SPEND_USD can only set a lower one. With no limit set, your balance is the limit.
-auto (auto-routed ask) and miner (miner call) go straight to the Telegraph node, without the agent. An auto-routed ask holds
-a budget of $0.26 while it runs and is billed only for the miners whose answers are used; a miner call costs that miner's price.
+ask without --approved turns what the user wants into a complete request and stops (exit code 3), sending nothing and charging
+nothing: show it to the user, and send it with --approved only once they approve that exact text. An approved request holds up
+to $0.26 while it runs (--max-spend or ANJOMAN_MAX_SPEND_USD can only lower that, to no less than $0.01) and is billed only for
+the miners whose answers are used. Your spending limit, set in Anjoman, applies to every request from your account too.
+auto (auto-routed ask) and miner (miner call) send what they are given, as it is, straight to the Telegraph node. A miner call
+costs that miner's price.
 --pay (or ANJOMAN_PAY) chooses how your account pays: escrow (your escrow balance, the default), solana (x402 from your
-account's Solana address) or evm (x402 from its EVM address, wallet-connected accounts only). Paid on Solana, an auto-routed
-ask is answered by one miner, without filling in from the next ones.`;
+account's Solana address) or evm (x402 from its EVM address, wallet-connected accounts only). Paid on Solana, an ask is
+answered by one miner, without filling in from the next ones.`;
 
 export async function main(argv) {
   const [command, ...args] = argv;
@@ -588,10 +438,6 @@ export async function main(argv) {
       return auto(args);
     case "miner":
       return miner(args);
-    case "job":
-      return job(args);
-    case "cancel":
-      return cancel(args);
     case "balance":
       return balance();
     case "login":
@@ -617,4 +463,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
   });
 }
 
-export { spendCap, summarise, parseFlags, events, stepLine, canonicalBody, paymentFields, RULE };
+export { spendCap, parseFlags, canonicalBody, paymentFields, idempotencyKey, RULE };

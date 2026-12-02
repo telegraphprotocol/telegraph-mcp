@@ -7,7 +7,7 @@ import { loadConfig } from "../dist/config.js";
 import { saveWallet, readWalletKey, newKey, walletPath, walletUnreadable } from "../dist/wallet.js";
 import { Dedupe, SpendLog, requestKey } from "../dist/limits.js";
 import { AnjomanApi } from "../dist/api.js";
-import { keyAnswer, keyEngineAnswer, minerKey, routedAskBody } from "../dist/tools.js";
+import { keyEngineAnswer, minerKey, routedAskBody } from "../dist/tools.js";
 import { Payer, billedOf } from "../dist/pay.js";
 
 const home = () => mkdtempSync(join(tmpdir(), "tg-mcp-"));
@@ -144,31 +144,23 @@ function fakeApi(replies) {
   return { calls, restore: () => (globalThis.fetch = original) };
 }
 
-test("key mode asks the account for one JSON reply, sending the key and nothing else", async () => {
-  const api = fakeApi([[200, { conversationId: "c1", jobId: "j1", messageId: "m1", answer: "42", status: "complete", sources: [], costUsd: 0.01 }]]);
+test("key mode develops a request for the user to approve: the key, the objective and nothing else", async () => {
+  const api = fakeApi([[200, { type: "prompt", prompt: "Establish the current price of BTC in USD, with its time and source." }]]);
   try {
-    const r = await new AnjomanApi("http://api.test", KEY).ask({ message: "what is 6x7?" });
-    assert.deepEqual(api.calls[0], { url: "http://api.test/agent/chat", method: "POST", auth: `Bearer ${KEY}`, body: { message: "what is 6x7?", stream: false } });
-    assert.equal(r.answer, "42");
-    assert.equal(r.costUsd, 0.01);
-    assert.equal(keyAnswer(r).isError, undefined);
+    const r = await new AnjomanApi("http://api.test", KEY).develop({ objective: "btc price" });
+    assert.deepEqual(api.calls[0], { url: "http://api.test/develop", method: "POST", auth: `Bearer ${KEY}`, body: { objective: "btc price" } });
+    assert.deepEqual(r, { type: "prompt", prompt: "Establish the current price of BTC in USD, with its time and source." });
   } finally {
     api.restore();
   }
 });
 
-test("key mode follows a job handed back (202) until it ends", { timeout: 20_000 }, async () => {
-  const api = fakeApi([
-    [202, { status: "running", jobId: "j1", conversationId: "c1" }],
-    [200, { id: "j1", status: "running" }],
-    [200, { id: "j1", status: "completed", answer: "late answer", costUsd: 0.02 }],
-  ]);
+test("key mode hands back the one question that is indispensable, and carries earlier context and a request to revise", async () => {
+  const api = fakeApi([[200, { type: "clarification", question: "Which account?" }]]);
   try {
-    const r = await new AnjomanApi("http://api.test", KEY).ask({ message: "slow one" });
-    assert.deepEqual(api.calls.map((c) => c.method + " " + c.url.replace("http://api.test", "")), ["POST /agent/chat", "GET /agent/jobs/j1", "GET /agent/jobs/j1"]);
-    assert.equal(r.answer, "late answer");
-    assert.equal(r.jobId, "j1");
-    assert.equal(r.conversationId, "c1");
+    const r = await new AnjomanApi("http://api.test", KEY).develop({ objective: "check it", context: "Asked about X.", previousPrompt: "Assess X." });
+    assert.deepEqual(api.calls[0].body, { objective: "check it", context: "Asked about X.", previousPrompt: "Assess X." });
+    assert.deepEqual(r, { type: "clarification", question: "Which account?" });
   } finally {
     api.restore();
   }
@@ -177,7 +169,7 @@ test("key mode follows a job handed back (202) until it ends", { timeout: 20_000
 test("key mode passes the API's own reason on when it refuses", async () => {
   const api = fakeApi([[401, { message: "This API key has been revoked. Create a new one in Anjoman.", statusCode: 401 }]]);
   try {
-    await assert.rejects(new AnjomanApi("http://api.test", KEY).ask({ message: "hi" }), /401 from \/agent\/chat: This API key has been revoked/);
+    await assert.rejects(new AnjomanApi("http://api.test", KEY).develop({ objective: "hi" }), /401 from \/develop: This API key has been revoked/);
   } finally {
     api.restore();
   }
@@ -186,7 +178,8 @@ test("key mode passes the API's own reason on when it refuses", async () => {
 test("key mode shows the balance and recent spend, and says how to top up", async () => {
   const api = fakeApi([
     [200, { effectiveBalance: "1.5", escrowBalance: "2", agentDebt: "0", unbilled: "0.2", withdrawal: { status: "waiting_root", amount: "0.3", requestedAt: 1, fallbackAt: 2 } }],
-    [200, { totals: [{ usageKind: "paid", jobs: 1, costUsd: 0.01 }], jobs: [{ status: "completed", costUsd: 0.01, startedAt: "2026-11-16T00:00:00Z", question: "private" }] }],
+    [200, { asks: 1, costUsd: 0.01, needAttention: 0, unpriced: 0 }],
+    [200, { asks: [{ status: "ok", fulfillment: "complete", costUsd: 0.01, createdAt: "2026-11-16T00:00:00Z", prompt: "private" }], hasMore: false }],
   ]);
   try {
     const a = await new AnjomanApi("http://api.test", KEY).account();
@@ -196,7 +189,8 @@ test("key mode shows the balance and recent spend, and says how to top up", asyn
       not_yet_charged_usd: "0.2",
       withdrawal_requested: { status: "waiting_root", amount: "0.3", requestedAt: 1, fallbackAt: 2 },
     });
-    assert.deepEqual(a.recent_jobs, [{ status: "completed", cost_usd: 0.01, at: "2026-11-16T00:00:00Z" }]);
+    assert.deepEqual(a.totals, { asks: 1, costUsd: 0.01, needAttention: 0, unpriced: 0 });
+    assert.deepEqual(a.recent_asks, [{ status: "ok", fulfillment: "complete", cost_usd: 0.01, at: "2026-11-16T00:00:00Z" }]);
     assert.match(a.top_up, /Deposit/);
   } finally {
     api.restore();
@@ -256,10 +250,20 @@ test("key mode passes the API's reason on when it refuses an ask", async () => {
   }
 });
 
-test("a turn that ended without an answer is an error for the agent, and one that answered is not", () => {
-  assert.equal(keyAnswer({ status: "cancelled" }).isError, true);
-  assert.equal(keyAnswer({ status: "running", jobId: "j1", note: "still going" }).isError, true);
-  assert.equal(keyAnswer({ status: "failed", answer: "I couldn't get that: the account has no balance." }).isError, undefined);
+test("key mode sends an approved request to /engine/ask as it is, with its ceiling and a key that stops a repeat from being paid twice", async () => {
+  const api = fakeApi([[200, { result: { result: "ok" }, receipt: null }]]);
+  try {
+    const text = "Assess the investment potential of X, with the evidence, its date and its source.";
+    await new AnjomanApi("http://api.test", KEY).askAuto({ query: text, maxBudgetUsd: 0.26, idempotencyKey: "a".repeat(32) + ":1" });
+    assert.deepEqual(api.calls[0], {
+      url: "http://api.test/engine/ask",
+      method: "POST",
+      auth: `Bearer ${KEY}`,
+      body: { query: text, maxBudgetUsd: 0.26, idempotencyKey: "a".repeat(32) + ":1" },
+    });
+  } finally {
+    api.restore();
+  }
 });
 
 test("the default network is the new testnet diamond, and asks carry a budget of 260000 μUSDC", () => {

@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { sep } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { KEY_PAYMENTS, type Config, type KeyPayment } from "./config.js";
 import { Payer, type PaidResponse } from "./pay.js";
 import { Chain } from "./chain.js";
-import { AnjomanApi, paymentFields, type AskResult, type EngineResult } from "./api.js";
+import { AnjomanApi, paymentFields, type EngineResult } from "./api.js";
 import { cached, getJson } from "./http.js";
 import { loadGuides, searchGuides } from "./docs.js";
 
@@ -107,11 +108,15 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
     {
       title: "Ask Telegraph",
       description: api
-        ? "Multi-miner call through Anjoman's agent: live prices, FX, weather, web and academic search, security, code " +
-          "review, compliance and 100+ other intents. It splits the request across intents and miners, asks the " +
-          "best-ranked ones, combines their answers and writes one reply. Paid by the Anjoman account (a few cents at most per " +
-          "question), from its escrow balance or with x402 on Solana (see payment); an empty balance is refused with a " +
-          "message and nothing is charged. A question can take up to a minute."
+        ? "Ask Telegraph for the intelligence the user needs: live prices, FX, weather, web and academic search, security, " +
+          "code review, compliance and 100+ other intents. The request is sent exactly as given, so for something the " +
+          "user states loosely, call telegraph_develop first, show them the developed request, and send the text they " +
+          "approve here unchanged. The node routes it, and asks the next ranked miners for whatever the first answer " +
+          "missed, within a budget that is held while it runs (up to $0.26); only the miners whose answers are used are " +
+          "billed (about $0.01 each). Paid by the Anjoman account, from its escrow balance or with x402 on Solana (see " +
+          "payment); an empty balance is refused with a message and nothing is charged. fulfillment says whether the " +
+          "answer is complete: a reply alone does not mean the request was fulfilled. Repeating the same ask within a " +
+          "minute is refused, not paid twice. A question can take up to a minute."
         : "Ask the Telegraph network a question: live prices, FX, weather, web and academic search, security, code " +
           "review, compliance and 100+ other intents. The node routes it to the best-ranked live miner and returns " +
           "its answer in the intent's fields. When that answer misses part of the question, the next ranked miners " +
@@ -124,13 +129,37 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
     },
     guard(async (a: AskArgs & { payment?: KeyPayment }) => {
       if (api) {
-        if (a.params && !a.intent) throw new Error("params need an intent.");
-        if (!a.question && !a.params) throw new Error("Give a question, or an intent with params.");
-        const intent = a.intent ? name(a.intent) : undefined;
-        return keyAnswer(await api.ask({ message: a.question || `Ask ${intent}`, intent, params: a.params, ...payBody(a) }));
+        const body = askBody(a);
+        // The ceiling is the configured budget. The key repeats for the same ask within a minute, so a retry is refused instead of paid again.
+        const budget = routedAskBody(cfg, {}).max_budget_usdc;
+        const key = `${createHash("sha256").update(JSON.stringify([body, a.payment ?? cfg.keyPayment])).digest("hex").slice(0, 32)}:${Math.floor(Date.now() / 60_000)}`;
+        return keyEngineAnswer(await api.askAuto({ ...body, ...payBody(a), ...(budget ? { maxBudgetUsd: budget / 1e6 } : {}), idempotencyKey: key }));
       }
       return payer ? answer(await payer.post("/engine/v1/ask", routedAskBody(cfg, askBody(a)))) : fail(NO_KEY);
     }),
+  );
+
+  // Key mode: the request, developed for the user to approve before anything is spent.
+  if (api) server.registerTool(
+    "telegraph_develop",
+    {
+      title: "Develop a request",
+      description:
+        "Turn what the user wants to accomplish into the complete, precise request Telegraph will fulfil, including what " +
+        "they may not know to ask for. Free: nothing is charged and nothing reaches the network. Show the returned " +
+        "request to the user and get their approval, then send that exact text with telegraph_ask. If it comes back " +
+        "as a question, ask the user and call this again with their answer. To change a developed request, pass it as " +
+        "previous_request and the user's instruction as objective. Takes up to a minute.",
+      inputSchema: {
+        objective: z.string().min(1).max(4000).describe("What the user wants to accomplish, in their words."),
+        context: z.string().max(12000).optional().describe("Facts the user gave and results already delivered that matter to this objective, for a follow-up."),
+        previous_request: z.string().max(12000).optional().describe("A request developed earlier, when objective is the user's instruction for changing it."),
+      },
+      annotations: free,
+    },
+    guard(async (a: { objective: string; context?: string; previous_request?: string }) =>
+      ok(await api.develop({ objective: a.objective, context: a.context, previousPrompt: a.previous_request })),
+    ),
   );
 
   // Key mode's auto-routed ask: the node's own routing, without the agent. In wallet mode telegraph_ask is this already.
@@ -145,8 +174,7 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
         "that is held while it runs; only the miners whose answers are used are billed (about $0.01 each). Paid by " +
         "the Anjoman account, from its escrow balance or with x402 (see payment). Paid on Solana it goes without the " +
         "budget, so one miner answers and nothing is filled in from the next ones. fulfillment says whether the answer " +
-        "is complete and which miner gave each field. For a multi-miner call, use telegraph_ask: Anjoman's agent splits " +
-        "the request across intents and miners and combines them into one written answer.",
+        "is complete and which miner gave each field.",
       inputSchema: { ...askShape, ...payShape },
       annotations: paid,
     },
@@ -423,20 +451,6 @@ function rankingRows(board: any, intent: string) {
   return ((board?.intents?.[intent] as any[]) || []).map((r) => ({
     rank: r.rank, miner: r.miner_slug, score: round(r.score), status: r.activation_status,
   }));
-}
-
-// A reply from the Anjoman account's agent chat. A turn that could not answer still carries its explanation as the answer.
-export function keyAnswer(r: AskResult): Text {
-  const reply = {
-    status: r.status,
-    answer: r.answer,
-    sources: r.sources,
-    cost_usd: r.costUsd,
-    conversation_id: r.conversationId,
-    job_id: r.jobId,
-    note: r.note,
-  };
-  return r.status === "running" || r.status === "cancelled" || r.status === "interrupted" ? fail(JSON.stringify(reply, null, 2)) : ok(reply);
 }
 
 // A reply to an auto-routed ask or a miner call made through the Anjoman account: the node's reply, and the account's
