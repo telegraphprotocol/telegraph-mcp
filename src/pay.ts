@@ -118,20 +118,27 @@ export class Payer {
     const priceUsd = usdOf(exact[0].amount);
     this.reserve(priceUsd);
     let charged = false;
+    let budgetRefused = false;
     try {
       const payload = await this.http.createPaymentPayload({ ...required, accepts: exact });
       const res = await send(this.http.encodePaymentSignatureHeader(payload));
+      const resBody = await readJson(res);
+      // Where x402 is not paid to the diamond, the node refuses a budget before settling (nothing charged).
+      budgetRefused = res.status === 400 && hasBudget(body) && JSON.stringify(resBody ?? "").includes("max_budget_usdc");
       // x402 settles before the miner runs, so a failed ask is charged and
       // credited back to escrow. A payment the node refuses charges nothing.
-      charged = res.status !== 402;
-      // The whole payment counts against the limits: what was not billed is credited to escrow, not the wallet.
-      const resBody = await readJson(res);
-      const receipt = receiptOf(res);
-      const billedUsd = res.status >= 200 && res.status < 300 ? billedOf(resBody, receipt, priceUsd) : undefined;
-      return { status: res.status, body: resBody, rail: "x402", receipt, escrowRefused, priceUsd, billedUsd };
+      charged = res.status !== 402 && !budgetRefused;
+      if (!budgetRefused) {
+        // The whole payment counts against the limits: what was not billed is credited to escrow, not the wallet.
+        const receipt = receiptOf(res);
+        const billedUsd = res.status >= 200 && res.status < 300 ? billedOf(resBody, receipt, priceUsd) : undefined;
+        return { status: res.status, body: resBody, rail: "x402", receipt, escrowRefused, priceUsd, billedUsd };
+      }
     } finally {
       if (!charged) this.spent.add(-priceUsd);
     }
+    // Ask again as one call (one miner, no recovery), quoted and paid on its own.
+    return this.pay(path, withoutBudget(body));
   }
 
   // The scheme "escrow" X-PAYMENT header: a personal_sign of the challenge's
@@ -191,4 +198,14 @@ function receiptOf(res: Response): unknown {
   } catch {
     return undefined;
   }
+}
+
+function hasBudget(body: unknown): boolean {
+  return typeof body === "object" && body !== null && "max_budget_usdc" in body;
+}
+
+function withoutBudget(body: unknown): unknown {
+  if (!hasBudget(body)) return body;
+  const { max_budget_usdc: _drop, ...rest } = body as Record<string, unknown>;
+  return rest;
 }
