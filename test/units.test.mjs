@@ -339,3 +339,55 @@ test("an escrow ask signs for the budget the node quotes and counts only what wa
     globalThis.fetch = original;
   }
 });
+
+test("x402 to a wallet refuses a budget, so the ask is quoted and paid again as one call", async () => {
+  const h = home();
+  const cfg = loadConfig({ TELEGRAPH_HOME: h, TELEGRAPH_PRIVATE_KEY: newKey(), TELEGRAPH_URL: "http://node.test", TELEGRAPH_PAYMENT: "x402" });
+  const treasury = "0xC0A3FB6d3F1f4B54617d29ffbdA4663Af5F96e2e";
+  const quote = (amount) => ({
+    x402Version: 2,
+    error: "Payment required",
+    resource: { url: "http://node.test/engine/v1/ask", description: "ask", mimeType: "application/json" },
+    accepts: [{
+      scheme: "exact", network: "eip155:84532", amount, payTo: treasury, maxTimeoutSeconds: 60,
+      asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e", extra: { name: "USDC", version: "2" },
+    }],
+  });
+  const challenge = (amount) => new Response(JSON.stringify({ error: "payment required" }), {
+    status: 402, headers: { "PAYMENT-REQUIRED": Buffer.from(JSON.stringify(quote(amount))).toString("base64") },
+  });
+  const refused = { error: "invalid request body", message: "max_budget_usdc needs escrow (scheme \"escrow\") or x402 paid to the diamond: the unused budget cannot be credited back on this network; nothing was charged" };
+  const receipt = { receipt_hash: "0x01", rail: "x402", amount_uusdc: "10000" };
+  const sent = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const signed = init.headers["PAYMENT-SIGNATURE"] || init.headers["X-PAYMENT"];
+    sent.push({ body: JSON.parse(init.body), signed });
+    switch (sent.length) {
+      case 1: return challenge("260000"); // the budget
+      case 2: return new Response(JSON.stringify(refused), { status: 400 });
+      case 3: return challenge("10000"); // one call
+      default:
+        return new Response(JSON.stringify({ result: { price_usd: 1 }, intent: "CRYPTO_PRICE_USD" }), {
+          status: 200, headers: { "PAYMENT-RESPONSE": Buffer.from(JSON.stringify(receipt)).toString("base64") },
+        });
+    }
+  };
+  try {
+    const body = routedAskBody(cfg, { query: "BTC price" });
+    const r = await new Payer(cfg, cfg.privateKey).post("/engine/v1/ask", body);
+    assert.equal(sent.length, 4);
+    assert.equal(sent[0].body.max_budget_usdc, 260000, "the budget is tried first");
+    assert.ok(sent[1].signed, "the budget was signed for once");
+    assert.equal(sent[2].body.max_budget_usdc, undefined, "then asked again without it");
+    assert.equal(sent[2].signed, undefined, "the new ask starts unpaid, for a fresh quote");
+    const envelope = JSON.parse(Buffer.from(sent[3].signed, "base64").toString());
+    assert.equal(envelope.accepted?.amount ?? envelope.payload?.authorization?.value, "10000", "paid for one call");
+    assert.equal(r.status, 200);
+    assert.equal(r.rail, "x402");
+    assert.equal(r.priceUsd, 0.01);
+    assert.equal(new SpendLog(h).today(), 0.01, "the refused budget is not counted");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
