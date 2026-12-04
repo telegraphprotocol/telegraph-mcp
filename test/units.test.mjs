@@ -7,7 +7,7 @@ import { loadConfig } from "../dist/config.js";
 import { saveWallet, readWalletKey, newKey, walletPath, walletUnreadable } from "../dist/wallet.js";
 import { Dedupe, SpendLog, requestKey } from "../dist/limits.js";
 import { AnjomanApi } from "../dist/api.js";
-import { keyAnswer, keyEngineAnswer, minerKey, routedAskBody } from "../dist/tools.js";
+import { answer, keyAnswer, keyEngineAnswer, minerKey, routedAskBody } from "../dist/tools.js";
 import { Payer, billedOf } from "../dist/pay.js";
 
 const home = () => mkdtempSync(join(tmpdir(), "tg-mcp-"));
@@ -283,10 +283,26 @@ test("a routed ask sends max_budget_usdc, capped by the per-ask limit, and none 
 
 test("what an ask was billed: its payment rows, else the receipt, never above what was paid", () => {
   const payments = [{ amount_uusdc: 10000 }, { amount_uusdc: "20000" }];
-  assert.equal(billedOf({ fulfillment: { payments } }, { amount_uusdc: "10000" }, 0.26), 0.03);
+  assert.equal(billedOf({ payments }, { amount_uusdc: "10000" }, 0.26), 0.03, "every row, not the header's one");
+  assert.equal(billedOf({ fulfillment: { payments } }, { amount_uusdc: "10000" }, 0.26), 0.03, "an older node's place");
   assert.equal(billedOf({}, { amount_uusdc: "10000" }, 0.26), 0.01);
   assert.equal(billedOf({}, undefined, 0.26), 0.26, "unknown: counted in full");
   assert.equal(billedOf({ fulfillment: { payments: [{ amount_uusdc: 900000 }] } }, undefined, 0.26), 0.26);
+});
+
+test("an ask's reply passes every payment (its receipt, signal and raw answer) and the signal hash through", () => {
+  const payments = [
+    { miner: "a", intent: "I", amount_uusdc: 10000, receipt_hash: "0x01", signal_hash: "0xs1", raw_result: { v: 1 } },
+    { miner: "b", intent: "I", amount_uusdc: 20000, receipt_hash: "0x02", signal_hash: "0xs2", raw_result: { v: 2 } },
+  ];
+  const body = { result: { v: 3 }, signal_hash: "0xask", payments };
+  const out = JSON.parse(answer({ status: 200, body, rail: "escrow", priceUsd: 0.26, billedUsd: 0.03, receipt: { receipt_hash: "0x01" } }).content[0].text);
+  assert.deepEqual(out.payments, payments);
+  assert.equal(out.signal_hash, "0xask");
+  assert.equal(out.payment.billed_usd, 0.03);
+  const key = JSON.parse(keyEngineAnswer({ result: body, receipt: null }).content[0].text);
+  assert.deepEqual(key.payments, payments);
+  assert.equal(key.signal_hash, "0xask");
 });
 
 test("an escrow ask signs for the budget the node quotes and counts only what was billed", async () => {
@@ -305,10 +321,10 @@ test("an escrow ask signs for the budget the node quotes and counts only what wa
   const receipt = { receipt_hash: "0x01", rail: "escrow", amount_uusdc: "10000" };
   const reply = {
     result: { price_usd: 1 }, intent: "CRYPTO_PRICE_USD",
-    fulfillment: { status: "complete", stopped: "complete", payments: [
+    payments: [
       { miner: "1", intent: "CRYPTO_PRICE_USD", amount_uusdc: 10000, receipt_hash: "0x01" },
       { miner: "2", intent: "CRYPTO_VOLUME_USD", amount_uusdc: 10000, receipt_hash: "0x02" },
-    ] },
+    ],
   };
   const sent = [];
   const original = globalThis.fetch;
