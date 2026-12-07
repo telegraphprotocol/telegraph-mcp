@@ -170,10 +170,10 @@ export class Payer {
 // Challenge amounts are micro-USDC strings.
 const usdOf = (amount: unknown) => Number(amount ?? 0) / 1e6;
 
-// What a delivered ask was billed: its payment rows (fulfillment.payments, an
-// ask with max_budget_usdc), else the receipt's one row; never above what was paid.
+// What a delivered ask was billed: all its payment rows (payments; older nodes
+// sent fulfillment.payments), else the receipt's one row; never above what was paid.
 export function billedOf(body: any, receipt: any, paidUsd: number): number {
-  const rows = body?.fulfillment?.payments;
+  const rows = body?.payments ?? body?.fulfillment?.payments;
   const uusdc = Array.isArray(rows) && rows.length
     ? rows.reduce((sum: number, p: any) => sum + Number(p?.amount_uusdc), 0)
     : Number(receipt?.amount_uusdc);

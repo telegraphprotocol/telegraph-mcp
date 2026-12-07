@@ -451,12 +451,14 @@ export function keyEngineAnswer(r: EngineResult): Text {
     field_status: b.field_status,
     fulfillment: b.fulfillment,
     cost_usd: b.cost_usd,
+    payments: b.payments,
+    signal_hash: b.signal_hash,
     receipt: r?.receipt ?? undefined,
     warnings: b.warnings,
   });
 }
 
-function answer(r: PaidResponse, oneMiner = false): Text {
+export function answer(r: PaidResponse, oneMiner = false): Text {
   const b = r.body && typeof r.body === "object" ? r.body : { error: r.body };
   const payment = r.rail
     ? {
@@ -477,6 +479,8 @@ function answer(r: PaidResponse, oneMiner = false): Text {
       field_status: b.field_status,
       fulfillment: b.fulfillment,
       cost_usd: b.cost_usd,
+      payments: b.payments,
+      signal_hash: b.signal_hash,
       payment,
       warnings: b.warnings,
     });
