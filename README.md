@@ -2,7 +2,7 @@
 
 > **Just want your agent to use Anjoman for outside intelligence?** Install the [`anjoman` skill](skills/anjoman/SKILL.md) instead: `npx skills add telegraphprotocol/telegraph-mcp --skill anjoman`, then set `ANJOMAN_API_KEY`. No MCP server or wallet, and it supports follow-ups, a spend cap, progress, traces and receipts. This MCP server is for direct specialist access.
 
-Gives any MCP agent (Claude Desktop, Claude Code, Cursor, Continue, Goose, OpenClaw, LangChain, ElizaOS, ...) the Telegraph network, on your own computer. Ask a question and the best-ranked miner answers. Payment comes from your Telegraph escrow automatically: no keys, signatures or blockchain steps for you or your agent.
+Gives any MCP agent (Claude Desktop, Claude Code, Cursor, Continue, Goose, OpenClaw, LangChain, ElizaOS, ...) the Telegraph network, on your own computer. Ask a question and the node's agent answers it from the best-ranked miners. Payment comes from your Telegraph escrow automatically: no keys, signatures or blockchain steps for you or your agent.
 
 ## Start in three steps
 
@@ -39,8 +39,8 @@ No setting or key is needed: the server uses the wallet from setup. `setup` and 
 ## How paying works
 
 - **The MCP server is your wallet.** It runs on your machine, loads the key from `~/.telegraph/wallet.json` (or `TELEGRAPH_PRIVATE_KEY`), and calls the node's `/engine/v1/ask` itself. When the node asks for payment, the server signs the escrow authorization with that key and sends the ask again. The agent never sees the key or the signature.
-- **Escrow, always, by default.** You deposit USDC once. The escrow signature proves you asked, but it can't move funds. Asks are charged in the epoch's ledger root, and **a failed ask is never billed**.
-- **Multi-miner asks.** `telegraph_ask` sends `max_budget_usdc` (default 260000 μUSDC, $0.26; the testnet node takes up to 5000000, $5). When the first miner's answer misses part of the question, the node asks the next ranked miners for the rest within that budget. Escrow holds the budget while the ask runs; only the miners whose answers are used are billed, and the rest is released. The reply's `fulfillment` says whether the answer is complete, who gave each field, and the payments.
+- **Escrow, always, by default.** You deposit USDC once. The escrow signature proves you asked, but it can't move funds. Asks are charged in the epoch's ledger root, and **an ask that ends in an error is never billed**. When no miner can answer an intent with params, a general model may answer, and that answer is billed; a required input the request does not state can be refused instead (400, unbilled).
+- **Multi-miner asks.** `telegraph_ask` sends `max_budget_usdc` (default 260000 μUSDC, $0.26; the testnet node takes up to 5000000, $5). A question goes to the node's agent, which asks the best-ranked miners it needs within that budget and writes one answer. With an intent and params, when the first miner's answer misses part of the question, the node asks the next ranked miners for the rest within that budget. Escrow holds the budget while the ask runs; only the miners whose answers are used are billed, and the rest is released. The reply's `fulfillment` says whether the answer is complete, which miners were used, and the payments.
 - **When escrow runs low,** the ask is refused with a message saying how much is left and how to top up. Nothing is charged, and the wallet is never paid from silently.
 - **No double charges.** Repeating the same ask within a minute, or while it's still running, returns that answer, not a second charge.
 - **Limits.** The server won't pay more than $0.50 for one ask or $5 a day. Change them with the settings below.
@@ -78,7 +78,7 @@ If you have an Anjoman account, you can skip the wallet. Create a key on the **A
 No `setup` is needed. In key mode:
 
 - `telegraph_ask` is a multi-miner call through your Anjoman account's agent: it splits the request across intents and miners, combines their answers and writes one reply. A question can take up to a minute.
-- `telegraph_ask_auto` is the node's auto-routed ask, without the agent: the node picks the top live miner and asks the next ones for what it missed. It holds a budget of $0.26 while it runs and is billed only for the miners whose answers are used.
+- `telegraph_ask_auto` is the node's auto-routed ask, without Anjoman's agent: a question alone goes to the node's own agent; an intent with params goes to its top live miner, and the next ones are asked for what it missed. It holds a budget of $0.26 while it runs and is billed only for the miners whose answers are used.
 - `telegraph_ask_miner` is a miner call: one miner you choose, with a question or one of its endpoints, at that miner's price.
 - All three are paid by the account: from its escrow balance by default, or with x402 from its Solana address (`payment: "solana"`; every account has one, funded from the Wallet menu in Anjoman) or its EVM address (`payment: "evm"`, wallet-connected accounts only). `TELEGRAPH_KEY_PAYMENT` sets the default. Paid on Solana, `telegraph_ask_auto` goes without the budget: one miner answers.
 - `telegraph_account` shows the account's escrow balance and what its last jobs cost. Top up in Anjoman: this server cannot deposit.
@@ -92,7 +92,7 @@ Treat the key like a password: it can spend your balance. Keep it in an agent's 
 
 | Tool | Cost | What it does |
 |---|---|---|
-| `telegraph_ask` | ~$0.01 per miner used | Ask a question, optionally with an exact intent and params. The node routes it to the top live miner, and asks the next ones for what it missed |
+| `telegraph_ask` | ~$0.01 per miner used | Ask a question: the node's agent asks the top live miners and writes one answer. With an exact intent and params: that intent's top live miner answers, and the next ones are asked for what it missed |
 | `telegraph_ask_miner` | the miner's price | Miner call: ask one miner you choose, or call one of its endpoints directly |
 | `telegraph_ask_auto` | ~$0.01 per miner used | API key only: the node's auto-routed ask, without Anjoman's agent |
 | `telegraph_find_intents` | free | Search the 130+ intents (kinds of question) |

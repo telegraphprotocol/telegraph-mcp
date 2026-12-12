@@ -1,8 +1,9 @@
 import type { KeyPayment } from "./config.js";
 
 // Key mode: asks go through the user's Anjoman account, which pays for them itself — from its escrow balance, or
-// x402 from its Solana or EVM address: the agent (agent chat), an auto-routed ask (the node picks the miner) or a
-// miner call (one named miner). No wallet, signature or chain call happens in this process.
+// x402 from its Solana or EVM address: the agent (agent chat), an auto-routed ask (the node's agent for a question
+// alone, its top miner for an intent with params) or a miner call (one named miner). No wallet, signature or chain
+// call happens in this process.
 
 /** The body fields that choose how the account pays. Escrow is the account's default, so it needs none. */
 export function paymentFields(payment: KeyPayment): Record<string, string> {
@@ -77,9 +78,9 @@ export class AnjomanApi {
     return this.follow(body.jobId, body.conversationId);
   }
 
-  // Auto-routed: the node picks the best-ranked live miner and asks the next ones for what it missed, within the
-  // account's budget of 0.26 USDC per ask (only the miners whose answers are used are billed). Paid on Solana it
-  // goes without the budget: one miner answers.
+  // Auto-routed: a question alone goes to the node's own agent; an intent with params to its best-ranked live miner,
+  // with the next ones asked for what it missed. Within the account's budget of 0.26 USDC per ask (only the miners
+  // whose answers are used are billed). Paid on Solana it goes without the budget: one miner answers.
   async askAuto(body: EngineBody): Promise<EngineResult> {
     return (await this.request("POST", "/engine/ask", body, ASK_WAIT_MS)).body;
   }

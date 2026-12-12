@@ -18,4 +18,4 @@ They need the chain RPC (`TELEGRAPH_RPC_URL`). Public RPCs are sometimes down; s
 
 ## Ask errors
 
-The tool result carries the node's `status`, `error`, `message` and a `hint`. The common ones are in [guides/4-troubleshooting.md](../guides/4-troubleshooting.md): 503 (no miner could take it, nothing charged), 400 `invalid_params`, 429, and 402 (escrow and wallet both short).
+The tool result carries the node's `status`, `error`, `message` and a `hint`. The common ones are in [guides/4-troubleshooting.md](../guides/4-troubleshooting.md): 503 (no miner could take it; nothing billed from escrow), 400 `invalid_params`, 429, and 402 (escrow and wallet both short).

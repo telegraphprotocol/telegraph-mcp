@@ -74,7 +74,7 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
     intent: z
       .string()
       .optional()
-      .describe("Optional exact intent, e.g. CRYPTO_PRICE_USD (see telegraph_find_intents). Only that intent's miners answer."),
+      .describe("Optional exact intent, e.g. CRYPTO_PRICE_USD (see telegraph_find_intents). With params, only that intent's miners answer; with an intent and no params, the node's agent is limited to that intent and the intents under it."),
     params: z
       .record(z.any())
       .optional()
@@ -113,12 +113,16 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
           "question), from its escrow balance or with x402 on Solana (see payment); an empty balance is refused with a " +
           "message and nothing is charged. A question can take up to a minute."
         : "Ask the Telegraph network a question: live prices, FX, weather, web and academic search, security, code " +
-          "review, compliance and 100+ other intents. The node routes it to the best-ranked live miner and returns " +
-          "its answer in the intent's fields. When that answer misses part of the question, the next ranked miners " +
-          "are asked for the rest, within a budget (TELEGRAPH_MAX_BUDGET_USDC). Each miner whose answer is used " +
-          "costs its price, about $0.01, paid automatically from the Telegraph escrow balance (a failed ask is never " +
-          "billed; repeating the same ask within a minute is not paid twice). fulfillment says whether the answer " +
-          "is complete, which miner gave each field, and the payments.",
+          "review, compliance and 100+ other intents. A question goes to the node's agent: it asks the best-ranked " +
+          "live miners for what it needs, within a budget (TELEGRAPH_MAX_BUDGET_USDC), and writes one answer. With " +
+          "intent and params the agent is skipped: the intent's best-ranked live miner answers in the intent's " +
+          "fields, and the next ranked miners are asked for what it missed, within the same budget. Each miner whose " +
+          "answer is used costs its price, about $0.01, paid automatically from the Telegraph escrow balance. If no " +
+          "miner can answer an intent with params, a general model may answer, and that answer is billed; a required " +
+          "input the request does not state can be refused instead (400, unbilled). An ask that ends in an error is " +
+          "not billed, nor is an agent answer that used no miner; repeating the same ask within " +
+          "a minute is not paid twice. fulfillment says whether the answer is complete, which miners were used, and " +
+          "the payments.",
       inputSchema: { ...askShape, ...payShape },
       annotations: paid,
     },
@@ -133,20 +137,22 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
     }),
   );
 
-  // Key mode's auto-routed ask: the node's own routing, without the agent. In wallet mode telegraph_ask is this already.
+  // Key mode's auto-routed ask: the node's own handling, without Anjoman's agent. In wallet mode telegraph_ask is this already.
   if (api) server.registerTool(
     "telegraph_ask_auto",
     {
       title: "Auto-routed ask",
       description:
-        "Ask the Telegraph node directly, without Anjoman's agent: the node routes the question (or an exact intent " +
-        "with params) to the best-ranked live miner and returns its answer in the intent's fields. When that answer " +
-        "misses part of the question, the next ranked miners are asked for the rest, within a budget of $0.26 per ask " +
-        "that is held while it runs; only the miners whose answers are used are billed (about $0.01 each). Paid by " +
-        "the Anjoman account, from its escrow balance or with x402 (see payment). Paid on Solana it goes without the " +
-        "budget, so one miner answers and nothing is filled in from the next ones. fulfillment says whether the answer " +
-        "is complete and which miner gave each field. For a multi-miner call, use telegraph_ask: Anjoman's agent splits " +
-        "the request across intents and miners and combines them into one written answer.",
+        "Ask the Telegraph node directly, without Anjoman's agent. A question alone goes to the node's own agent: it " +
+        "asks the best-ranked live miners for what it needs and writes one answer. An exact intent with params goes " +
+        "to that intent's best-ranked live miner and comes back in the intent's fields; when that answer misses part " +
+        "of the question, the next ranked miners are asked for the rest. If no miner can answer an intent with " +
+        "params, a general model may answer, and that answer is billed; a required input the request does not " +
+        "state can be refused instead (400, unbilled). The ask has a budget of $0.26 that is held " +
+        "while it runs; only the miners whose answers are used are billed (about $0.01 each). Paid by the Anjoman " +
+        "account, from its escrow balance or with x402 (see payment). Paid on Solana it goes without the budget, so " +
+        "one miner answers and nothing is filled in from the next ones. fulfillment says whether the answer is " +
+        "complete and which miners were used. telegraph_ask goes through Anjoman's agent instead.",
       inputSchema: { ...askShape, ...payShape },
       annotations: paid,
     },
@@ -305,7 +311,7 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
       title: "Miner ranking",
       description:
         "The latest epoch's miner ranking (scores from the network's own checks), for one intent or the top few of " +
-        "every intent. Asks go to the top live miner. Free.",
+        "every intent. Miner calls go to the top live miner. Free.",
       inputSchema: {
         intent: z.string().optional().describe("Intent name. Empty: every ranked intent."),
         limit: z.number().int().min(1).max(50).optional().describe("Miners per intent (default 10 for one intent, 3 for all)."),
@@ -515,7 +521,7 @@ function hintFor(status: number, b: any, oneMiner: boolean): string | undefined 
       `telegraph_account shows the balance; the user fixes it by running \`${RUN} fund\` in a terminal and confirming the amount.`
     );
   }
-  if (status === 503) return "The node could not route this now. Nothing was charged; try again shortly.";
-  if (status >= 500) return "The miner or node failed. Escrow never bills a failed ask; an x402 payment is credited to escrow.";
+  if (status === 503) return "The node could not answer this now. Nothing was charged; try again shortly.";
+  if (status >= 500) return "The miner or node failed. Escrow never bills an ask that ends in an error; an x402 payment is credited to escrow.";
   return undefined;
 }
