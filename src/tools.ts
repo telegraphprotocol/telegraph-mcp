@@ -521,7 +521,7 @@ function hintFor(status: number, b: any, oneMiner: boolean): string | undefined 
       `telegraph_account shows the balance; the user fixes it by running \`${RUN} fund\` in a terminal and confirming the amount.`
     );
   }
-  if (status === 503) return "The node could not route this now. Nothing was charged; try again shortly.";
+  if (status === 503) return "The node could not answer this now. Nothing was charged; try again shortly.";
   if (status >= 500) return "The miner or node failed. Escrow never bills an ask that ends in an error; an x402 payment is credited to escrow.";
   return undefined;
 }
