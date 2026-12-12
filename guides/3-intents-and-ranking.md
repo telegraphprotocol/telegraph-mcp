@@ -16,13 +16,13 @@ Each intent has a kind, which decides how its miners are checked:
 
 ## Asking well
 
-A plain question works: the node reads the intent and its params from it. To be exact, send `intent` and `params` as `telegraph_intent` lists them, for example `{"intent": "WEATHER_CHECK_TEMPERATURE", "params": {"location": "Lahore"}}`. With an intent, only that intent's miners answer; if none is live, the ask is refused before payment.
+A plain question works: the node's agent picks the intents and miners and writes one answer. To be exact, send `intent` and `params` as `telegraph_intent` lists them, for example `{"intent": "WEATHER_CHECK_TEMPERATURE", "params": {"location": "Lahore"}}`. With an intent and params, only that intent's miners answer; if none can, a general model answers, and that answer is billed.
 
 The answer comes back in the intent's fields (`answer` in the tool result), with `field_status` saying which fields were found. When the fields can't be read, `result_shape` is `raw` and the answer is the miner's own reply.
 
 ## Ranking
 
-Every epoch (one hour on beta 2) the network asks each intent's miners questions and scores the answers. `telegraph_ranking` shows the result. An ask goes to the top live miner, with the next one as a fallback. A miner that stops answering is taken out of routing.
+Every epoch (one hour on beta 2) the network asks each intent's miners questions and scores the answers. `telegraph_ranking` shows the result. Each miner call goes to the top live miner, with the next one as a fallback. A miner that stops answering is taken out of routing.
 
 ## Intents without a ranking
 

@@ -77,9 +77,9 @@ export class AnjomanApi {
     return this.follow(body.jobId, body.conversationId);
   }
 
-  // Auto-routed: the node picks the best-ranked live miner and asks the next ones for what it missed, within the
-  // account's budget of 0.26 USDC per ask (only the miners whose answers are used are billed). Paid on Solana it
-  // goes without the budget: one miner answers.
+  // Auto-routed: a question alone goes to the node's own agent; an intent with params to its best-ranked live miner,
+  // with the next ones asked for what it missed. Within the account's budget of 0.26 USDC per ask (only the miners
+  // whose answers are used are billed). Paid on Solana it goes without the budget: one miner answers.
   async askAuto(body: EngineBody): Promise<EngineResult> {
     return (await this.request("POST", "/engine/ask", body, ASK_WAIT_MS)).body;
   }

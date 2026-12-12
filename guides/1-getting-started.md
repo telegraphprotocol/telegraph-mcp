@@ -1,6 +1,6 @@
 # Getting started
 
-Telegraph answers questions through a network of miners: APIs and models run by different people, each serving some intents (kinds of question). The network checks the miners every epoch and ranks them, and every ask goes to the best-ranked live miner for its intent.
+Telegraph answers questions through a network of miners: APIs and models run by different people, each serving some intents (kinds of question). The network checks the miners every epoch and ranks them, and asks go to the best-ranked live miners for each intent.
 
 ## Setup
 
@@ -35,7 +35,7 @@ Claim it at <https://anjoman.ai/dashboard/faucet> (sign in) and send it to your 
 
 ## Tools
 
-- `telegraph_ask`: ask a question; the node picks the miner, and asks the next ranked miners for what its answer missed. Paid.
+- `telegraph_ask`: ask a question, and the node's agent asks the best-ranked miners and writes one answer; or ask an intent with params, and its best-ranked miner answers, with the next ones asked for what it missed. Paid.
 - `telegraph_ask_miner`: a miner call, to one miner you choose. Paid.
 - `telegraph_ask_auto`: with an API key only, the node's auto-routed ask without Anjoman's agent (`telegraph_ask` is then a multi-miner call through the agent). Paid.
 - `telegraph_find_intents`, `telegraph_intent`: what can be asked, and how. Free.
