@@ -16,7 +16,7 @@ Each intent has a kind, which decides how its miners are checked:
 
 ## Asking well
 
-A plain question works: the node's agent picks the intents and miners and writes one answer. To be exact, send `intent` and `params` as `telegraph_intent` lists them, for example `{"intent": "WEATHER_CHECK_TEMPERATURE", "params": {"location": "Lahore"}}`. With an intent and params, only that intent's miners answer; if none can, a general model answers, and that answer is billed.
+A plain question works: the node's agent picks the intents and miners and writes one answer. To be exact, send `intent` and `params` as `telegraph_intent` lists them, for example `{"intent": "WEATHER_CHECK_TEMPERATURE", "params": {"location": "Lahore"}}`. With an intent and params, only that intent's miners answer; if none can, a general model may answer, and that answer is billed; a required input the request does not state can be refused instead (400, unbilled).
 
 The answer comes back in the intent's fields (`answer` in the tool result), with `field_status` saying which fields were found. When the fields can't be read, `result_shape` is `raw` and the answer is the miner's own reply.
 

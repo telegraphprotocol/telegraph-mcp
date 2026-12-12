@@ -19,9 +19,9 @@ export interface PaidResponse {
 const ESCROW_SKIP_MS = 5 * 60_000;
 const DEDUPE_MS = 60_000; // an identical ask within this window is not paid again
 
-// Pays a /v1/ask call from the Telegraph escrow balance (a failed request is
-// never billed). With TELEGRAPH_PAYMENT=auto or x402 it can also pay by x402
-// from the wallet's USDC; that is never the default.
+// Pays a /v1/ask call from the Telegraph escrow balance (a request that ends in
+// an error is never billed). With TELEGRAPH_PAYMENT=auto or x402 it can also pay
+// by x402 from the wallet's USDC; that is never the default.
 export class Payer {
   readonly account: PrivateKeyAccount;
   private http: x402HTTPClient;
@@ -125,8 +125,8 @@ export class Payer {
       const resBody = await readJson(res);
       // Where x402 is not paid to the diamond, the node refuses a budget before settling (nothing charged).
       budgetRefused = res.status === 400 && hasBudget(body) && JSON.stringify(resBody ?? "").includes("max_budget_usdc");
-      // x402 settles before the miner runs, so a failed ask is charged and
-      // credited back to escrow. A payment the node refuses charges nothing.
+      // x402 settles before the miner runs, so an ask that ends in an error is
+      // charged and credited back to escrow. A payment the node refuses charges nothing.
       charged = res.status !== 402 && !budgetRefused;
       if (!budgetRefused) {
         // The whole payment counts against the limits: what was not billed is credited to escrow, not the wallet.

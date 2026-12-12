@@ -1,8 +1,9 @@
 import type { KeyPayment } from "./config.js";
 
 // Key mode: asks go through the user's Anjoman account, which pays for them itself — from its escrow balance, or
-// x402 from its Solana or EVM address: the agent (agent chat), an auto-routed ask (the node picks the miner) or a
-// miner call (one named miner). No wallet, signature or chain call happens in this process.
+// x402 from its Solana or EVM address: the agent (agent chat), an auto-routed ask (the node's agent for a question
+// alone, its top miner for an intent with params) or a miner call (one named miner). No wallet, signature or chain
+// call happens in this process.
 
 /** The body fields that choose how the account pays. Escrow is the account's default, so it needs none. */
 export function paymentFields(payment: KeyPayment): Record<string, string> {

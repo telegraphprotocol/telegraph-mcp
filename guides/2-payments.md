@@ -8,7 +8,7 @@ If `TELEGRAPH_API_KEY` is set, none of the below applies: asks go through your A
 
 ## Escrow (the default)
 
-You deposit USDC into your Telegraph escrow once: run `npx -y @telegraphprotocol/telegraph-protocol-mcp fund` in a terminal and confirm. Each ask then carries a signature the server makes for you. It proves you asked, but it can't move your funds. The node checks your balance, and the epoch's asks are charged together in its ledger root. An ask that ends in an error is never billed. When no miner can answer an intent with params, a general model answers, and that answer is billed.
+You deposit USDC into your Telegraph escrow once: run `npx -y @telegraphprotocol/telegraph-protocol-mcp fund` in a terminal and confirm. Each ask then carries a signature the server makes for you. It proves you asked, but it can't move your funds. The node checks your balance, and the epoch's asks are charged together in its ledger root. An ask that ends in an error is never billed. When no miner can answer an intent with params, a general model may answer, and that answer is billed; a required input the request does not state can be refused instead (400, unbilled).
 
 ## Multi-miner asks
 

@@ -39,7 +39,7 @@ Start a new conversation (no `--conversation`) when the topic changes.
 
 `ask` is a multi-miner call: Anjoman's agent splits the request across intents and miners and combines their answers into one. Two commands skip the agent and go straight to the Telegraph node, paid from the same account. Use them only when the user wants the raw fields of one intent, or names a miner:
 
-- **Auto-routed ask**: the node picks the best-ranked live miner and asks the next ones for what the first answer missed. It holds a budget of $0.26 while it runs and is billed only for the miners whose answers are used (about $0.01 each).
+- **Auto-routed ask**: a question alone goes to the node's own agent; an intent with params goes to its top live miner, and the next ones are asked for what it missed. It holds a budget of $0.26 while it runs and is billed only for the miners whose answers are used (about $0.01 each).
 
   ```
   node scripts/anjoman.mjs auto "<question>"

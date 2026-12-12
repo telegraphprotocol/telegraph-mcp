@@ -2,15 +2,15 @@
 
 ## 503 could not route this question now
 
-No miner could take the question at that moment. Nothing was charged. Retry, or ask with a specific intent.
+A miner call (`telegraph_ask_miner`) could not be routed at that moment. It was refused before payment: nothing was charged. Retry, or use `telegraph_ask`.
 
 ## 503 no_compatible_miner
 
-You named an intent that no live miner serves now. Nothing was charged. Ask without the intent, or pick another with `telegraph_find_intents`.
+No live miner can take that intent now. On `telegraph_ask_miner` it is refused before payment: nothing was charged. On `telegraph_ask` the check comes after payment and a general model answers instead (billed); this error comes back only when that model cannot answer either, and escrow bills nothing. Ask without the intent, or pick another with `telegraph_find_intents`.
 
 ## 400 invalid_params
 
-The params don't fit the intent's schema: missing, wrong type, or not allowed. `telegraph_intent` lists the params and types.
+The params don't fit the intent's schema: missing, wrong type, or not allowed. Nothing was billed. On `telegraph_ask_miner` it is refused before payment. On `telegraph_ask` it comes back for a required input the request does not state, or when the node's agent refuses a question for its inputs; params that are given but don't fit get a general model's answer instead, which is billed. `telegraph_intent` lists the params and types.
 
 ## 400 no_input_schema
 
