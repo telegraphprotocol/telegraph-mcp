@@ -168,7 +168,7 @@ test("key mode passes the API's own reason on when it refuses", async () => {
 });
 
 test("key mode says the limit is unknown, not none, when it cannot be read", async () => {
-  const api = fakeApi([[200, { effectiveBalance: "1", escrowBalance: "1", agentDebt: "0" }], [200, { totals: [], jobs: [] }], [500, { message: "boom" }]]);
+  const api = fakeApi([[200, { effectiveBalance: "1", escrowBalance: "1", agentDebt: "0" }], [200, { asks: [] }], [200, { asks: 0, costUsd: 0 }], [500, { message: "boom" }]]);
   try {
     assert.equal((await new AnjomanApi("http://api.test", KEY, keyCfg()).account()).spend_limit_per_message_usd, "unknown");
   } finally {
@@ -176,10 +176,11 @@ test("key mode says the limit is unknown, not none, when it cannot be read", asy
   }
 });
 
-test("key mode shows the balance and recent spend, and says how to top up", async () => {
+test("key mode shows the balance and the asks this server made, and says how to top up", async () => {
   const api = fakeApi([
     [200, { effectiveBalance: "1.5", escrowBalance: "2", agentDebt: "0", unbilled: "0.2", withdrawal: { status: "waiting_root", amount: "0.3", requestedAt: 1, fallbackAt: 2 } }],
-    [200, { totals: [{ usageKind: "paid", jobs: 1, costUsd: 0.01 }], jobs: [{ status: "completed", costUsd: 0.01, startedAt: "2026-11-16T00:00:00Z", question: "private" }] }],
+    [200, { asks: [{ id: "a1", prompt: "private", status: "ok", costUsd: 0.01, createdAt: "2026-12-14T11:32:41Z" }], hasMore: false }],
+    [200, { asks: 12, costUsd: 0.39, needAttention: 0, unpriced: 0 }],
     [200, { limitUsd: 0.5 }],
   ]);
   try {
@@ -190,7 +191,9 @@ test("key mode shows the balance and recent spend, and says how to top up", asyn
       not_yet_charged_usd: "0.2",
       withdrawal_requested: { status: "waiting_root", amount: "0.3", requestedAt: 1, fallbackAt: 2 },
     });
-    assert.deepEqual(a.recent_jobs, [{ status: "completed", cost_usd: 0.01, at: "2026-11-16T00:00:00Z" }]);
+    assert.deepEqual(a.recent_asks, [{ status: "ok", cost_usd: 0.01, at: "2026-12-14T11:32:41Z" }], "the asks /engine/ask recorded, without the question text");
+    assert.deepEqual(a.totals, { asks: 12, cost_usd: 0.39, not_yet_priced: 0, need_attention: 0 });
+    assert.deepEqual(api.calls.map((c) => c.url.replace("http://api.test", "")).sort(), ["/agent/spend/limit", "/asks/summary", "/asks?limit=5", "/engine/escrow/balance"], "read from /asks, not /agent/spend");
     assert.match(a.top_up, /anjoman\.ai/);
     assert.equal(a.spend_limit_per_message_usd, 0.5);
     assert.doesNotMatch(JSON.stringify(a), /escrow|wallet|solana|faucet|usdc/i, "no crypto words in the account reply");
@@ -628,7 +631,8 @@ test("capping keeps the answer readable as JSON, and the account shows the day's
   const h = home();
   const api = fakeApi([
     [200, { effectiveBalance: "31.6", escrowBalance: "31.6" }],
-    [200, { totals: {}, jobs: [] }],
+    [200, { asks: [] }],
+    [200, { asks: 0, costUsd: 0 }],
     [200, { limitUsd: 0.5 }],
   ]);
   try {

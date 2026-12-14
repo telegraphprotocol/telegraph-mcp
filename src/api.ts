@@ -212,11 +212,15 @@ export class AnjomanApi {
 
   // What is left to spend, the limit the user set, and what the last few jobs cost.
   async account() {
-    const [balance, spend, limit] = await Promise.all([
+    // Asks are read from /asks: this server's asks go to /engine/ask, which records
+    // them there. /agent/spend lists only agent-chat jobs and would show none of them.
+    const [balance, asks, summary, limit] = await Promise.all([
       this.request("GET", "/engine/escrow/balance"),
-      this.request("GET", "/agent/spend?limit=5"),
+      this.request("GET", "/asks?limit=5"),
+      this.request("GET", "/asks/summary"),
       this.request("GET", "/agent/spend/limit").then((r) => r.body, () => undefined), // an older backend has none
     ]);
+    const s = summary.body;
     const b = balance.body;
     return {
       mode: "Anjoman account, through an API key",
@@ -229,9 +233,10 @@ export class AnjomanApi {
       },
       // Not read (older backend or an error) is "unknown", never "none": an agent must not assume it may spend freely.
       spend_limit_per_message_usd: !limit ? "unknown" : typeof limit.limitUsd === "number" ? limit.limitUsd : "none (the balance is the limit)",
-      totals: spend.body.totals,
+      totals: { asks: s.asks, cost_usd: s.costUsd, not_yet_priced: s.unpriced, need_attention: s.needAttention },
       limits: this.spendToday(),
-      recent_jobs: (spend.body.jobs || []).map((j: any) => ({ status: j.status, cost_usd: j.costUsd, at: j.startedAt })),
+      // The question text stays out: it is the user's, not something an agent needs here.
+      recent_asks: (asks.body.asks || []).map((a: any) => ({ status: a.status, cost_usd: a.costUsd, at: a.createdAt })),
       top_up: "Add funds at https://anjoman.ai (sign in, then Deposit). This server cannot add funds.",
     };
   }

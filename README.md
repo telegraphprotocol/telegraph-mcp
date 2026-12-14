@@ -100,10 +100,10 @@ No `setup` is needed. In key mode:
   paid twice; a miner call does not take one, so there the minute-long window is the only guard.
 - Answers, sources and warnings are written by third-party miners: each reply says so and long text is cut, so one
   answer cannot fill the model's context.
-- `telegraph_account` shows the account's balance, its spending limit and what its last jobs cost. Top up in Anjoman: this server cannot deposit.
+- `telegraph_account` shows the account's balance, its spending limit, today's count against the daily limit and what its last asks cost. Top up in Anjoman: this server cannot deposit.
 - `telegraph_deposit` is not offered: a key cannot move funds.
 - The free tools (`telegraph_find_intents`, `telegraph_intent`, `telegraph_find_miners`, `telegraph_ranking`, `telegraph_docs`) work as before.
-- The wallet, `TELEGRAPH_PAYMENT` and the per-ask and daily limits do not apply. The account's balance and the key's own limits (30 requests a minute, an optional expiry) do. Revoke the key in Anjoman to cut off an agent at once.
+- The wallet and `TELEGRAPH_PAYMENT` do not apply. The per-ask budget and the daily limit do, as above, and so do the account's balance and the key's own limits (30 requests a minute, an optional expiry). Revoke the key in Anjoman to cut off an agent at once.
 
 Treat the key like a password: it can spend your balance. Keep it in an agent's settings, not in a repository.
 

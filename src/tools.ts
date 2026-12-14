@@ -375,8 +375,8 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
     {
       title: "Account",
       description: api
-        ? "The Anjoman account: what is left to spend, the spending limit the user set, what the last jobs cost, and " +
-          "how to add funds. Free."
+        ? "The Anjoman account: what is left to spend, the spending limit the user set, today's count against the " +
+          "daily limit, what the last asks cost, and how to add funds. Free."
         : "This server's wallet (or any address): its address and network, wallet USDC and ETH, the Telegraph escrow " +
           "balance that pays for asks (spendable, deposited, not yet charged, pending withdrawal), the spending limits, " +
           "and how to top up. Free.",
