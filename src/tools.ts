@@ -95,7 +95,8 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
   const checkIntent = async (raw?: string) => {
     if (!api || !raw) return;
     const list = await intents().catch(() => undefined);
-    if (list && !list.some((i) => i.intent_name === name(raw))) {
+    // A family name (CRYPTO_PRICE) is a valid intent for an ask without params: it covers the intents under it.
+    if (list && !list.some((i) => i.intent_name === name(raw) || String(i.intent_name).startsWith(`${name(raw)}_`))) {
       throw new Error(`Unknown intent ${name(raw)}. Use telegraph_find_intents to find the exact name.`);
     }
   };

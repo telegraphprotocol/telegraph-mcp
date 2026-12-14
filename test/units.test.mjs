@@ -183,6 +183,15 @@ test("key mode passes the API's own reason on when it refuses", async () => {
   }
 });
 
+test("key mode says the limit is unknown, not none, when it cannot be read", async () => {
+  const api = fakeApi([[200, { effectiveBalance: "1", escrowBalance: "1", agentDebt: "0" }], [200, { totals: [], jobs: [] }], [500, { message: "boom" }]]);
+  try {
+    assert.equal((await new AnjomanApi("http://api.test", KEY).account()).spend_limit_per_message_usd, "unknown");
+  } finally {
+    api.restore();
+  }
+});
+
 test("key mode shows the balance and recent spend, and says how to top up", async () => {
   const api = fakeApi([
     [200, { effectiveBalance: "1.5", escrowBalance: "2", agentDebt: "0", unbilled: "0.2", withdrawal: { status: "waiting_root", amount: "0.3", requestedAt: 1, fallbackAt: 2 } }],
@@ -441,12 +450,14 @@ test("key mode: telegraph_ask takes a conversation_id and sends it, so a follow-
 
 test("key mode: an unknown intent is an error that points at telegraph_find_intents, and nothing is asked", async () => {
   const tools = await keyTools();
-  const api = fakeApi([[200, { intents: [{ intent_name: "CRYPTO_PRICE_USD" }] }]]);
+  const api = fakeApi([[200, { intents: [{ intent_name: "CRYPTO_PRICE_USD" }] }], [200, { result: { result: { price_usd: 1 } }, receipt: {} }]]);
   try {
     const r = await tools.telegraph_ask_auto.handler({ intent: "NOT_AN_INTENT", params: { a: "b" } });
     assert.equal(r.isError, true);
     assert.match(r.content[0].text, /Unknown intent NOT_AN_INTENT.*telegraph_find_intents/);
     assert.equal(api.calls.length, 1, "only the intent list was read");
+    const family = await tools.telegraph_ask_auto.handler({ intent: "CRYPTO_PRICE", question: "btc" });
+    assert.notEqual(family.isError, true, "a family name covers the intents under it");
   } finally {
     api.restore();
   }

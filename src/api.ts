@@ -123,7 +123,7 @@ export class AnjomanApi {
     const [balance, spend, limit] = await Promise.all([
       this.request("GET", "/engine/escrow/balance"),
       this.request("GET", "/agent/spend?limit=5"),
-      this.request("GET", "/agent/spend/limit").then((r) => r.body, () => ({}) as any), // an older backend has none
+      this.request("GET", "/agent/spend/limit").then((r) => r.body, () => undefined), // an older backend has none
     ]);
     const b = balance.body;
     return {
@@ -135,7 +135,8 @@ export class AnjomanApi {
         not_yet_charged_usd: b.unbilled ?? "0",
         withdrawal_requested: b.withdrawal ?? null,
       },
-      spend_limit_per_message_usd: typeof limit.limitUsd === "number" ? limit.limitUsd : "none (the balance is the limit)",
+      // Not read (older backend or an error) is "unknown", never "none": an agent must not assume it may spend freely.
+      spend_limit_per_message_usd: !limit ? "unknown" : typeof limit.limitUsd === "number" ? limit.limitUsd : "none (the balance is the limit)",
       totals: spend.body.totals,
       recent_jobs: (spend.body.jobs || []).map((j: any) => ({ status: j.status, cost_usd: j.costUsd, at: j.startedAt })),
       top_up: "Add funds at https://anjoman.ai (sign in, then Deposit). This server cannot add funds.",
