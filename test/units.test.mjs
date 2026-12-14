@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { loadConfig } from "../dist/config.js";
 import { saveWallet, readWalletKey, newKey, walletPath, walletUnreadable } from "../dist/wallet.js";
 import { Dedupe, SpendLog, requestKey } from "../dist/limits.js";
@@ -699,4 +699,40 @@ test("two apps on one home folder share the day's count", () => {
   new SpendLog(h).add(0.3);
   assert.equal(new SpendLog(h).today(), 0.3, "a second app reads the first one's spending");
   assert.equal(new SpendLog(home()).today(), 0, "a different home folder keeps its own");
+});
+
+test("the chain id must be a whole number", () => {
+  assert.equal(loadConfig({ TELEGRAPH_HOME: home() }).chainId, 11155111);
+  assert.equal(loadConfig({ TELEGRAPH_HOME: home(), TELEGRAPH_CHAIN_ID: "84532" }).chainId, 84532);
+  assert.throws(() => loadConfig({ TELEGRAPH_HOME: home(), TELEGRAPH_CHAIN_ID: "abc" }), /TELEGRAPH_CHAIN_ID/);
+  assert.throws(() => loadConfig({ TELEGRAPH_HOME: home(), TELEGRAPH_CHAIN_ID: "-5" }), /TELEGRAPH_CHAIN_ID/);
+  assert.throws(() => loadConfig({ TELEGRAPH_HOME: home(), TELEGRAPH_CHAIN_ID: "1.5" }), /whole number/);
+});
+
+test("install gives the app the API key, and leaves the other servers alone", async () => {
+  const { runCli } = await import("../dist/cli.js");
+  const fakeHome = mkdtempSync(join(tmpdir(), "tg-apps-"));
+  const saved = { ...process.env };
+  try {
+    process.env.HOME = fakeHome;
+    process.env.USERPROFILE = fakeHome;
+    process.env.TELEGRAPH_HOME = home();
+    delete process.env.TELEGRAPH_PRIVATE_KEY;
+    delete process.env.TELEGRAPH_EVM_PRIVATE_KEY;
+    const file = join(fakeHome, ".cursor", "mcp.json");
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ mcpServers: { other: { command: "x" } } }) + "\n");
+
+    process.env.TELEGRAPH_API_KEY = KEY;
+    assert.equal(await runCli(["install", "cursor", "--yes"]), 0);
+    const keyed = JSON.parse(readFileSync(file, "utf8"));
+    assert.equal(keyed.mcpServers.telegraph.env.TELEGRAPH_API_KEY, KEY, "without the key the app cannot pay for anything");
+    assert.deepEqual(keyed.mcpServers.other, { command: "x" }, "another server in the file is kept");
+
+    delete process.env.TELEGRAPH_API_KEY;
+    assert.equal(await runCli(["install", "cursor", "--yes"]), 0);
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).mcpServers.telegraph.env, undefined, "wallet mode writes no key");
+  } finally {
+    process.env = saved;
+  }
 });
