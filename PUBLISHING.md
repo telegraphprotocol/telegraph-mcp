@@ -7,7 +7,7 @@ The repo already ships the required manifests:
 - [`package.json`](./package.json) — `name: @telegraphprotocol/telegraph-protocol-mcp`, `mcpName: io.github.telegraphprotocol/telegraph`
 - [`server.json`](./server.json) — MCP Registry server manifest
 - [`skills.sh.json`](./skills.sh.json) — skills.sh repo-page grouping
-- [`.agents/skills/telegraph/SKILL.md`](./.agents/skills/telegraph/SKILL.md) — the skill descriptor
+- [`.agents/skills/anjoman/SKILL.md`](./.agents/skills/anjoman/SKILL.md) — the skill descriptor (the only skill)
 
 ---
 
@@ -52,10 +52,10 @@ curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.tel
 
 ## 3. Register / customize on skills.sh
 
-skills.sh discovers the skill automatically from `.agents/skills/telegraph/SKILL.md` once the repo is seen by its telemetry — which happens the first time anyone installs from the repo with the skills CLI:
+skills.sh discovers the skill automatically from `.agents/skills/anjoman/SKILL.md` once the repo is seen by its telemetry — which happens the first time anyone installs from the repo with the skills CLI:
 
 ```bash
-npx skills add telegraphprotocol/telegraph-mcp/telegraph
+npx skills add telegraphprotocol/telegraph-mcp --skill anjoman
 ```
 
 [`skills.sh.json`](./skills.sh.json) controls how the repo page at `https://skills.sh/telegraphprotocol/telegraph-mcp` groups the skill. Repo pages are cached, so changes appear after the cache refreshes following a recent install.
