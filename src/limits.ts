@@ -4,11 +4,13 @@ import { dirname, join } from "node:path";
 
 const day = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
-// What this wallet's asks have cost today (UTC), in a file, so a restart does
-// not reset the daily limit. A cost is recorded before the payment is signed
-// and given back if nothing was charged, so asks running at the same time
-// cannot all pass the check. The count is per server process: two apps sharing
-// one wallet each keep their own, so the daily limit holds per app.
+// What the asks paid from this home folder have cost today (UTC), in a file, so
+// a restart does not reset the daily limit. A cost is recorded before the
+// payment is signed and given back if nothing was charged, so asks running at
+// the same time cannot all pass the check. The file is shared: every app
+// pointed at the same TELEGRAPH_HOME reads and writes this count, so the limit
+// holds per home folder, not per app. Two processes that check at the very same
+// moment can still both pass, so the day's total can overshoot by one ask.
 export class SpendLog {
   private file: string;
 

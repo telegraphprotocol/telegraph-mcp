@@ -85,8 +85,10 @@ No `setup` is needed. In key mode:
   real cost replaces it when the answer arrives, and an ask that would pass the limit is refused before it is sent. An
   ask whose answer never arrived, or whose cost the account has not settled, keeps its whole hold, because the account
   may have been billed for it. `telegraph_account` shows the count under `limits`; it resets at midnight UTC.
-  This count is kept by this server, per `TELEGRAPH_HOME`: two apps using the same API key each keep their own, so the
-  limit holds per app, not per account. The account itself has no daily cap.
+  The count is kept by this server in `TELEGRAPH_HOME/spend.json`. Every app pointed at the same home folder (the
+  default) shares it, so the limit holds per home folder; apps given different `TELEGRAPH_HOME` values each keep their
+  own. Two processes that check at the very same moment can both pass, so a day can overshoot by one ask. The Anjoman
+  account itself has no daily cap.
 - An identical ask within a minute gets that answer back instead of being paid for again. `telegraph_ask_auto` also
   carries an idempotency key, so a retry of an ask that may already have been charged is refused by the account rather
   than paid twice; agent chat and miner calls do not take one, so there the minute-long window is the only guard.

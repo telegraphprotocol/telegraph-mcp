@@ -99,8 +99,10 @@ export class AnjomanApi {
       spent_today_usd: this.spent!.today(),
       daily_limit_usd: this.limits.dailyLimitUsd > 0 ? this.limits.dailyLimitUsd : "none",
       held_per_ask_usd: this.hold(),
-      counted_by: "this MCP server, per app (TELEGRAPH_DAILY_LIMIT_USD). An ask whose answer never arrived keeps its " +
-        "whole hold, because the account may have been billed for it; the count resets at midnight UTC.",
+      counted_by: "this MCP server (TELEGRAPH_DAILY_LIMIT_USD), in TELEGRAPH_HOME/spend.json. Every app pointed at the " +
+        "same home folder shares this count; apps given different home folders each keep their own, and the account " +
+        "itself has no daily limit. An ask whose answer never arrived keeps its whole hold, because the account may " +
+        "have been billed for it. The count resets at midnight UTC.",
     };
   }
 

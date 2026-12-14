@@ -679,3 +679,24 @@ test("capping keeps the answer readable as JSON, and the account shows the day's
     api.restore();
   }
 });
+
+test("the node's own fields beside the answer are capped too, and the count is named per home folder", () => {
+  const huge = "x".repeat(2_000_000);
+  const out = JSON.parse(keyEngineAnswer({
+    result: { result: "42", intent: huge, miner_name: huge, miner_id: 1, fulfillment: { note: huge }, payments: [{ note: huge }], field_status: { a: huge }, result_shape: { b: huge }, signal_hash: huge },
+    receipt: { note: huge },
+  }).content[0].text);
+  for (const [field, value] of Object.entries(out)) {
+    assert.ok(JSON.stringify(value).length < 33_000, `${field} is capped (${JSON.stringify(value).length} characters)`);
+  }
+  assert.equal(out.answer, "42", "the answer itself is untouched");
+  const wallet = JSON.parse(answer({ status: 200, body: { result: "42", fulfillment: { note: huge } }, rail: "escrow" }).content[0].text);
+  assert.ok(JSON.stringify(wallet.fulfillment).length < 33_000, "wallet mode caps it as well");
+});
+
+test("two apps on one home folder share the day's count", () => {
+  const h = home();
+  new SpendLog(h).add(0.3);
+  assert.equal(new SpendLog(h).today(), 0.3, "a second app reads the first one's spending");
+  assert.equal(new SpendLog(home()).today(), 0, "a different home folder keeps its own");
+});
