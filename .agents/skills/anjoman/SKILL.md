@@ -31,7 +31,7 @@ When the user wants the exact fields of one intent, name the intent; the answer 
 node scripts/anjoman.mjs ask "What is the current price of BTC in US dollars?" --intent CRYPTO_PRICE_USD
 ```
 
-An intent that takes params gets them with `--params '<json>'`; the Telegraph MCP server's `telegraph_intent` lists which ones. With params, the intent's top live miner answers, and the next ranked miners are asked for anything it missed. Params the intent does not take are refused, unbilled.
+An intent that takes params gets them with `--params '<json>'`; if the Telegraph MCP server is installed, its `telegraph_intent` lists which ones. With params, the intent's top live miner answers, and the next ranked miners are asked for anything it missed. Params the intent does not take are refused, unbilled.
 
 To ask one particular miner (by id or slug), with no routing and no fallback, at that miner's price:
 
@@ -51,7 +51,7 @@ The reply is the answer's fields, then **Status**, **Intent**, **Miner**, **Cost
 
 ## Spending
 
-Every `ask` carries a maximum budget: $0.26 by default. The network holds it while the ask runs and bills only the miners whose answers are used, usually about $0.01 each. The account keeps the smaller of that budget and the spending limit the user set in Anjoman, so `--max-spend <usd>` (one request) or `ANJOMAN_MAX_SPEND_USD` (every request) can lower the cap but never raise the user's limit. Never set or change a limit yourself. A miner call costs that miner's price.
+Every `ask` carries a maximum budget: $0.26 by default. The network holds it while the ask runs and bills only the miners whose answers are used, usually about $0.01 each. The account keeps the smaller of that budget and the spending limit the user set in Anjoman, so `--max-spend <usd>` (one request) or `ANJOMAN_MAX_SPEND_USD` (every request) can set another cap but never raise the user's limit. It must be at least $0.01 (one miner's price); the Telegraph testnet takes up to $5. Never set or change a limit yourself. A miner call costs that miner's price.
 
 `node scripts/anjoman.mjs balance` shows the balance, the user's limit and the recent asks. The script cannot deposit or withdraw: funds are added in the Anjoman app.
 

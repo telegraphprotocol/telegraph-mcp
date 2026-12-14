@@ -96,9 +96,11 @@ test("one path: ask never goes to Anjoman's agent, and the agent-only commands a
     assert.equal(r.code, 2, `${args[0]} should be unknown`);
     assert.match(r.stderr, /Unknown command/);
   }
-  const conv = await run(["ask", "and in euros?", "--conversation", "c1"]);
-  assert.equal(conv.code, 2);
-  assert.match(conv.stderr, /Unknown option --conversation/);
+  // An instruction file written from the old rule still sends --conversation: the ask runs, alone, and says so.
+  const conv = await run(["ask", "and in euros?", "--conversation", "c1", "--wait", "2", "--quiet"]);
+  assert.equal(conv.code, 0, conv.stderr);
+  assert.match(conv.stderr, /follow-ups are no longer kept/);
+  assert.equal("conversationId" in lastEngine().body, false, "nothing about a conversation is sent");
 });
 
 test("the max budget can be lowered for one ask or every ask, or left to the account, and must be a positive amount", async () => {
@@ -109,9 +111,11 @@ test("the max budget can be lowered for one ask or every ask, or left to the acc
   assert.equal(lastEngine().body.maxBudgetUsd, 0.1);
   await run(["ask", "x", "--max-spend", "none"]);
   assert.equal("maxBudgetUsd" in lastEngine().body, false);
-  const bad = await run(["ask", "x", "--max-spend", "lots"]);
-  assert.equal(bad.code, 2);
-  assert.match(bad.stderr, /positive number/);
+  for (const v of ["lots", "0", "0.005"]) {
+    const bad = await run(["ask", "x", "--max-spend", v]);
+    assert.equal(bad.code, 2, `--max-spend ${v} should be refused here, before any request`);
+    assert.match(bad.stderr, /at least \$0\.01/);
+  }
 });
 
 test("ask takes an exact intent with params, and flags a partial answer with what is missing", async () => {

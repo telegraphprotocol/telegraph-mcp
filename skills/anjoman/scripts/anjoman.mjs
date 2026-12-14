@@ -32,7 +32,7 @@ const ENGINE_WAIT_MS = 120_000;
  * the account's own default applies.
  */
 const DEFAULT_MAX_BUDGET_USD = 0.26;
-const EXIT = { ok: 0, error: 1, usage: 2 };
+const EXIT = { error: 1, usage: 2 };
 
 const env = process.env;
 const apiUrl = () => (env.ANJOMAN_API_URL || env.TELEGRAPH_API_URL || DEFAULT_URL).replace(/\/$/, "");
@@ -182,9 +182,10 @@ function paymentFields(flag) {
 function spendCap(flag) {
   const raw = flag ?? env.ANJOMAN_MAX_SPEND_USD;
   if (raw === undefined || raw === "") return DEFAULT_MAX_BUDGET_USD;
-  if (raw === "0" || raw === "none" || raw === "off") return undefined;
+  if (raw === "none" || raw === "off") return undefined;
   const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0) throw new Fail(`The spend cap must be a positive number of dollars, or "none": got "${raw}".`, EXIT.usage);
+  // Below one miner's price nothing can be paid, so the node would refuse it; 0 is not "spend nothing" either.
+  if (!Number.isFinite(n) || n < 0.01) throw new Fail(`The spend cap must be at least $0.01 (one miner's price), or "none": got "${raw}".`, EXIT.usage);
   return Math.round(n * 1e6) / 1e6;
 }
 
@@ -201,7 +202,10 @@ async function readMessage(words) {
 }
 
 async function ask(args) {
-  const { flags, rest } = parseFlags(args, { intent: "value", params: "value", "max-spend": "value", pay: "value", json: "boolean" });
+  // conversation, wait and quiet belonged to Anjoman's agent. An agent instruction file written from the old rule still
+  // sends them, so they are accepted and ignored rather than failing the ask.
+  const { flags, rest } = parseFlags(args, { intent: "value", params: "value", "max-spend": "value", pay: "value", json: "boolean", conversation: "value", wait: "value", quiet: "boolean" });
+  if (flags.conversation) process.stderr.write("… follow-ups are no longer kept: this ask stands alone, so restate what it is about.\n");
   const maxBudgetUsd = spendCap(flags["max-spend"]);
   const body = { ...canonicalBody(await readMessage(rest), flags), ...paymentFields(flags.pay), ...(maxBudgetUsd !== undefined && { maxBudgetUsd }) };
   printEngine(await api("POST", "/engine/ask", body, { signal: AbortSignal.timeout(ENGINE_WAIT_MS) }), "ask", flags.json);
@@ -390,4 +394,3 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
   });
 }
 
-export { spendCap, parseFlags, canonicalBody, paymentFields, RULE };
