@@ -37,6 +37,11 @@ export const SERVER = ENTRY.includes(`${sep}node_modules${sep}`)
   : { command: process.execPath, args: [ENTRY] };
 export const RUN = `${SERVER.command} ${SERVER.args.join(" ")}`;
 
+const NO_WALLET =
+  `Paying needs a Telegraph wallet, and this server has none yet. Ask the user to run \`${RUN} setup\` in a ` +
+  "terminal (it creates or imports a wallet and funds it, with their approval at each step), then restart this " +
+  "MCP server. The free tools (find intents, miners, ranking, docs) work without one.";
+
 const NO_KEY =
   "Asking needs an Anjoman account. Ask the user to create an API key at https://anjoman.ai/dashboard/api-keys, set it " +
   "as TELEGRAPH_API_KEY in this MCP server's settings, then restart it. The free tools (find intents, miners, ranking, " +
@@ -91,14 +96,21 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
   };
   // Key mode: the account pays; TELEGRAPH_KEY_PAYMENT (default escrow) is the only way to change how, so no tool input offers it.
   const payBody = () => paymentFields(cfg.keyPayment);
-  // Key mode: an unknown intent would be answered by a general model ($0, no data); say so instead.
+  // Key mode: an unknown intent would be answered by a general model ($0, no data); say so instead. The node's list is
+  // read with a short timeout (a slow node must not hold the ask) and reloaded once on a miss (the cache may be stale).
+  const within = <T,>(p: Promise<T>): Promise<T | undefined> => {
+    let t: NodeJS.Timeout;
+    return Promise.race([p, new Promise<undefined>((r) => (t = setTimeout(() => r(undefined), 4_000)))])
+      .catch(() => undefined)
+      .finally(() => clearTimeout(t));
+  };
   const checkIntent = async (raw?: string) => {
     if (!api || !raw) return;
-    const list = await intents().catch(() => undefined);
     // A family name (CRYPTO_PRICE) is a valid intent for an ask without params: it covers the intents under it.
-    if (list && !list.some((i) => i.intent_name === name(raw) || String(i.intent_name).startsWith(`${name(raw)}_`))) {
-      throw new Error(`Unknown intent ${name(raw)}. Use telegraph_find_intents to find the exact name.`);
-    }
+    const has = (list: any[]) => list.some((i) => i.intent_name === name(raw) || String(i.intent_name).startsWith(`${name(raw)}_`));
+    let list = await within(intents());
+    if (list && !has(list)) list = (await within(getJson(`${cfg.url}/engine/v1/intents`, 4_000)))?.intents;
+    if (list && !has(list)) throw new Error(`Unknown intent ${name(raw)}. Use telegraph_find_intents to find the exact name.`);
   };
   const paid = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true };
   const free = { readOnlyHint: true, openWorldHint: true };
@@ -355,7 +367,7 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
     guard(async ({ address }) => {
       if (api && !address) return ok(await api.account());
       const who = address || payer?.account.address;
-      if (!who) return fail(NO_KEY);
+      if (!who) return fail(NO_WALLET);
       if (!/^0x[0-9a-fA-F]{40}$/.test(who)) return fail(`Not an address: ${who}`);
       const acct = await chain.account(who as `0x${string}`);
       if (who !== payer?.account.address) return ok(acct);
@@ -383,7 +395,7 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
       annotations: paid,
     },
     guard(async ({ amount_usd }) => {
-      if (!payer) return fail(NO_KEY);
+      if (!payer) return fail(NO_WALLET);
       const result = await chain.deposit(payer.account, amount_usd);
       payer.escrowFunded();
       return ok(result);

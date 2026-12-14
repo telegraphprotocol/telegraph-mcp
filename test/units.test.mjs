@@ -450,14 +450,28 @@ test("key mode: telegraph_ask takes a conversation_id and sends it, so a follow-
 
 test("key mode: an unknown intent is an error that points at telegraph_find_intents, and nothing is asked", async () => {
   const tools = await keyTools();
-  const api = fakeApi([[200, { intents: [{ intent_name: "CRYPTO_PRICE_USD" }] }], [200, { result: { result: { price_usd: 1 } }, receipt: {} }]]);
+  const list = [200, { intents: [{ intent_name: "CRYPTO_PRICE_USD" }] }];
+  const api = fakeApi([list, list, [200, { result: { result: { price_usd: 1 } }, receipt: {} }]]);
   try {
     const r = await tools.telegraph_ask_auto.handler({ intent: "NOT_AN_INTENT", params: { a: "b" } });
     assert.equal(r.isError, true);
     assert.match(r.content[0].text, /Unknown intent NOT_AN_INTENT.*telegraph_find_intents/);
-    assert.equal(api.calls.length, 1, "only the intent list was read");
+    assert.equal(api.calls.length, 2, "the cached list, then one reload; nothing was asked");
     const family = await tools.telegraph_ask_auto.handler({ intent: "CRYPTO_PRICE", question: "btc" });
     assert.notEqual(family.isError, true, "a family name covers the intents under it");
+  } finally {
+    api.restore();
+  }
+});
+
+test("key mode: an intent added after the list was cached is found by one reload, not refused", async () => {
+  const tools = await keyTools();
+  const old = [200, { intents: [{ intent_name: "CRYPTO_PRICE_USD" }] }];
+  const fresh = [200, { intents: [{ intent_name: "CRYPTO_PRICE_USD" }, { intent_name: "BRAND_NEW_GENERAL" }] }];
+  const api = fakeApi([old, fresh, [200, { result: { result: { v: 1 } }, receipt: {} }]]);
+  try {
+    const r = await tools.telegraph_ask_auto.handler({ intent: "BRAND_NEW_GENERAL", params: { a: "b" } });
+    assert.notEqual(r.isError, true);
   } finally {
     api.restore();
   }
