@@ -55,8 +55,8 @@ All optional.
 | Variable | Default | What it is |
 |---|---|---|
 | `TELEGRAPH_PAYMENT` | `escrow` | `escrow`; `auto` (escrow, then x402); `x402` |
-| `TELEGRAPH_MAX_ASK_USD` | `0.5` | The most one ask may cost. `0` means no limit |
-| `TELEGRAPH_DAILY_LIMIT_USD` | `5` | The most all asks may cost in a UTC day. `0` means no limit |
+| `TELEGRAPH_MAX_ASK_USD` | `0.5` | The most one ask may cost. `0` means no limit. In key mode it caps what one ask may put aside, since the account sets the price |
+| `TELEGRAPH_DAILY_LIMIT_USD` | `5` | The most all asks may cost in a UTC day, in both modes. `0` means no limit |
 | `TELEGRAPH_MAX_BUDGET_USDC` | `260000` | `max_budget_usdc` for each `telegraph_ask`, in μUSDC, the first call included (never above `TELEGRAPH_MAX_ASK_USD`). `0` sends none: one miner, nothing recovered |
 | `TELEGRAPH_HOME` | `~/.telegraph` | Where the wallet and the day's spending are kept |
 | `TELEGRAPH_PRIVATE_KEY` | none | Use this key instead of the wallet file. For servers and CI. (`TELEGRAPH_EVM_PRIVATE_KEY`, the v1 name, also works.) |
@@ -81,6 +81,14 @@ No `setup` is needed. In key mode:
 - `telegraph_ask_auto` is the node's auto-routed ask, without Anjoman's agent: a question alone goes to the node's own agent; an intent with params goes to its top live miner, and the next ones are asked for what it missed. It holds a budget of $0.26 while it runs and is billed only for the miners whose answers are used.
 - `telegraph_ask_miner` is a miner call: one miner you choose, with a question or one of its endpoints, at that miner's price.
 - All three are paid by the account's balance. An unknown intent name is refused with a pointer to `telegraph_find_intents`.
+- The day's spending is counted against `TELEGRAPH_DAILY_LIMIT_USD` here too: each ask puts aside what it may cost, the
+  real cost replaces it when the answer arrives, and an ask that would pass the limit is refused before it is sent. An
+  ask whose answer never arrived keeps its whole hold, because the account may have been billed for it.
+- An identical ask within a minute gets that answer back instead of being paid for again. `telegraph_ask_auto` also
+  carries an idempotency key, so a retry of an ask that may already have been charged is refused by the account rather
+  than paid twice; agent chat and miner calls do not take one, so there the minute-long window is the only guard.
+- Answers, sources and warnings are written by third-party miners: each reply says so and long text is cut, so one
+  answer cannot fill the model's context.
 - `telegraph_account` shows the account's balance, its spending limit and what its last jobs cost. Top up in Anjoman: this server cannot deposit.
 - `telegraph_deposit` is not offered: a key cannot move funds.
 - The free tools (`telegraph_find_intents`, `telegraph_intent`, `telegraph_find_miners`, `telegraph_ranking`, `telegraph_docs`) work as before.

@@ -53,7 +53,7 @@ export class Payer {
 
   // Refuses to sign a payment over the per-ask or the daily limit, and counts
   // the cost before signing, so asks running at the same time cannot all pass
-  // the check. The caller gives it back when nothing was charged.
+  // the check. The caller gives it back only when a reply says nothing was charged.
   private reserve(usd: number) {
     const { maxAskUsd: max, dailyLimitUsd: daily } = this.cfg;
     const today = this.spent.today();
@@ -86,12 +86,13 @@ export class Payer {
     if (escrow && tryEscrow) {
       const priceUsd = usdOf(escrow.amount);
       this.reserve(priceUsd);
-      let charged = false;
+      let refund = false;
       try {
         const res = await send({ "X-PAYMENT": await this.escrowHeader(escrow) });
         const resBody = await readJson(res);
         const receipt = receiptOf(res);
-        charged = res.status >= 200 && res.status < 300; // escrow bills only a delivered ask
+        const charged = res.status >= 200 && res.status < 300; // escrow bills only a delivered ask
+        refund = !charged;
         // The hold was the budget; only the ask's payment rows are billed.
         const billedUsd = charged ? billedOf(resBody, receipt, priceUsd) : undefined;
         if (billedUsd !== undefined) this.spent.add(billedUsd - priceUsd);
@@ -102,7 +103,10 @@ export class Payer {
         escrowRefused = String(resBody?.reason || resBody?.error || "refused");
         if (escrowRefused.includes("insufficient")) this.escrowEmptyUntil = Date.now() + ESCROW_SKIP_MS;
       } finally {
-        if (!charged) this.spent.add(-priceUsd);
+        // Only a reply proves nothing was charged. A thrown error (a timeout, a
+        // dropped connection) leaves the hold counted: the node may have settled
+        // or delivered the ask and billed it.
+        if (refund) this.spent.add(-priceUsd);
       }
     }
 
@@ -117,7 +121,7 @@ export class Payer {
     }
     const priceUsd = usdOf(exact[0].amount);
     this.reserve(priceUsd);
-    let charged = false;
+    let refund = false;
     let budgetRefused = false;
     try {
       const payload = await this.http.createPaymentPayload({ ...required, accepts: exact });
@@ -127,7 +131,7 @@ export class Payer {
       budgetRefused = res.status === 400 && hasBudget(body) && JSON.stringify(resBody ?? "").includes("max_budget_usdc");
       // x402 settles before the miner runs, so an ask that ends in an error is
       // charged and credited back to escrow. A payment the node refuses charges nothing.
-      charged = res.status !== 402 && !budgetRefused;
+      refund = res.status === 402 || budgetRefused;
       if (!budgetRefused) {
         // The whole payment counts against the limits: what was not billed is credited to escrow, not the wallet.
         const receipt = receiptOf(res);
@@ -135,7 +139,8 @@ export class Payer {
         return { status: res.status, body: resBody, rail: "x402", receipt, escrowRefused, priceUsd, billedUsd };
       }
     } finally {
-      if (!charged) this.spent.add(-priceUsd);
+      // As above: a reply gives the hold back, a thrown error never does.
+      if (refund) this.spent.add(-priceUsd);
     }
     // Ask again as one call (one miner, no recovery), quoted and paid on its own.
     return this.pay(path, withoutBudget(body));
