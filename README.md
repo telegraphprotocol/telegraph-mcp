@@ -78,7 +78,12 @@ If you have an Anjoman account, you can skip the wallet. Create a key on the **A
 No `setup` is needed. In key mode:
 
 - `telegraph_ask` is a multi-miner call through your Anjoman account's agent: it splits the request across intents and miners, combines their answers and writes one reply. A question can take up to a minute. Pass the `conversation_id` from an answer to ask a follow-up in the same conversation.
-- `telegraph_ask_auto` is the node's auto-routed ask, without Anjoman's agent: a question alone goes to the node's own agent; an intent with params goes to its top live miner, and the next ones are asked for what it missed. It holds a budget of $0.26 while it runs and is billed only for the miners whose answers are used.
+- `telegraph_ask_auto` is the node's auto-routed ask, without Anjoman's agent: a question alone goes to the node's own agent; an intent with params goes to its top live miner, and the next ones are asked for what it missed. It holds its budget while it runs and is billed only for the miners whose answers are used.
+- Every ask carries a maximum budget of its own, from `TELEGRAPH_MAX_BUDGET_USDC` capped by `TELEGRAPH_MAX_ASK_USD`
+  ($0.26 by default), the same figure wallet mode sends the node: `maxBudgetUsd` on `telegraph_ask_auto` and
+  `maxSpendUsd` on `telegraph_ask`. The account keeps to the smaller of that and its own per-message limit, so a call
+  can lower the cap but never raise it. Below one miner's price ($0.01) no budget is sent and one miner answers.
+  A miner call takes no budget: it is one miner at one price.
 - `telegraph_ask_miner` is a miner call: one miner you choose, with a question or one of its endpoints, at that miner's price.
 - All three are paid by the account's balance. An unknown intent name is refused with a pointer to `telegraph_find_intents`.
 - The day's spending is counted against `TELEGRAPH_DAILY_LIMIT_USD` here too: each ask puts aside what it may cost, the

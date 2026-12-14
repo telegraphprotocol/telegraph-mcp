@@ -149,7 +149,7 @@ test("key mode asks the account for one JSON reply, sending the key and nothing 
   const api = fakeApi([[200, { conversationId: "c1", jobId: "j1", messageId: "m1", answer: "42", status: "complete", sources: [], costUsd: 0.01 }]]);
   try {
     const r = await new AnjomanApi("http://api.test", KEY, keyCfg()).ask({ message: "what is 6x7?" });
-    assert.deepEqual(api.calls[0], { url: "http://api.test/agent/chat", method: "POST", auth: `Bearer ${KEY}`, body: { message: "what is 6x7?", stream: false } });
+    assert.deepEqual(api.calls[0], { url: "http://api.test/agent/chat", method: "POST", auth: `Bearer ${KEY}`, body: { message: "what is 6x7?", stream: false, maxSpendUsd: 0.26 } });
     assert.equal(r.answer, "42");
     assert.equal(r.costUsd, 0.01);
     assert.equal(keyAnswer(r).isError, undefined);
@@ -216,13 +216,13 @@ test("key mode shows the balance and recent spend, and says how to top up", asyn
   }
 });
 
-test("key mode sends the auto-routed ask to the account's /engine/ask, with the key and no budget of its own", async () => {
+test("key mode sends the auto-routed ask to the account's /engine/ask, with the key and its own maximum budget", async () => {
   const reply = { result: { result: { price_usd: 61744 }, intent: "CRYPTO_PRICE_USD", miner_id: "377", miner_name: "Kraken", cost_usd: 0.01, fulfillment: { status: "complete" } }, receipt: { receipt_hash: "0xabc", rail: "escrow" } };
   const api = fakeApi([[200, reply]]);
   try {
     const r = await new AnjomanApi("http://api.test", KEY, keyCfg()).askAuto({ query: "BTC price" });
     const { idempotencyKey, ...body } = api.calls[0].body;
-    assert.deepEqual({ ...api.calls[0], body }, { url: "http://api.test/engine/ask", method: "POST", auth: `Bearer ${KEY}`, body: { query: "BTC price" } });
+    assert.deepEqual({ ...api.calls[0], body }, { url: "http://api.test/engine/ask", method: "POST", auth: `Bearer ${KEY}`, body: { query: "BTC price", maxBudgetUsd: 0.26 } });
     assert.match(idempotencyKey, /^[0-9a-f]{24}$/, "the account's idempotency key goes with the ask");
     const out = JSON.parse(keyEngineAnswer(r).content[0].text);
     assert.deepEqual(out.answer, { price_usd: 61744 });
@@ -674,7 +674,7 @@ test("capping keeps the answer readable as JSON, and the account shows the day's
     const a = await new AnjomanApi(cfg.apiUrl, cfg.apiKey, cfg).account();
     assert.equal(a.limits.spent_today_usd, 0.26, "the agent can see what this server counted today");
     assert.equal(a.limits.daily_limit_usd, 5);
-    assert.equal(a.limits.held_per_ask_usd, 0.26);
+    assert.equal(a.limits.ask_budget_usd, 0.26);
   } finally {
     api.restore();
   }
@@ -734,5 +734,38 @@ test("install gives the app the API key, and leaves the other servers alone", as
     assert.equal(JSON.parse(readFileSync(file, "utf8")).mcpServers.telegraph.env, undefined, "wallet mode writes no key");
   } finally {
     process.env = saved;
+  }
+});
+
+test("the ask budget comes from the user's settings, and a miner call carries none", async () => {
+  const api = fakeApi([
+    [200, { result: { result: "ok", cost_usd: 0.01 }, receipt: null }],
+    [200, { result: { result: "ok", cost_usd: 0.01 }, receipt: null }],
+  ]);
+  try {
+    // A lower per-ask limit lowers the budget; the miner route refuses the field, so it gets none.
+    const cfg = keyCfg(home(), { TELEGRAPH_MAX_ASK_USD: "0.05" });
+    const key = new AnjomanApi(cfg.apiUrl, cfg.apiKey, cfg);
+    await key.askAuto({ query: "BTC price" });
+    await key.askMiner("377", { query: "BTC price" });
+    assert.equal(api.calls[0].body.maxBudgetUsd, 0.05, "capped by TELEGRAPH_MAX_ASK_USD");
+    assert.equal(api.calls[1].body.maxBudgetUsd, undefined, "a miner call sends no budget");
+    assert.equal(api.calls[1].body.maxSpendUsd, undefined);
+  } finally {
+    api.restore();
+  }
+});
+
+test("no budget is sent when it would be under one miner's price", async () => {
+  const api = fakeApi([[200, { result: { result: "ok", cost_usd: 0.01 }, receipt: null }]]);
+  try {
+    const cfg = keyCfg(home(), { TELEGRAPH_MAX_BUDGET_USDC: "0" });
+    const key = new AnjomanApi(cfg.apiUrl, cfg.apiKey, cfg);
+    assert.equal(key.budgetUsd(), undefined);
+    assert.equal(key.hold(), 0.01, "one miner's price is held instead");
+    await key.askAuto({ query: "BTC price" });
+    assert.equal(api.calls[0].body.maxBudgetUsd, undefined);
+  } finally {
+    api.restore();
   }
 });

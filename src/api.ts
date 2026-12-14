@@ -20,11 +20,10 @@ const DEDUPE_MS = 60_000; // an identical ask within this window gets that answe
 // twice. The account forgets a key after ten minutes (ASK_IDEMPOTENCY_TTL_SECONDS),
 // so a longer window here would send a key it no longer knows.
 const RETRY_KEY_MS = 10 * 60_000;
-const KEY_ASK_BUDGET_USD = 0.26; // the most the account puts aside for one ask
 const FLOOR_USD = 0.01; // the network's price for a single miner call
 
-/** What the user allows this account to spend in a day. */
-export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd">;
+/** What the user allows this account to spend, per ask and in a day. */
+export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd" | "maxBudgetUsdc">;
 
 /**
  * What to count for a reply. Anything that is not a number of 0 or more is
@@ -46,6 +45,7 @@ export interface AskArgs {
   conversationId?: string;
   paymentMethod?: string;
   network?: string;
+  maxSpendUsd?: number; // the most this message may spend on paid miner calls
 }
 
 // The body of an auto-routed ask or a miner call, as the node takes it (the account adds the budget itself).
@@ -86,11 +86,24 @@ export class AnjomanApi {
     this.spent = new SpendLog(limits.home);
   }
 
-  // The account puts aside up to its own ask budget and bills what the answer
-  // really cost, so the hold is counted before the ask and corrected from the reply.
+  /**
+   * The most one ask may spend, from the user's own settings: the same figure
+   * wallet mode sends the node. Sent with every ask so the account keeps to it
+   * instead of its own default; it keeps the smaller of this and the account's
+   * limit. Below one miner's price there is no budget to send, and the account
+   * asks a single miner.
+   */
+  budgetUsd(): number | undefined {
+    const { maxAskUsd, maxBudgetUsdc } = this.limits;
+    const cap = maxAskUsd > 0 ? Math.round(maxAskUsd * 1e6) : Infinity;
+    const uusdc = Math.min(maxBudgetUsdc, cap);
+    return uusdc >= 10_000 ? uusdc / 1e6 : undefined;
+  }
+
+  // What to put aside before an ask: the budget the account is held to, or one
+  // miner's price when no budget is sent. The reply's real cost replaces it.
   hold(): number {
-    const max = this.limits.maxAskUsd;
-    return max > 0 ? Math.min(max, KEY_ASK_BUDGET_USD) : KEY_ASK_BUDGET_USD;
+    return this.budgetUsd() ?? FLOOR_USD;
   }
 
   // What this server has counted today, and the limit it counts against.
@@ -98,7 +111,7 @@ export class AnjomanApi {
     return {
       spent_today_usd: this.spent!.today(),
       daily_limit_usd: this.limits.dailyLimitUsd > 0 ? this.limits.dailyLimitUsd : "none",
-      held_per_ask_usd: this.hold(),
+      ask_budget_usd: this.budgetUsd() ?? "none (one miner answers)",
       counted_by: "this MCP server (TELEGRAPH_DAILY_LIMIT_USD), in TELEGRAPH_HOME/spend.json. Every app pointed at the " +
         "same home folder shares this count; apps given different home folders each keep their own, and the account " +
         "itself has no daily limit. An ask whose answer never arrived keeps its whole hold, because the account may " +
@@ -193,8 +206,10 @@ export class AnjomanApi {
   // Agent chat takes no idempotency key (its API refuses the field), so a retry is
   // held off by the local window alone.
   async ask(args: AskArgs): Promise<AskResult> {
-    return this.paid<AskResult>("/agent/chat", args, (r) => costToCount(r.costUsd), async () => {
-      const { status, body } = await this.request("POST", "/agent/chat", { ...args, stream: false }, ASK_WAIT_MS);
+    const budget = this.budgetUsd();
+    const full: AskArgs = { ...args, ...(budget === undefined ? {} : { maxSpendUsd: budget }) };
+    return this.paid<AskResult>("/agent/chat", full, (r) => costToCount(r.costUsd), async () => {
+      const { status, body } = await this.request("POST", "/agent/chat", { ...full, stream: false }, ASK_WAIT_MS);
       if (status !== 202) return this.result(body);
       return this.follow(body.jobId, body.conversationId);
     });
@@ -204,11 +219,13 @@ export class AnjomanApi {
   // with the next ones asked for what it missed. Within the account's budget of 0.26 USDC per ask (only the miners
   // whose answers are used are billed). Paid on Solana it goes without the budget: one miner answers.
   async askAuto(body: EngineBody): Promise<EngineResult> {
+    const budget = this.budgetUsd();
+    const full: EngineBody = { ...body, ...(budget === undefined ? {} : { maxBudgetUsd: budget }) };
     // The one route that takes a key: the account refuses a repeat of an ask it may
     // already have charged, instead of paying for it twice.
-    return this.paid<EngineResult>("/engine/ask", body, (r) => costToCount(r?.result?.cost_usd, r?.result?.payments), async (idempotencyKey) => {
+    return this.paid<EngineResult>("/engine/ask", full, (r) => costToCount(r?.result?.cost_usd, r?.result?.payments), async (idempotencyKey) => {
       try {
-        return (await this.request("POST", "/engine/ask", { ...body, idempotencyKey }, ASK_WAIT_MS)).body;
+        return (await this.request("POST", "/engine/ask", { ...full, idempotencyKey }, ASK_WAIT_MS)).body;
       } catch (e: any) {
         // The account knows this key: it refused a repeat of an ask it may already
         // have charged. Its own words tell the agent to send a new key, which no
@@ -227,7 +244,8 @@ export class AnjomanApi {
 
   // Miner call: one named miner, no routing and no fallback, at that miner's price.
   async askMiner(miner: string, body: EngineBody): Promise<EngineResult> {
-    // The miner route refuses an idempotencyKey field, so this ask has the local guards only.
+    // The miner route refuses both an idempotencyKey and a maxBudgetUsd field, so
+    // this ask has the local guards only. One miner, one price, nothing to budget.
     const path = `/engine/ask/${encodeURIComponent(miner)}`;
     return this.paid<EngineResult>(path, body, (r) => costToCount(r?.result?.cost_usd, r?.result?.payments), async () => (await this.request("POST", path, body, ASK_WAIT_MS)).body);
   }
