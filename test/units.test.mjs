@@ -176,7 +176,7 @@ test("key mode says the limit is unknown, not none, when it cannot be read", asy
   }
 });
 
-test("key mode shows the balance and the asks this server made, and says how to top up", async () => {
+test("key mode shows the balance and the account's asks through the ask API, and says how to top up", async () => {
   const api = fakeApi([
     [200, { effectiveBalance: "1.5", escrowBalance: "2", agentDebt: "0", unbilled: "0.2", withdrawal: { status: "waiting_root", amount: "0.3", requestedAt: 1, fallbackAt: 2 } }],
     [200, { asks: [{ id: "a1", prompt: "private", status: "ok", costUsd: 0.01, createdAt: "2026-12-14T11:32:41Z" }], hasMore: false }],
@@ -193,6 +193,7 @@ test("key mode shows the balance and the asks this server made, and says how to 
     });
     assert.deepEqual(a.recent_asks, [{ status: "ok", cost_usd: 0.01, at: "2026-12-14T11:32:41Z" }], "the asks /engine/ask recorded, without the question text");
     assert.deepEqual(a.totals, { asks: 12, cost_usd: 0.39, not_yet_priced: 0, need_attention: 0 });
+    assert.match(a.totals_cover, /any app on this account.*not counted/, "says what the totals leave out");
     assert.deepEqual(api.calls.map((c) => c.url.replace("http://api.test", "")).sort(), ["/agent/spend/limit", "/asks/summary", "/asks?limit=5", "/engine/escrow/balance"], "read from /asks, not /agent/spend");
     assert.match(a.top_up, /anjoman\.ai/);
     assert.equal(a.spend_limit_per_message_usd, 0.5);

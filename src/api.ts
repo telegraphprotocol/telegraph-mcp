@@ -210,10 +210,11 @@ export class AnjomanApi {
     return this.paid<EngineResult>(path, body, (r) => costToCount(r?.result?.cost_usd, r?.result?.payments), async () => (await this.request("POST", path, body, ASK_WAIT_MS)).body);
   }
 
-  // What is left to spend, the limit the user set, and what the last few jobs cost.
+  // What is left to spend, the limit the user set, and what the last few asks cost.
   async account() {
-    // Asks are read from /asks: this server's asks go to /engine/ask, which records
-    // them there. /agent/spend lists only agent-chat jobs and would show none of them.
+    // /asks lists the account's asks through /engine/ask, from any app on the account
+    // (this server's included). /agent/spend lists only agent-chat jobs, which this
+    // server no longer makes, so it would show none of them.
     const [balance, asks, summary, limit] = await Promise.all([
       this.request("GET", "/engine/escrow/balance"),
       this.request("GET", "/asks?limit=5"),
@@ -234,6 +235,7 @@ export class AnjomanApi {
       // Not read (older backend or an error) is "unknown", never "none": an agent must not assume it may spend freely.
       spend_limit_per_message_usd: !limit ? "unknown" : typeof limit.limitUsd === "number" ? limit.limitUsd : "none (the balance is the limit)",
       totals: { asks: s.asks, cost_usd: s.costUsd, not_yet_priced: s.unpriced, need_attention: s.needAttention },
+      totals_cover: "Asks through the Telegraph ask API from any app on this account. Chats in the Anjoman app are not counted here; the balance above includes them.",
       limits: this.spendToday(),
       // The question text stays out: it is the user's, not something an agent needs here.
       recent_asks: (asks.body.asks || []).map((a: any) => ({ status: a.status, cost_usd: a.costUsd, at: a.createdAt })),
