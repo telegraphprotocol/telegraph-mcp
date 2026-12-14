@@ -18,6 +18,7 @@ export interface AskArgs {
   message: string;
   intent?: string;
   params?: Record<string, unknown>;
+  conversationId?: string;
   paymentMethod?: string;
   network?: string;
 }
@@ -117,24 +118,27 @@ export class AnjomanApi {
     };
   }
 
-  // What is left to spend, and what the last few jobs cost.
+  // What is left to spend, the limit the user set, and what the last few jobs cost.
   async account() {
-    const [balance, spend] = await Promise.all([this.request("GET", "/engine/escrow/balance"), this.request("GET", "/agent/spend?limit=5")]);
+    const [balance, spend, limit] = await Promise.all([
+      this.request("GET", "/engine/escrow/balance"),
+      this.request("GET", "/agent/spend?limit=5"),
+      this.request("GET", "/agent/spend/limit").then((r) => r.body, () => ({}) as any), // an older backend has none
+    ]);
     const b = balance.body;
     return {
       mode: "Anjoman account, through an API key",
-      // spendable = in escrow − not yet charged − a requested withdrawal (the node's ledger keeps no debt).
-      escrow: {
+      // spendable = balance - not yet charged - a requested withdrawal.
+      balance: {
         spendable_usd: b.effectiveBalance,
-        in_escrow_usd: b.escrowBalance,
+        total_usd: b.escrowBalance,
         not_yet_charged_usd: b.unbilled ?? "0",
         withdrawal_requested: b.withdrawal ?? null,
       },
+      spend_limit_per_message_usd: typeof limit.limitUsd === "number" ? limit.limitUsd : "none (the balance is the limit)",
       totals: spend.body.totals,
       recent_jobs: (spend.body.jobs || []).map((j: any) => ({ status: j.status, cost_usd: j.costUsd, at: j.startedAt })),
-      top_up:
-        "Add funds in Anjoman: sign in, then use Deposit in the wallet menu. Asks paid with x402 on Solana come from the " +
-        "account's Solana address instead (in the same menu; free test USDC at https://faucet.circle.com). This server cannot deposit.",
+      top_up: "Add funds at https://anjoman.ai (sign in, then Deposit). This server cannot add funds.",
     };
   }
 }

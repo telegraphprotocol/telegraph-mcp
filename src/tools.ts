@@ -2,7 +2,7 @@ import { z } from "zod";
 import { fileURLToPath } from "node:url";
 import { sep } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { KEY_PAYMENTS, type Config, type KeyPayment } from "./config.js";
+import type { Config } from "./config.js";
 import { Payer, type PaidResponse } from "./pay.js";
 import { Chain } from "./chain.js";
 import { AnjomanApi, paymentFields, type AskResult, type EngineResult } from "./api.js";
@@ -38,9 +38,9 @@ export const SERVER = ENTRY.includes(`${sep}node_modules${sep}`)
 export const RUN = `${SERVER.command} ${SERVER.args.join(" ")}`;
 
 const NO_KEY =
-  `Paying needs a Telegraph wallet, and this server has none yet. Ask the user to run \`${RUN} setup\` in a ` +
-  "terminal (it creates or imports a wallet and funds it, with their approval at each step), then restart this " +
-  "MCP server. The free tools (find intents, miners, ranking, docs) work without one.";
+  "Asking needs an Anjoman account. Ask the user to create an API key at https://anjoman.ai/dashboard/api-keys, set it " +
+  "as TELEGRAPH_API_KEY in this MCP server's settings, then restart it. The free tools (find intents, miners, ranking, " +
+  `docs) work without one. A wallet is the other way to pay: \`${RUN} setup\` in a terminal.`;
 
 const trim = (s: unknown, n: number) => {
   const t = String(s ?? "").replace(/\s+/g, " ").trim();
@@ -89,16 +89,16 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
       ...(a.params ? { params: a.params } : {}),
     };
   };
-  // Key mode only: how the account pays for this ask. Without it, TELEGRAPH_KEY_PAYMENT (default escrow).
-  const paymentSchema = z
-    .enum(KEY_PAYMENTS)
-    .optional()
-    .describe(
-      `How the Anjoman account pays: escrow (its escrow balance), solana (x402 from its Solana address, every ` +
-        `account has one) or evm (x402 from its EVM address, wallet-connected accounts only). Default: ${cfg.keyPayment}.`,
-    );
-  const payShape: Record<string, typeof paymentSchema> = api ? { payment: paymentSchema } : {};
-  const payBody = (a: { payment?: KeyPayment }) => paymentFields(a.payment ?? cfg.keyPayment);
+  // Key mode: the account pays; TELEGRAPH_KEY_PAYMENT (default escrow) is the only way to change how, so no tool input offers it.
+  const payBody = () => paymentFields(cfg.keyPayment);
+  // Key mode: an unknown intent would be answered by a general model ($0, no data); say so instead.
+  const checkIntent = async (raw?: string) => {
+    if (!api || !raw) return;
+    const list = await intents().catch(() => undefined);
+    if (list && !list.some((i) => i.intent_name === name(raw))) {
+      throw new Error(`Unknown intent ${name(raw)}. Use telegraph_find_intents to find the exact name.`);
+    }
+  };
   const paid = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true };
   const free = { readOnlyHint: true, openWorldHint: true };
 
@@ -107,11 +107,11 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
     {
       title: "Ask Telegraph",
       description: api
-        ? "Multi-miner call through Anjoman's agent: live prices, FX, weather, web and academic search, security, code " +
-          "review, compliance and 100+ other intents. It splits the request across intents and miners, asks the " +
-          "best-ranked ones, combines their answers and writes one reply. Paid by the Anjoman account (a few cents at most per " +
-          "question), from its escrow balance or with x402 on Solana (see payment); an empty balance is refused with a " +
-          "message and nothing is charged. A question can take up to a minute."
+        ? "Ask Anjoman: live prices, FX, weather, web and academic search, security, code review, compliance and " +
+          "100+ other intents. Anjoman splits the request across intents and miners, asks the best-ranked ones, combines " +
+          "their answers and writes one reply with its sources and cost. Paid by the Anjoman account (a few cents at " +
+          "most per question); an empty balance is refused with a message and nothing is charged. A question can take " +
+          "up to a minute. For a follow-up pass the conversation_id from the earlier answer."
         : "Ask the Telegraph network a question: live prices, FX, weather, web and academic search, security, code " +
           "review, compliance and 100+ other intents. A question goes to the node's agent: it asks the best-ranked " +
           "live miners for what it needs, within a budget (TELEGRAPH_MAX_BUDGET_USDC), and writes one answer. With " +
@@ -123,15 +123,19 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
           "not billed, nor is an agent answer that used no miner; repeating the same ask within " +
           "a minute is not paid twice. fulfillment says whether the answer is complete, which miners were used, and " +
           "the payments.",
-      inputSchema: { ...askShape, ...payShape },
+      inputSchema: {
+        ...askShape,
+        ...(api ? { conversation_id: z.string().optional().describe("Key mode: the conversation_id from an earlier answer, to ask a follow-up in the same conversation (\"and in euros?\"). Leave out to start a new one.") } : {}),
+      },
       annotations: paid,
     },
-    guard(async (a: AskArgs & { payment?: KeyPayment }) => {
+    guard(async (a: AskArgs & { conversation_id?: string }) => {
       if (api) {
+        await checkIntent(a.intent);
         if (a.params && !a.intent) throw new Error("params need an intent.");
         if (!a.question && !a.params) throw new Error("Give a question, or an intent with params.");
         const intent = a.intent ? name(a.intent) : undefined;
-        return keyAnswer(await api.ask({ message: a.question || `Ask ${intent}`, intent, params: a.params, ...payBody(a) }));
+        return keyAnswer(await api.ask({ message: a.question || `Ask ${intent}`, intent, params: a.params, ...(a.conversation_id ? { conversationId: a.conversation_id } : {}), ...payBody() }));
       }
       return payer ? answer(await payer.post("/engine/v1/ask", routedAskBody(cfg, askBody(a)))) : fail(NO_KEY);
     }),
@@ -148,15 +152,16 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
         "to that intent's best-ranked live miner and comes back in the intent's fields; when that answer misses part " +
         "of the question, the next ranked miners are asked for the rest. If no miner can answer an intent with " +
         "params, a general model may answer, and that answer is billed; a required input the request does not " +
-        "state can be refused instead (400, unbilled). The ask has a budget of $0.26 that is held " +
-        "while it runs; only the miners whose answers are used are billed (about $0.01 each). Paid by the Anjoman " +
-        "account, from its escrow balance or with x402 (see payment). Paid on Solana it goes without the budget, so " +
-        "one miner answers and nothing is filled in from the next ones. fulfillment says whether the answer is " +
-        "complete and which miners were used. telegraph_ask goes through Anjoman's agent instead.",
-      inputSchema: { ...askShape, ...payShape },
+        "state can be refused instead (400, unbilled). Up to $0.26 is held while it runs; only the miners whose " +
+        "answers are used are billed (about $0.01 each), by the Anjoman account. fulfillment says whether the " +
+        "answer is complete and which miners were used. telegraph_ask goes through Anjoman's agent instead.",
+      inputSchema: { ...askShape },
       annotations: paid,
     },
-    guard(async (a: AskArgs & { payment?: KeyPayment }) => keyEngineAnswer(await api.askAuto({ ...askBody(a), ...payBody(a) }))),
+    guard(async (a: AskArgs) => {
+      await checkIntent(a.intent);
+      return keyEngineAnswer(await api.askAuto({ ...askBody(a), ...payBody() }));
+    }),
   );
 
   server.registerTool(
@@ -167,11 +172,10 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
         "Ask one specific miner (by slug or id from telegraph_find_miners; the slug is the safer name) instead of letting the node pick. Send " +
         "a question (with intent when the miner serves several), or call one of its endpoints directly with " +
         "endpoint, method and payload (the raw answer comes back). No fallback miner is tried. Paid at that miner's " +
-        (api ? "price, by the Anjoman account, from its escrow balance or with x402 (see payment)." : "price, like telegraph_ask."),
+        (api ? "price, by the Anjoman account." : "price, like telegraph_ask."),
       inputSchema: {
         miner: z.string().describe("Miner slug (preferred) or id."),
         ...askShape,
-        ...payShape,
         endpoint: z.string().optional().describe("Direct call: the miner's endpoint path, e.g. /query (telegraph_find_miners lists them)."),
         method: z.enum(["GET", "POST"]).optional().describe("Direct call: HTTP method (default GET)."),
         payload: z.record(z.any()).optional().describe("Direct call: the body or query fields the endpoint takes."),
@@ -180,10 +184,11 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
     },
     guard(async (a) => {
       if (!api && !payer) return fail(NO_KEY);
+      await checkIntent(a.intent);
       const body = a.endpoint ? { method: a.method || "GET", endpoint: a.endpoint, payload: a.payload || {} } : askBody(a);
       // The slug always names one miner; an id can be refused as ambiguous (409). Id only for the direct form, which takes no slug.
       const id = minerKey(a.miner, await miners().catch(() => [] as any[]), !!a.endpoint);
-      if (api) return keyEngineAnswer(await api.askMiner(id, { ...body, ...payBody(a as { payment?: KeyPayment }) }));
+      if (api) return keyEngineAnswer(await api.askMiner(id, { ...body, ...payBody() }));
       return answer(await payer!.post(`/engine/v1/ask/${encodeURIComponent(id)}`, body), true);
     }),
   );
@@ -337,10 +342,12 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
     "telegraph_account",
     {
       title: "Account",
-      description:
-        "This server's wallet (or any address): its address and network, wallet USDC and ETH, the Telegraph escrow " +
-        "balance that pays for asks (spendable, deposited, not yet charged, pending withdrawal), the spending limits, " +
-        "and how to top up. Free.",
+      description: api
+        ? "The Anjoman account: what is left to spend, the spending limit the user set, what the last jobs cost, and " +
+          "how to add funds. Free."
+        : "This server's wallet (or any address): its address and network, wallet USDC and ETH, the Telegraph escrow " +
+          "balance that pays for asks (spendable, deposited, not yet charged, pending withdrawal), the spending limits, " +
+          "and how to top up. Free.",
       inputSchema: { address: z.string().optional().describe("Address to look up. Default: this server's wallet.") },
       annotations: free,
     },

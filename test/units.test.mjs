@@ -187,17 +187,20 @@ test("key mode shows the balance and recent spend, and says how to top up", asyn
   const api = fakeApi([
     [200, { effectiveBalance: "1.5", escrowBalance: "2", agentDebt: "0", unbilled: "0.2", withdrawal: { status: "waiting_root", amount: "0.3", requestedAt: 1, fallbackAt: 2 } }],
     [200, { totals: [{ usageKind: "paid", jobs: 1, costUsd: 0.01 }], jobs: [{ status: "completed", costUsd: 0.01, startedAt: "2026-11-16T00:00:00Z", question: "private" }] }],
+    [200, { limitUsd: 0.5 }],
   ]);
   try {
     const a = await new AnjomanApi("http://api.test", KEY).account();
-    assert.deepEqual(a.escrow, {
+    assert.deepEqual(a.balance, {
       spendable_usd: "1.5",
-      in_escrow_usd: "2",
+      total_usd: "2",
       not_yet_charged_usd: "0.2",
       withdrawal_requested: { status: "waiting_root", amount: "0.3", requestedAt: 1, fallbackAt: 2 },
     });
     assert.deepEqual(a.recent_jobs, [{ status: "completed", cost_usd: 0.01, at: "2026-11-16T00:00:00Z" }]);
-    assert.match(a.top_up, /Deposit/);
+    assert.match(a.top_up, /anjoman\.ai/);
+    assert.equal(a.spend_limit_per_message_usd, 0.5);
+    assert.doesNotMatch(JSON.stringify(a), /escrow|wallet|solana|faucet|usdc/i, "no crypto words in the account reply");
   } finally {
     api.restore();
   }
@@ -405,5 +408,46 @@ test("x402 to a wallet refuses a budget, so the ask is quoted and paid again as 
     assert.equal(new SpendLog(h).today(), 0.01, "the refused budget is not counted");
   } finally {
     globalThis.fetch = original;
+  }
+});
+
+// Key mode tools, run in-process with a recording server.
+async function keyTools() {
+  const { registerTools } = await import("../dist/tools.js");
+  const tools = {};
+  registerTools({ registerTool: (name, def, handler) => (tools[name] = { def, handler }), registerResource() {} }, loadConfig({ TELEGRAPH_HOME: home(), TELEGRAPH_API_KEY: KEY }));
+  return tools;
+}
+
+test("key mode tools talk about the Anjoman account only: no wallet, escrow, x402, Solana or EVM", async () => {
+  const tools = await keyTools();
+  for (const n of ["telegraph_ask", "telegraph_ask_auto", "telegraph_ask_miner", "telegraph_account"]) {
+    const text = tools[n].def.description + JSON.stringify(Object.keys(tools[n].def.inputSchema ?? {}));
+    assert.doesNotMatch(text, /escrow|x402|solana|evm|wallet|usdc|payment/i, n);
+  }
+});
+
+test("key mode: telegraph_ask takes a conversation_id and sends it, so a follow-up keeps its context", async () => {
+  const tools = await keyTools();
+  assert.ok("conversation_id" in tools.telegraph_ask.def.inputSchema);
+  const api = fakeApi([[200, { conversationId: "c1", jobId: "j1", answer: "in euros", status: "complete", sources: [], costUsd: 0.01 }]]);
+  try {
+    await tools.telegraph_ask.handler({ question: "and in euros?", conversation_id: "c1" });
+    assert.equal(api.calls[0].body.conversationId, "c1");
+  } finally {
+    api.restore();
+  }
+});
+
+test("key mode: an unknown intent is an error that points at telegraph_find_intents, and nothing is asked", async () => {
+  const tools = await keyTools();
+  const api = fakeApi([[200, { intents: [{ intent_name: "CRYPTO_PRICE_USD" }] }]]);
+  try {
+    const r = await tools.telegraph_ask_auto.handler({ intent: "NOT_AN_INTENT", params: { a: "b" } });
+    assert.equal(r.isError, true);
+    assert.match(r.content[0].text, /Unknown intent NOT_AN_INTENT.*telegraph_find_intents/);
+    assert.equal(api.calls.length, 1, "only the intent list was read");
+  } finally {
+    api.restore();
   }
 });
