@@ -16,13 +16,28 @@ const ASK_WAIT_MS = 110_000; // the API answers at once or hands back a job with
 const POLL_EVERY_MS = 3_000;
 const POLL_FOR_MS = 5 * 60_000; // how long a job handed back is followed before giving up (it keeps running)
 const DEDUPE_MS = 60_000; // an identical ask within this window gets that answer back instead of being paid again
-const RETRY_KEY_MS = 10 * 60_000; // how long an ask that may have been charged keeps its key, so a retry cannot pay twice
+// How long an ask that may have been charged keeps its key, so a retry cannot pay
+// twice. The account forgets a key after ten minutes (ASK_IDEMPOTENCY_TTL_SECONDS),
+// so a longer window here would send a key it no longer knows.
+const RETRY_KEY_MS = 10 * 60_000;
+const KEY_ASK_BUDGET_USD = 0.26; // the most the account puts aside for one ask
+const FLOOR_USD = 0.01; // the network's price for a single miner call
+
+/** What the user allows this account to spend in a day. */
+export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd">;
 
 /**
- * What the user allows this account to spend. Without it nothing is counted, so
- * production always passes it; only tests construct the API bare.
+ * What to count for a reply. Anything that is not a number of 0 or more is
+ * unknown and keeps the whole hold. A zero counts the floor price unless the
+ * reply shows its payment rows and they are empty: a cost that has not settled
+ * yet, or one a broken account reports as zero, must not cancel the hold and
+ * leave the daily limit unguarded.
  */
-export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd" | "maxBudgetUsdc">;
+export function costToCount(raw: unknown, rows?: unknown): number | undefined {
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0) return undefined;
+  if (raw > 0) return raw;
+  return Array.isArray(rows) && rows.length === 0 ? 0 : FLOOR_USD;
+}
 
 export interface AskArgs {
   message: string;
@@ -40,6 +55,7 @@ export type EngineBody = Record<string, unknown>;
 export interface EngineResult {
   result: any;
   receipt: unknown;
+  repeated?: boolean; // answered from an identical ask a moment ago: not paid again
 }
 
 export interface AskResult {
@@ -51,6 +67,7 @@ export interface AskResult {
   jobId?: string;
   // Set when the job was still running when polling stopped: where to read it from later.
   note?: string;
+  repeated?: boolean; // answered from an identical ask a moment ago: not paid again
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -64,16 +81,27 @@ export class AnjomanApi {
   constructor(
     private baseUrl: string,
     private key: string,
-    private limits?: KeyLimits,
+    private limits: KeyLimits,
   ) {
-    if (limits) this.spent = new SpendLog(limits.home);
+    this.spent = new SpendLog(limits.home);
   }
 
-  // The account holds up to its ask budget and bills what the answer really cost,
-  // so the hold is counted before the ask and corrected from the reply.
-  private hold(l: KeyLimits): number {
-    const budget = l.maxBudgetUsdc > 0 ? l.maxBudgetUsdc / 1e6 : 0.01; // 0: the account asks one miner
-    return l.maxAskUsd > 0 ? Math.min(l.maxAskUsd, budget) : budget;
+  // The account puts aside up to its own ask budget and bills what the answer
+  // really cost, so the hold is counted before the ask and corrected from the reply.
+  hold(): number {
+    const max = this.limits.maxAskUsd;
+    return max > 0 ? Math.min(max, KEY_ASK_BUDGET_USD) : KEY_ASK_BUDGET_USD;
+  }
+
+  // What this server has counted today, and the limit it counts against.
+  private spendToday() {
+    return {
+      spent_today_usd: this.spent!.today(),
+      daily_limit_usd: this.limits.dailyLimitUsd > 0 ? this.limits.dailyLimitUsd : "none",
+      held_per_ask_usd: this.hold(),
+      counted_by: "this MCP server, per app (TELEGRAPH_DAILY_LIMIT_USD). An ask whose answer never arrived keeps its " +
+        "whole hold, because the account may have been billed for it; the count resets at midnight UTC.",
+    };
   }
 
   /**
@@ -81,36 +109,38 @@ export class AnjomanApi {
    * answer back, the cost counts against the daily limit, and a retry of an ask that
    * may already have been charged carries its first key.
    */
-  private async paid<T>(path: string, body: unknown, costOf: (v: T) => unknown, run: (idempotencyKey: string) => Promise<T>): Promise<T> {
+  private async paid<T extends object>(path: string, body: unknown, costOf: (v: T) => number | undefined, run: (idempotencyKey: string) => Promise<T>): Promise<T> {
     const ask = requestKey(path, body);
-    const { value } = await this.dedupe.run(ask, () => true, () => this.count(ask, costOf, run));
-    return value;
+    // An ask the account refused (it answers 200 with status "failed", for an empty
+    // balance) is not held: topping up and asking again must reach the account.
+    const keep = (v: T) => (v as any)?.status !== "failed";
+    const { value, repeated } = await this.dedupe.run(ask, keep, () => this.count(ask, costOf, run));
+    return repeated ? { ...value, repeated: true } : value;
   }
 
-  private async count<T>(ask: string, costOf: (v: T) => unknown, run: (idempotencyKey: string) => Promise<T>): Promise<T> {
+  private async count<T extends object>(ask: string, costOf: (v: T) => number | undefined, run: (idempotencyKey: string) => Promise<T>): Promise<T> {
     const idempotencyKey = this.askKey(ask);
     const l = this.limits;
-    if (!l || !this.spent) return this.attempt(ask, idempotencyKey, run);
-    const hold = this.hold(l);
-    const today = this.spent.today();
+    const hold = this.hold();
+    const today = this.spent!.today();
     if (l.dailyLimitUsd > 0 && today + hold > l.dailyLimitUsd) {
       throw new Error(
         `Today's asks have cost $${today}; this one (up to $${hold}) would pass the $${l.dailyLimitUsd} daily limit ` +
-          "(TELEGRAPH_DAILY_LIMIT_USD). Nothing was asked and nothing was paid. The limit resets at midnight UTC.",
+          "(TELEGRAPH_DAILY_LIMIT_USD). Nothing was asked and nothing was paid. An ask whose answer never arrived " +
+          "keeps its whole hold, since the account may have been billed for it. telegraph_account shows the count, " +
+          "which resets at midnight UTC.",
       );
     }
-    this.spent.add(hold);
+    this.spent!.add(hold);
     let cost: number | undefined;
     try {
       const value = await this.attempt(ask, idempotencyKey, run);
-      const real = costOf(value);
-      // A reply with no cost (null, or a job still running) counts as the whole hold.
-      cost = typeof real === "number" && Number.isFinite(real) && real >= 0 ? real : undefined;
+      cost = costOf(value);
       return value;
     } finally {
       // Only a reply says what was charged: a thrown error leaves the hold counted,
       // because the account may have been billed for an ask whose answer never arrived.
-      if (cost !== undefined) this.spent.add(cost - hold);
+      if (cost !== undefined) this.spent!.add(cost - hold);
     }
   }
 
@@ -161,7 +191,7 @@ export class AnjomanApi {
   // Agent chat takes no idempotency key (its API refuses the field), so a retry is
   // held off by the local window alone.
   async ask(args: AskArgs): Promise<AskResult> {
-    return this.paid<AskResult>("/agent/chat", args, (r) => r.costUsd, async () => {
+    return this.paid<AskResult>("/agent/chat", args, (r) => costToCount(r.costUsd), async () => {
       const { status, body } = await this.request("POST", "/agent/chat", { ...args, stream: false }, ASK_WAIT_MS);
       if (status !== 202) return this.result(body);
       return this.follow(body.jobId, body.conversationId);
@@ -174,16 +204,30 @@ export class AnjomanApi {
   async askAuto(body: EngineBody): Promise<EngineResult> {
     // The one route that takes a key: the account refuses a repeat of an ask it may
     // already have charged, instead of paying for it twice.
-    return this.paid<EngineResult>("/engine/ask", body, (r) => (r as any)?.result?.cost_usd, async (idempotencyKey) =>
-      (await this.request("POST", "/engine/ask", { ...body, idempotencyKey }, ASK_WAIT_MS)).body,
-    );
+    return this.paid<EngineResult>("/engine/ask", body, (r) => costToCount(r?.result?.cost_usd, r?.result?.payments), async (idempotencyKey) => {
+      try {
+        return (await this.request("POST", "/engine/ask", { ...body, idempotencyKey }, ASK_WAIT_MS)).body;
+      } catch (e: any) {
+        // The account knows this key: it refused a repeat of an ask it may already
+        // have charged. Its own words tell the agent to send a new key, which no
+        // tool input offers, so say what can actually be done instead.
+        if (String(e?.message).startsWith("409 ")) {
+          throw new Error(
+            "The account refused this as a repeat of an ask it may already have charged, so nothing extra was paid. " +
+              "Do not send it again: telegraph_account shows what the last asks cost. The same ask can be made again " +
+              "in about ten minutes, or worded differently now.",
+          );
+        }
+        throw e;
+      }
+    });
   }
 
   // Miner call: one named miner, no routing and no fallback, at that miner's price.
   async askMiner(miner: string, body: EngineBody): Promise<EngineResult> {
     // The miner route refuses an idempotencyKey field, so this ask has the local guards only.
     const path = `/engine/ask/${encodeURIComponent(miner)}`;
-    return this.paid<EngineResult>(path, body, (r) => (r as any)?.result?.cost_usd, async () => (await this.request("POST", path, body, ASK_WAIT_MS)).body);
+    return this.paid<EngineResult>(path, body, (r) => costToCount(r?.result?.cost_usd, r?.result?.payments), async () => (await this.request("POST", path, body, ASK_WAIT_MS)).body);
   }
 
   // The turn outlived the wait: read its job until it ends.
@@ -233,6 +277,7 @@ export class AnjomanApi {
       // Not read (older backend or an error) is "unknown", never "none": an agent must not assume it may spend freely.
       spend_limit_per_message_usd: !limit ? "unknown" : typeof limit.limitUsd === "number" ? limit.limitUsd : "none (the balance is the limit)",
       totals: spend.body.totals,
+      limits: this.spendToday(),
       recent_jobs: (spend.body.jobs || []).map((j: any) => ({ status: j.status, cost_usd: j.costUsd, at: j.startedAt })),
       top_up: "Add funds at https://anjoman.ai (sign in, then Deposit). This server cannot add funds.",
     };

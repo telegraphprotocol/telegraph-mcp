@@ -97,10 +97,10 @@ export class Payer {
         const billedUsd = charged ? billedOf(resBody, receipt, priceUsd) : undefined;
         if (billedUsd !== undefined) this.spent.add(billedUsd - priceUsd);
         if (res.status !== 402 || this.cfg.payment === "escrow") {
-          const refused = res.status === 402 ? String(resBody?.reason || resBody?.error || "refused") : undefined;
+          const refused = res.status === 402 ? reasonOf(resBody) : undefined;
           return { status: res.status, body: resBody, rail: "escrow", receipt, escrowRefused: refused, priceUsd, billedUsd };
         }
-        escrowRefused = String(resBody?.reason || resBody?.error || "refused");
+        escrowRefused = reasonOf(resBody);
         if (escrowRefused.includes("insufficient")) this.escrowEmptyUntil = Date.now() + ESCROW_SKIP_MS;
       } finally {
         // Only a reply proves nothing was charged. A thrown error (a timeout, a
@@ -174,6 +174,9 @@ export class Payer {
 
 // Challenge amounts are micro-USDC strings.
 const usdOf = (amount: unknown) => Number(amount ?? 0) / 1e6;
+
+// Why the node refused, in its own words, capped: it passes the miners' text on.
+const reasonOf = (body: any) => String(body?.reason || body?.error || "refused").slice(0, 300);
 
 // What a delivered ask was billed: all its payment rows (payments; older nodes
 // sent fulfillment.payments), else the receipt's one row; never above what was paid.

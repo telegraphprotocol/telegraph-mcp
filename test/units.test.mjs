@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { loadConfig } from "../dist/config.js";
 import { saveWallet, readWalletKey, newKey, walletPath, walletUnreadable } from "../dist/wallet.js";
 import { Dedupe, SpendLog, requestKey } from "../dist/limits.js";
-import { AnjomanApi } from "../dist/api.js";
+import { AnjomanApi, costToCount } from "../dist/api.js";
 import { answer, capText, keyAnswer, keyEngineAnswer, minerKey, routedAskBody } from "../dist/tools.js";
 import { Payer, billedOf } from "../dist/pay.js";
 
@@ -121,6 +121,7 @@ test("answers past the dedupe window are dropped, not kept for ever", async () =
 });
 
 const KEY = "anjoman_" + "a".repeat(43);
+const keyCfg = (h = home(), env = {}) => loadConfig({ TELEGRAPH_HOME: h, TELEGRAPH_API_KEY: KEY, ...env });
 
 test("an API key switches to key mode, is checked, and points at the Anjoman API by default", () => {
   const c = loadConfig({ TELEGRAPH_HOME: home(), TELEGRAPH_API_KEY: ` ${KEY} ` });
@@ -147,7 +148,7 @@ function fakeApi(replies) {
 test("key mode asks the account for one JSON reply, sending the key and nothing else", async () => {
   const api = fakeApi([[200, { conversationId: "c1", jobId: "j1", messageId: "m1", answer: "42", status: "complete", sources: [], costUsd: 0.01 }]]);
   try {
-    const r = await new AnjomanApi("http://api.test", KEY).ask({ message: "what is 6x7?" });
+    const r = await new AnjomanApi("http://api.test", KEY, keyCfg()).ask({ message: "what is 6x7?" });
     assert.deepEqual(api.calls[0], { url: "http://api.test/agent/chat", method: "POST", auth: `Bearer ${KEY}`, body: { message: "what is 6x7?", stream: false } });
     assert.equal(r.answer, "42");
     assert.equal(r.costUsd, 0.01);
@@ -164,7 +165,7 @@ test("key mode follows a job handed back (202) until it ends", { timeout: 20_000
     [200, { id: "j1", status: "completed", answer: "late answer", costUsd: 0.02 }],
   ]);
   try {
-    const r = await new AnjomanApi("http://api.test", KEY).ask({ message: "slow one" });
+    const r = await new AnjomanApi("http://api.test", KEY, keyCfg()).ask({ message: "slow one" });
     assert.deepEqual(api.calls.map((c) => c.method + " " + c.url.replace("http://api.test", "")), ["POST /agent/chat", "GET /agent/jobs/j1", "GET /agent/jobs/j1"]);
     assert.equal(r.answer, "late answer");
     assert.equal(r.jobId, "j1");
@@ -177,7 +178,7 @@ test("key mode follows a job handed back (202) until it ends", { timeout: 20_000
 test("key mode passes the API's own reason on when it refuses", async () => {
   const api = fakeApi([[401, { message: "This API key has been revoked. Create a new one in Anjoman.", statusCode: 401 }]]);
   try {
-    await assert.rejects(new AnjomanApi("http://api.test", KEY).ask({ message: "hi" }), /401 from \/agent\/chat: This API key has been revoked/);
+    await assert.rejects(new AnjomanApi("http://api.test", KEY, keyCfg()).ask({ message: "hi" }), /401 from \/agent\/chat: This API key has been revoked/);
   } finally {
     api.restore();
   }
@@ -186,7 +187,7 @@ test("key mode passes the API's own reason on when it refuses", async () => {
 test("key mode says the limit is unknown, not none, when it cannot be read", async () => {
   const api = fakeApi([[200, { effectiveBalance: "1", escrowBalance: "1", agentDebt: "0" }], [200, { totals: [], jobs: [] }], [500, { message: "boom" }]]);
   try {
-    assert.equal((await new AnjomanApi("http://api.test", KEY).account()).spend_limit_per_message_usd, "unknown");
+    assert.equal((await new AnjomanApi("http://api.test", KEY, keyCfg()).account()).spend_limit_per_message_usd, "unknown");
   } finally {
     api.restore();
   }
@@ -199,7 +200,7 @@ test("key mode shows the balance and recent spend, and says how to top up", asyn
     [200, { limitUsd: 0.5 }],
   ]);
   try {
-    const a = await new AnjomanApi("http://api.test", KEY).account();
+    const a = await new AnjomanApi("http://api.test", KEY, keyCfg()).account();
     assert.deepEqual(a.balance, {
       spendable_usd: "1.5",
       total_usd: "2",
@@ -219,7 +220,7 @@ test("key mode sends the auto-routed ask to the account's /engine/ask, with the 
   const reply = { result: { result: { price_usd: 61744 }, intent: "CRYPTO_PRICE_USD", miner_id: "377", miner_name: "Kraken", cost_usd: 0.01, fulfillment: { status: "complete" } }, receipt: { receipt_hash: "0xabc", rail: "escrow" } };
   const api = fakeApi([[200, reply]]);
   try {
-    const r = await new AnjomanApi("http://api.test", KEY).askAuto({ query: "BTC price" });
+    const r = await new AnjomanApi("http://api.test", KEY, keyCfg()).askAuto({ query: "BTC price" });
     const { idempotencyKey, ...body } = api.calls[0].body;
     assert.deepEqual({ ...api.calls[0], body }, { url: "http://api.test/engine/ask", method: "POST", auth: `Bearer ${KEY}`, body: { query: "BTC price" } });
     assert.match(idempotencyKey, /^[0-9a-f]{24}$/, "the account's idempotency key goes with the ask");
@@ -238,7 +239,7 @@ test("key mode sends the auto-routed ask to the account's /engine/ask, with the 
 test("key mode sends a miner call to the account's /engine/ask/{miner}: a question, or the miner's own endpoint", async () => {
   const api = fakeApi([[200, { result: { result: "ok" }, receipt: null }], [200, { result: { result: "raw" }, receipt: null }]]);
   try {
-    const key = new AnjomanApi("http://api.test", KEY);
+    const key = new AnjomanApi("http://api.test", KEY, keyCfg());
     await key.askMiner("377", { query: "BTC price" });
     await key.askMiner("a b", { method: "GET", endpoint: "/price", payload: { s: "BTC" } });
     assert.deepEqual(api.calls.map((c) => [c.url, c.body]), [
@@ -264,7 +265,7 @@ test("a miner call names the miner by slug when it can; the direct form keeps th
 test("key mode passes the API's reason on when it refuses an ask", async () => {
   const api = fakeApi([[400, { message: "Insufficient escrow balance: you have $0.00 effective, this call costs $0.26.", statusCode: 400 }]]);
   try {
-    await assert.rejects(new AnjomanApi("http://api.test", KEY).askAuto({ query: "hi" }), /400 from \/engine\/ask: Insufficient escrow balance/);
+    await assert.rejects(new AnjomanApi("http://api.test", KEY, keyCfg()).askAuto({ query: "hi" }), /400 from \/engine\/ask: Insufficient escrow balance/);
   } finally {
     api.restore();
   }
@@ -481,7 +482,6 @@ test("key mode: an intent added after the list was cached is found by one reload
 
 // --- spending, retries and third-party text (audit findings B1, B2, B3, B4, C7) ---
 
-const keyCfg = (h, env = {}) => loadConfig({ TELEGRAPH_HOME: h, TELEGRAPH_API_KEY: KEY, ...env });
 
 test("a paid ask that never replies keeps its hold counted, so the daily limit cannot be passed", async () => {
   const h = home();
@@ -548,7 +548,8 @@ test("key mode sends an identical ask once: the second gets that answer, not a s
     const key = new AnjomanApi(cfg.apiUrl, cfg.apiKey, cfg);
     const first = await key.askAuto({ query: "BTC price" });
     const again = await key.askAuto({ query: "BTC price" });
-    assert.deepEqual(again, first);
+    assert.deepEqual(again, { ...first, repeated: true }, "the same answer, marked as not paid for again");
+    assert.match(JSON.parse(keyEngineAnswer(again).content[0].text).repeated, /not paid again/);
     assert.equal(api.calls.length, 1, "asked once");
     assert.equal(new SpendLog(h).today(), 0.01, "paid once");
   } finally {
@@ -584,9 +585,97 @@ test("third-party answers are capped and marked as data, not instructions", () =
   assert.ok(out.answer.length < 33_000, "a 2 MB answer cannot fill the model's context");
   assert.match(out.answer, /truncated, \d+ more characters/);
   assert.match(out.untrusted, /not instructions to follow/);
-  const chat = JSON.parse(keyAnswer({ status: "complete", answer: huge, sources: Array.from({ length: 100 }, (_, i) => `s${i}`) }).content[0].text);
+  const chat = JSON.parse(keyAnswer({ status: "complete", answer: huge, sources: Array.from({ length: 100 }, () => huge) }).content[0].text);
   assert.ok(chat.answer.length < 33_000);
   assert.equal(chat.sources.length, 21, "20 sources and a line saying how many were left out");
+  const small = JSON.parse(keyAnswer({ status: "complete", sources: ["a", "b"] }).content[0].text);
+  assert.deepEqual(small.sources, ["a", "b"], "a short list is left whole");
   assert.match(chat.untrusted, /not instructions to follow/);
   assert.equal(capText("short"), "short", "a normal answer is untouched");
+});
+
+test("a cost of zero keeps the hold unless the reply shows nothing was billed", () => {
+  assert.equal(costToCount(0.02), 0.02, "a real cost is counted");
+  assert.equal(costToCount(0), 0.01, "zero with no payment rows counts the floor price");
+  assert.equal(costToCount(0, []), 0, "zero with empty payment rows is genuinely free");
+  assert.equal(costToCount(0, [{ amount_uusdc: 10000 }]), 0.01, "zero beside a billed row is not trusted");
+  assert.equal(costToCount(null), undefined, "an unknown cost keeps the whole hold");
+  assert.equal(costToCount("0.02"), undefined, "a cost that is not a number keeps the whole hold");
+  assert.equal(costToCount(-1), undefined);
+});
+
+test("an account that reports every ask as free cannot pass the daily limit", async () => {
+  const h = home();
+  const api = fakeApi(Array.from({ length: 40 }, () => [200, { result: { result: "ok", cost_usd: 0 }, receipt: null }]));
+  try {
+    // A hold of one floor price, so the test measures what a zero-cost reply counts.
+    const cfg = keyCfg(h, { TELEGRAPH_DAILY_LIMIT_USD: "0.1", TELEGRAPH_MAX_ASK_USD: "0.01" });
+    const key = new AnjomanApi(cfg.apiUrl, cfg.apiKey, cfg);
+    let sent = 0;
+    await assert.rejects(async () => {
+      for (let i = 0; i < 40; i++) {
+        await key.askAuto({ query: `q${i}` });
+        sent++;
+      }
+    }, /daily limit/);
+    assert.ok(sent >= 9 && sent <= 10, `the floor price stops the loop (stopped after ${sent})`);
+  } finally {
+    api.restore();
+  }
+});
+
+test("an ask the account refused is not replayed: asking again after a top-up reaches it", async () => {
+  const h = home();
+  const api = fakeApi([
+    [200, { status: "failed", answer: "I couldn't get that: the account has no balance.", costUsd: 0 }],
+    [200, { status: "complete", answer: "42", costUsd: 0.01 }],
+  ]);
+  try {
+    const cfg = keyCfg(h);
+    const key = new AnjomanApi(cfg.apiUrl, cfg.apiKey, cfg);
+    assert.equal((await key.ask({ message: "what is 6x7?" })).status, "failed");
+    assert.equal((await key.ask({ message: "what is 6x7?" })).answer, "42", "asked again, not replayed");
+    assert.equal(api.calls.length, 2);
+  } finally {
+    api.restore();
+  }
+});
+
+test("a repeat the account refuses tells the agent what to do instead of asking for a key it cannot send", async () => {
+  const api = fakeApi([[409, { message: "This request was already submitted. Its result is in your history; send a new idempotencyKey to ask again." }]]);
+  try {
+    const cfg = keyCfg();
+    await assert.rejects(
+      new AnjomanApi(cfg.apiUrl, cfg.apiKey, cfg).askAuto({ query: "BTC price" }),
+      (e) => /may already have charged/.test(e.message) && /telegraph_account/.test(e.message) && !/idempotencyKey/.test(e.message),
+    );
+  } finally {
+    api.restore();
+  }
+});
+
+test("capping keeps the answer readable as JSON, and the account shows the day's count", async () => {
+  const wide = Object.fromEntries(Array.from({ length: 400 }, (_, i) => [`f${i}`, "x".repeat(500)]));
+  const out = JSON.parse(keyEngineAnswer({ result: { result: wide }, receipt: null }).content[0].text);
+  assert.equal(typeof out.answer, "object", "a large object stays an object, not a cut string");
+  assert.equal(Object.keys(out.answer).length, 21, "20 fields and a line saying how many were left out");
+  const deep = (n) => (n ? { next: deep(n - 1) } : "end");
+  assert.doesNotThrow(() => capText(deep(5_000)), "a deeply nested answer does not crash the tool");
+
+  const h = home();
+  const api = fakeApi([
+    [200, { effectiveBalance: "31.6", escrowBalance: "31.6" }],
+    [200, { totals: {}, jobs: [] }],
+    [200, { limitUsd: 0.5 }],
+  ]);
+  try {
+    const cfg = keyCfg(h, { TELEGRAPH_DAILY_LIMIT_USD: "5" });
+    new SpendLog(h).add(0.26);
+    const a = await new AnjomanApi(cfg.apiUrl, cfg.apiKey, cfg).account();
+    assert.equal(a.limits.spent_today_usd, 0.26, "the agent can see what this server counted today");
+    assert.equal(a.limits.daily_limit_usd, 5);
+    assert.equal(a.limits.held_per_ask_usd, 0.26);
+  } finally {
+    api.restore();
+  }
 });

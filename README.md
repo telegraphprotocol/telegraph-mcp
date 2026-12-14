@@ -83,7 +83,10 @@ No `setup` is needed. In key mode:
 - All three are paid by the account's balance. An unknown intent name is refused with a pointer to `telegraph_find_intents`.
 - The day's spending is counted against `TELEGRAPH_DAILY_LIMIT_USD` here too: each ask puts aside what it may cost, the
   real cost replaces it when the answer arrives, and an ask that would pass the limit is refused before it is sent. An
-  ask whose answer never arrived keeps its whole hold, because the account may have been billed for it.
+  ask whose answer never arrived, or whose cost the account has not settled, keeps its whole hold, because the account
+  may have been billed for it. `telegraph_account` shows the count under `limits`; it resets at midnight UTC.
+  This count is kept by this server, per `TELEGRAPH_HOME`: two apps using the same API key each keep their own, so the
+  limit holds per app, not per account. The account itself has no daily cap.
 - An identical ask within a minute gets that answer back instead of being paid for again. `telegraph_ask_auto` also
   carries an idempotency key, so a retry of an ask that may already have been charged is refused by the account rather
   than paid twice; agent chat and miner calls do not take one, so there the minute-long window is the only guard.
