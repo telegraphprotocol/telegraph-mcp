@@ -12,9 +12,7 @@ export function paymentFields(payment: KeyPayment): Record<string, string> {
   return payment === "escrow" ? {} : { paymentMethod: "x402", network: payment };
 }
 
-const ASK_WAIT_MS = 110_000; // the API answers at once or hands back a job within about 80 seconds
-const POLL_EVERY_MS = 3_000;
-const POLL_FOR_MS = 5 * 60_000; // how long a job handed back is followed before giving up (it keeps running)
+const ASK_WAIT_MS = 110_000; // how long the account is given to answer one ask
 const DEDUPE_MS = 60_000; // an identical ask within this window gets that answer back instead of being paid again
 // How long an ask that may have been charged keeps its key, so a retry cannot pay
 // twice. The account forgets a key after ten minutes (ASK_IDEMPOTENCY_TTL_SECONDS),
@@ -38,16 +36,6 @@ export function costToCount(raw: unknown, rows?: unknown): number | undefined {
   return Array.isArray(rows) && rows.length === 0 ? 0 : FLOOR_USD;
 }
 
-export interface AskArgs {
-  message: string;
-  intent?: string;
-  params?: Record<string, unknown>;
-  conversationId?: string;
-  paymentMethod?: string;
-  network?: string;
-  maxSpendUsd?: number; // the most this message may spend on paid miner calls
-}
-
 // The body of an auto-routed ask or a miner call, as the node takes it (the account adds the budget itself).
 export type EngineBody = Record<string, unknown>;
 
@@ -57,20 +45,6 @@ export interface EngineResult {
   receipt: unknown;
   repeated?: boolean; // answered from an identical ask a moment ago: not paid again
 }
-
-export interface AskResult {
-  status: string;
-  answer?: string;
-  sources?: unknown;
-  costUsd?: number | null;
-  conversationId?: string;
-  jobId?: string;
-  // Set when the job was still running when polling stopped: where to read it from later.
-  note?: string;
-  repeated?: boolean; // answered from an identical ask a moment ago: not paid again
-}
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class AnjomanApi {
   private spent?: SpendLog;
@@ -126,10 +100,8 @@ export class AnjomanApi {
    */
   private async paid<T extends object>(path: string, body: unknown, costOf: (v: T) => number | undefined, run: (idempotencyKey: string) => Promise<T>): Promise<T> {
     const ask = requestKey(path, body);
-    // An ask the account refused (it answers 200 with status "failed", for an empty
-    // balance) is not held: topping up and asking again must reach the account.
-    const keep = (v: T) => (v as any)?.status !== "failed";
-    const { value, repeated } = await this.dedupe.run(ask, keep, () => this.count(ask, costOf, run));
+    // A reply that arrived is an answer: the engine throws on anything it refused.
+    const { value, repeated } = await this.dedupe.run(ask, () => true, () => this.count(ask, costOf, run));
     return repeated ? { ...value, repeated: true } : value;
   }
 
@@ -203,18 +175,6 @@ export class AnjomanApi {
     return { status: res.status, body: parsed };
   }
 
-  // Agent chat takes no idempotency key (its API refuses the field), so a retry is
-  // held off by the local window alone.
-  async ask(args: AskArgs): Promise<AskResult> {
-    const budget = this.budgetUsd();
-    const full: AskArgs = { ...args, ...(budget === undefined ? {} : { maxSpendUsd: budget }) };
-    return this.paid<AskResult>("/agent/chat", full, (r) => costToCount(r.costUsd), async () => {
-      const { status, body } = await this.request("POST", "/agent/chat", { ...full, stream: false }, ASK_WAIT_MS);
-      if (status !== 202) return this.result(body);
-      return this.follow(body.jobId, body.conversationId);
-    });
-  }
-
   // Auto-routed: a question alone goes to the node's own agent; an intent with params to its best-ranked live miner,
   // with the next ones asked for what it missed. Within the account's budget of 0.26 USDC per ask (only the miners
   // whose answers are used are billed). Paid on Solana it goes without the budget: one miner answers.
@@ -248,33 +208,6 @@ export class AnjomanApi {
     // this ask has the local guards only. One miner, one price, nothing to budget.
     const path = `/engine/ask/${encodeURIComponent(miner)}`;
     return this.paid<EngineResult>(path, body, (r) => costToCount(r?.result?.cost_usd, r?.result?.payments), async () => (await this.request("POST", path, body, ASK_WAIT_MS)).body);
-  }
-
-  // The turn outlived the wait: read its job until it ends.
-  private async follow(jobId: string, conversationId?: string): Promise<AskResult> {
-    const until = Date.now() + POLL_FOR_MS;
-    while (Date.now() < until) {
-      await sleep(POLL_EVERY_MS);
-      const { body } = await this.request("GET", `/agent/jobs/${encodeURIComponent(jobId)}`);
-      if (body.status !== "running") return this.result({ ...body, jobId, conversationId });
-    }
-    return {
-      status: "running",
-      jobId,
-      conversationId,
-      note: `Still running after ${POLL_FOR_MS / 60_000} minutes. It keeps going and is paid for only if it answers; read it later with GET /agent/jobs/${jobId}.`,
-    };
-  }
-
-  private result(b: any): AskResult {
-    return {
-      status: b.status,
-      answer: b.answer,
-      sources: b.sources,
-      costUsd: b.costUsd ?? null,
-      conversationId: b.conversationId,
-      jobId: b.jobId ?? b.id,
-    };
   }
 
   // What is left to spend, the limit the user set, and what the last few jobs cost.

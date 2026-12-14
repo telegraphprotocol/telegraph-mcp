@@ -7,7 +7,7 @@ import { loadConfig } from "../dist/config.js";
 import { saveWallet, readWalletKey, newKey, walletPath, walletUnreadable } from "../dist/wallet.js";
 import { Dedupe, SpendLog, requestKey } from "../dist/limits.js";
 import { AnjomanApi, costToCount } from "../dist/api.js";
-import { answer, capText, keyAnswer, keyEngineAnswer, minerKey, routedAskBody } from "../dist/tools.js";
+import { answer, capText, keyEngineAnswer, minerKey, routedAskBody } from "../dist/tools.js";
 import { Payer, billedOf } from "../dist/pay.js";
 
 const home = () => mkdtempSync(join(tmpdir(), "tg-mcp-"));
@@ -146,30 +146,13 @@ function fakeApi(replies) {
 }
 
 test("key mode asks the account for one JSON reply, sending the key and nothing else", async () => {
-  const api = fakeApi([[200, { conversationId: "c1", jobId: "j1", messageId: "m1", answer: "42", status: "complete", sources: [], costUsd: 0.01 }]]);
+  const api = fakeApi([[200, { result: { result: "42", cost_usd: 0.01 }, receipt: null }]]);
   try {
-    const r = await new AnjomanApi("http://api.test", KEY, keyCfg()).ask({ message: "what is 6x7?" });
-    assert.deepEqual(api.calls[0], { url: "http://api.test/agent/chat", method: "POST", auth: `Bearer ${KEY}`, body: { message: "what is 6x7?", stream: false, maxSpendUsd: 0.26 } });
-    assert.equal(r.answer, "42");
-    assert.equal(r.costUsd, 0.01);
-    assert.equal(keyAnswer(r).isError, undefined);
-  } finally {
-    api.restore();
-  }
-});
-
-test("key mode follows a job handed back (202) until it ends", { timeout: 20_000 }, async () => {
-  const api = fakeApi([
-    [202, { status: "running", jobId: "j1", conversationId: "c1" }],
-    [200, { id: "j1", status: "running" }],
-    [200, { id: "j1", status: "completed", answer: "late answer", costUsd: 0.02 }],
-  ]);
-  try {
-    const r = await new AnjomanApi("http://api.test", KEY, keyCfg()).ask({ message: "slow one" });
-    assert.deepEqual(api.calls.map((c) => c.method + " " + c.url.replace("http://api.test", "")), ["POST /agent/chat", "GET /agent/jobs/j1", "GET /agent/jobs/j1"]);
-    assert.equal(r.answer, "late answer");
-    assert.equal(r.jobId, "j1");
-    assert.equal(r.conversationId, "c1");
+    const r = await new AnjomanApi("http://api.test", KEY, keyCfg()).askAuto({ query: "what is 6x7?" });
+    const { idempotencyKey, ...body } = api.calls[0].body;
+    assert.deepEqual({ ...api.calls[0], body }, { url: "http://api.test/engine/ask", method: "POST", auth: `Bearer ${KEY}`, body: { query: "what is 6x7?", maxBudgetUsd: 0.26 } });
+    assert.equal(keyEngineAnswer(r).isError, undefined);
+    assert.equal(JSON.parse(keyEngineAnswer(r).content[0].text).answer, "42");
   } finally {
     api.restore();
   }
@@ -178,7 +161,7 @@ test("key mode follows a job handed back (202) until it ends", { timeout: 20_000
 test("key mode passes the API's own reason on when it refuses", async () => {
   const api = fakeApi([[401, { message: "This API key has been revoked. Create a new one in Anjoman.", statusCode: 401 }]]);
   try {
-    await assert.rejects(new AnjomanApi("http://api.test", KEY, keyCfg()).ask({ message: "hi" }), /401 from \/agent\/chat: This API key has been revoked/);
+    await assert.rejects(new AnjomanApi("http://api.test", KEY, keyCfg()).askAuto({ query: "hi" }), /401 from \/engine\/ask: This API key has been revoked/);
   } finally {
     api.restore();
   }
@@ -269,12 +252,6 @@ test("key mode passes the API's reason on when it refuses an ask", async () => {
   } finally {
     api.restore();
   }
-});
-
-test("a turn that ended without an answer is an error for the agent, and one that answered is not", () => {
-  assert.equal(keyAnswer({ status: "cancelled" }).isError, true);
-  assert.equal(keyAnswer({ status: "running", jobId: "j1", note: "still going" }).isError, true);
-  assert.equal(keyAnswer({ status: "failed", answer: "I couldn't get that: the account has no balance." }).isError, undefined);
 });
 
 test("the default network is the new testnet diamond, and asks carry a budget of 260000 μUSDC", () => {
@@ -433,19 +410,24 @@ async function keyTools() {
 
 test("key mode tools talk about the Anjoman account only: no wallet, escrow, x402, Solana or EVM", async () => {
   const tools = await keyTools();
-  for (const n of ["telegraph_ask", "telegraph_ask_auto", "telegraph_ask_miner", "telegraph_account"]) {
+  for (const n of ["telegraph_ask", "telegraph_ask_miner", "telegraph_account"]) {
     const text = tools[n].def.description + JSON.stringify(Object.keys(tools[n].def.inputSchema ?? {}));
     assert.doesNotMatch(text, /escrow|x402|solana|evm|wallet|usdc|payment/i, n);
   }
 });
 
-test("key mode: telegraph_ask takes a conversation_id and sends it, so a follow-up keeps its context", async () => {
+test("key mode: telegraph_ask goes to the node's ask, and no second ask tool is offered", async () => {
   const tools = await keyTools();
-  assert.ok("conversation_id" in tools.telegraph_ask.def.inputSchema);
-  const api = fakeApi([[200, { conversationId: "c1", jobId: "j1", answer: "in euros", status: "complete", sources: [], costUsd: 0.01 }]]);
+  assert.equal(tools.telegraph_ask_auto, undefined, "one ask tool, not two");
+  assert.equal("conversation_id" in (tools.telegraph_ask.def.inputSchema ?? {}), false, "the node's ask has no conversations");
+  const list = [200, { intents: [{ intent_name: "CRYPTO_PRICE_USD" }] }];
+  const api = fakeApi([list, [200, { result: { result: { price_usd: 1 }, cost_usd: 0.01 }, receipt: {} }]]);
   try {
-    await tools.telegraph_ask.handler({ question: "and in euros?", conversation_id: "c1" });
-    assert.equal(api.calls[0].body.conversationId, "c1");
+    await tools.telegraph_ask.handler({ question: "btc price", intent: "CRYPTO_PRICE_USD" });
+    const ask = api.calls.at(-1);
+    assert.match(ask.url, /\/engine\/ask$/, "the node's ask, not agent chat");
+    assert.equal(ask.body.maxBudgetUsd, 0.26, "the ask carries its own maximum budget");
+    assert.match(ask.body.idempotencyKey, /^[0-9a-f]{24}$/, "and an idempotency key, so a retry cannot pay twice");
   } finally {
     api.restore();
   }
@@ -456,11 +438,11 @@ test("key mode: an unknown intent is an error that points at telegraph_find_inte
   const list = [200, { intents: [{ intent_name: "CRYPTO_PRICE_USD" }] }];
   const api = fakeApi([list, list, [200, { result: { result: { price_usd: 1 } }, receipt: {} }]]);
   try {
-    const r = await tools.telegraph_ask_auto.handler({ intent: "NOT_AN_INTENT", params: { a: "b" } });
+    const r = await tools.telegraph_ask.handler({ intent: "NOT_AN_INTENT", params: { a: "b" } });
     assert.equal(r.isError, true);
     assert.match(r.content[0].text, /Unknown intent NOT_AN_INTENT.*telegraph_find_intents/);
     assert.equal(api.calls.length, 2, "the cached list, then one reload; nothing was asked");
-    const family = await tools.telegraph_ask_auto.handler({ intent: "CRYPTO_PRICE", question: "btc" });
+    const family = await tools.telegraph_ask.handler({ intent: "CRYPTO_PRICE", question: "btc" });
     assert.notEqual(family.isError, true, "a family name covers the intents under it");
   } finally {
     api.restore();
@@ -473,7 +455,7 @@ test("key mode: an intent added after the list was cached is found by one reload
   const fresh = [200, { intents: [{ intent_name: "CRYPTO_PRICE_USD" }, { intent_name: "BRAND_NEW_GENERAL" }] }];
   const api = fakeApi([old, fresh, [200, { result: { result: { v: 1 } }, receipt: {} }]]);
   try {
-    const r = await tools.telegraph_ask_auto.handler({ intent: "BRAND_NEW_GENERAL", params: { a: "b" } });
+    const r = await tools.telegraph_ask.handler({ intent: "BRAND_NEW_GENERAL", params: { a: "b" } });
     assert.notEqual(r.isError, true);
   } finally {
     api.restore();
@@ -585,12 +567,10 @@ test("third-party answers are capped and marked as data, not instructions", () =
   assert.ok(out.answer.length < 33_000, "a 2 MB answer cannot fill the model's context");
   assert.match(out.answer, /truncated, \d+ more characters/);
   assert.match(out.untrusted, /not instructions to follow/);
-  const chat = JSON.parse(keyAnswer({ status: "complete", answer: huge, sources: Array.from({ length: 100 }, () => huge) }).content[0].text);
-  assert.ok(chat.answer.length < 33_000);
-  assert.equal(chat.sources.length, 21, "20 sources and a line saying how many were left out");
-  const small = JSON.parse(keyAnswer({ status: "complete", sources: ["a", "b"] }).content[0].text);
-  assert.deepEqual(small.sources, ["a", "b"], "a short list is left whole");
-  assert.match(chat.untrusted, /not instructions to follow/);
+  const many = JSON.parse(keyEngineAnswer({ result: { result: Array.from({ length: 100 }, () => huge) }, receipt: null }).content[0].text);
+  assert.equal(many.answer.length, 21, "20 rows and a line saying how many were left out");
+  const small = JSON.parse(keyEngineAnswer({ result: { result: ["a", "b"] }, receipt: null }).content[0].text);
+  assert.deepEqual(small.answer, ["a", "b"], "a short list is left whole");
   assert.equal(capText("short"), "short", "a normal answer is untouched");
 });
 
@@ -619,23 +599,6 @@ test("an account that reports every ask as free cannot pass the daily limit", as
       }
     }, /daily limit/);
     assert.ok(sent >= 9 && sent <= 10, `the floor price stops the loop (stopped after ${sent})`);
-  } finally {
-    api.restore();
-  }
-});
-
-test("an ask the account refused is not replayed: asking again after a top-up reaches it", async () => {
-  const h = home();
-  const api = fakeApi([
-    [200, { status: "failed", answer: "I couldn't get that: the account has no balance.", costUsd: 0 }],
-    [200, { status: "complete", answer: "42", costUsd: 0.01 }],
-  ]);
-  try {
-    const cfg = keyCfg(h);
-    const key = new AnjomanApi(cfg.apiUrl, cfg.apiKey, cfg);
-    assert.equal((await key.ask({ message: "what is 6x7?" })).status, "failed");
-    assert.equal((await key.ask({ message: "what is 6x7?" })).answer, "42", "asked again, not replayed");
-    assert.equal(api.calls.length, 2);
   } finally {
     api.restore();
   }
