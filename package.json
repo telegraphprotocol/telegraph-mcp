@@ -1,7 +1,7 @@
 {
   "name": "@telegraphprotocol/telegraph-protocol-mcp",
   "version": "2.3.1",
-  "description": "MCP server for the Telegraph network: ask ranked miners (prices, FX, weather, search, security, code review and 100+ intents), browse intents, miners and rankings, and pay from escrow or by x402 in USDC",
+  "description": "Live prices, FX, weather, web search, security checks and code review for AI agents, from Telegraph's ranked data providers. Local (stdio) or hosted (Streamable HTTP); pay per answer from an Anjoman account or a wallet.",
   "mcpName": "io.github.telegraphprotocol/telegraph",
   "main": "dist/index.js",
   "bin": {
@@ -28,7 +28,13 @@
     "agent-payments",
     "miners",
     "ranking",
-    "web3"
+    "web3",
+    "crypto-prices",
+    "fx",
+    "weather",
+    "web-search",
+    "code-review",
+    "streamable-http"
   ],
   "files": [
     "dist",

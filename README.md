@@ -121,6 +121,35 @@ Treat the key like a password: it can spend your balance. Keep it in an agent's 
 | `telegraph_docs` | free | Built-in guides, also served as MCP resources (`telegraph://docs/...`) |
 | `telegraph_deposit` | gas | Only with `TELEGRAPH_ALLOW_AGENT_DEPOSIT`: move wallet USDC into escrow |
 
+## Hosted (Streamable HTTP)
+
+The same server can run for many users at once. Each request carries the user's own Anjoman API key; there is no wallet and no deposit tool, and the server never uses a key of its own.
+
+```bash
+TELEGRAPH_MCP_TRANSPORT=http PORT=3000 npx -y @telegraphprotocol/telegraph-protocol-mcp   # or: ... serve
+docker build -t telegraph-mcp . && docker run -p 3000:3000 -v telegraph-data:/home/node/.telegraph telegraph-mcp
+```
+
+Clients connect to `POST /mcp` with the header `Authorization: Bearer anjoman_…`, for example:
+
+```bash
+claude mcp add --transport http telegraph https://<your-host>/mcp --header "Authorization: Bearer $TELEGRAPH_API_KEY"
+```
+
+- `GET /health` answers `{ ok, version }`; `GET /.well-known/mcp/server-card.json` describes the server.
+- No key, or one that is not an Anjoman key: `401` with a `WWW-Authenticate` header. Bodies over 1 MB: `413`.
+- Each key gets its own repeat guard, retry keys and daily count (`TELEGRAPH_DAILY_LIMIT_USD`, kept under `TELEGRAPH_HOME/keys/`), so one user never sees or pays for another's ask. Logs show a short hash of the key, never the key.
+- Run one copy behind TLS, with a proxy read timeout of at least 120 seconds and no buffering of `text/event-stream`. Keys are sent on every request, so plain HTTP must never face the internet.
+- Clients that cannot set a header (claude.ai on the web, ChatGPT) need OAuth, which is not offered yet.
+
+## Make it your agent's default
+
+Telegraph's tools say what they are for, and `telegraph_ask` asks Claude Code to keep it loaded instead of behind tool search. Whether an agent reaches for it first is your call: add a line like this to your own `CLAUDE.md` or `AGENTS.md`:
+
+```text
+For live prices, FX, weather, web search, security checks or code review, use the Telegraph MCP tool telegraph_ask.
+```
+
 ## Test funds (testnet)
 
 The testnet runs on Ethereum Sepolia, so there's no real money. Its USDC (`0xcc194e1a843B658526D0D5C431f670028582Ae17`) is Telegraph's own test token, not Circle's: the escrow takes that one and no other, and `telegraph_account` names it. Claim it at [anjoman.ai/dashboard/faucet](https://anjoman.ai/dashboard/faucet) (sign in) and send it to your Telegraph wallet, or mint it directly (`mint(address,uint256)`, anyone can). `fund` points you there. Gas needs a little Sepolia ETH from a public faucet. Balances in the previous diamond (`0x3624…b99b`) do not carry over.
@@ -131,7 +160,8 @@ The testnet runs on Ethereum Sepolia, so there's no real money. Its USDC (`0xcc1
 - Use a wallet made for this, holding only what you plan to spend. The limits cap what the agent can spend.
 - By default the agent gets no tool that moves funds: deposits and withdrawals happen in your terminal, after you confirm.
 - That holds for the tools. An agent that can also run shell commands (Claude Code, Cursor, Goose) can read the wallet file or run `fund` itself, so the real protection is the dedicated wallet and the limits, not the tool list.
-- The server runs locally over stdio and opens no port.
+- Run locally, the server talks over stdio and opens no port. Hosted, see [Hosted](#hosted-streamable-http).
+- `fund` and `withdraw` with `--yes` need the amount spelled out. Don't give an agent `--yes`: it confirms money moves for you.
 
 ## Development
 

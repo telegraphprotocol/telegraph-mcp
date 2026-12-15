@@ -28,7 +28,8 @@ const HELP = `Telegraph MCP server
 With no command, an MCP client starts this as a server over stdio.`;
 
 export async function runCli(argv: string[]): Promise<number> {
-  const io = new Io(argv.includes("--yes") || argv.includes("-y"));
+  const yes = argv.includes("--yes") || argv.includes("-y");
+  const io = new Io(yes);
   const flag = (name: string) => argv[argv.indexOf(name) + 1];
   const word = () => argv.slice(1).find((a) => !a.startsWith("-"));
   // An amount that is not a number is a mistake worth saying out loud.
@@ -38,14 +39,19 @@ export async function runCli(argv: string[]): Promise<number> {
     if (!(Number(raw) > 0)) throw new Error(`"${raw}" is not an amount. Try \`${RUN} ${argv[0]} 2\`.`);
     return Number(raw);
   };
+  // --yes takes every default, and the default amount moves money; so with --yes the amount must be given.
+  const needAmount = (n?: number) => {
+    if (n === undefined && yes) throw new Error(`With --yes, give the amount: \`${RUN} ${argv[0]} 2 --yes\`.`);
+    return n;
+  };
   try {
     switch (argv[0]) {
       case "setup":
         return await setup(io, argv.includes("--client") ? flag("--client") : undefined);
       case "fund":
-        return await fund(io, loadConfig(), usd());
+        return await fund(io, loadConfig(), needAmount(usd()));
       case "withdraw":
-        return await withdraw(io, loadConfig(), usd());
+        return await withdraw(io, loadConfig(), needAmount(usd()));
       case "status":
         return await status(io, loadConfig());
       case "install":

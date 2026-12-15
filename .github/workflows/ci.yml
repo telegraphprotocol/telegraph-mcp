@@ -1,0 +1,32 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # The published package must carry the built code and the guides the docs tool reads.
+      - run: npm pack --dry-run --json | node -e "const f=JSON.parse(require('fs').readFileSync(0))[0].files.map(x=>x.path); for (const p of ['dist/index.js','dist/http-server.js','guides/']) if(!f.some(x=>x.startsWith(p))) {console.error('missing '+p); process.exit(1)}"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t telegraph-mcp .
+      - run: |
+          docker run -d --name t -p 3000:3000 telegraph-mcp
+          for i in $(seq 1 20); do curl -fs localhost:3000/health && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:3000/mcp)" = "401"

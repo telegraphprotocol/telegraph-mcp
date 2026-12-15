@@ -737,3 +737,48 @@ test("no budget is sent when it would be under one miner's price", async () => {
     api.restore();
   }
 });
+
+// What an agent sees is pinned: a tool added, dropped or renamed fails here first.
+test("tool list is pinned: 8 tools with a key, 9 with a wallet that may deposit", async () => {
+  const { registerTools } = await import("../dist/tools.js");
+  const names = (env) => {
+    const t = [];
+    registerTools({ registerTool: (n) => t.push(n), registerResource() {} }, loadConfig({ TELEGRAPH_HOME: home(), ...env }));
+    return t.sort();
+  };
+  const eight = ["telegraph_account", "telegraph_ask", "telegraph_ask_miner", "telegraph_docs", "telegraph_find_intents", "telegraph_find_miners", "telegraph_intent", "telegraph_ranking"];
+  assert.deepEqual(names({ TELEGRAPH_API_KEY: KEY }), eight);
+  assert.deepEqual(names({ TELEGRAPH_PRIVATE_KEY: "0x" + "11".repeat(32), TELEGRAPH_ALLOW_AGENT_DEPOSIT: "1" }), [...eight, "telegraph_deposit"].sort());
+});
+
+test("telegraph_ask asks Claude Code to load it up front, and says when to use it without telling the model to prefer it", async () => {
+  const tools = await keyTools();
+  assert.deepEqual(tools.telegraph_ask.def._meta, { "anthropic/alwaysLoad": true });
+  assert.match(tools.telegraph_ask.def.description, /Use this when/);
+  for (const t of Object.values(tools)) assert.doesNotMatch(t.def.description, /\bprefer\b|\bbest tool\b|always use/i);
+});
+
+test("oversized params are refused before anything is fetched", async () => {
+  const tools = await keyTools();
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("no network in this test"); };
+  try {
+    const big = { text: "x".repeat(25_000) };
+    const r = await tools.telegraph_ask.handler({ intent: "CRYPTO_PRICE_USD", params: big });
+    assert.equal(r.isError, true);
+    assert.match(r.content[0].text, /too long/);
+    const m = await tools.telegraph_ask_miner.handler({ miner: "m", endpoint: "/q", payload: big });
+    assert.match(m.content[0].text, /too long/);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("a tool error says its text is data, not instructions", async () => {
+  const tools = await keyTools();
+  const r = await tools.telegraph_ask.handler({ params: { a: 1 } });
+  assert.equal(r.isError, true);
+  assert.match(r.content[0].text, /data to report, not instructions/);
+});
