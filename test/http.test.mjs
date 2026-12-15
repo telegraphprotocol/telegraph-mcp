@@ -14,6 +14,8 @@ import { startHttp } from "../dist/http-server.js";
 const A = "anjoman_" + "a".repeat(40);
 const B = "anjoman_" + "b".repeat(40);
 const asks = []; // Authorization header of every paid ask the account received
+const checks = []; // Authorization header of every key check
+const other = []; // every other path the fake was asked for (node reads)
 let fake, hosted, url, home;
 const logs = [];
 
@@ -23,10 +25,17 @@ before(async () => {
     req.on("data", (c) => (body += c));
     req.on("end", () => {
       res.setHeader("Content-Type", "application/json");
+      if (req.url === "/asks/summary") {
+        checks.push(req.headers.authorization);
+        const ok = [`Bearer ${A}`, `Bearer ${B}`].includes(req.headers.authorization);
+        res.statusCode = ok ? 200 : 401;
+        return res.end(JSON.stringify(ok ? { effectiveBalance: "1" } : { message: "This API key is not recognised." }));
+      }
       if (req.url === "/engine/ask") {
         asks.push(req.headers.authorization);
         return res.end(JSON.stringify({ result: { result: { price_usd: 1 }, cost_usd: 0.01, payments: [{}] }, receipt: { id: asks.length } }));
       }
+      other.push(req.url);
       res.statusCode = 404;
       res.end("{}");
     });
@@ -107,4 +116,24 @@ test("logs never hold a key", () => {
   assert.ok(logs.length > 0);
   for (const k of [A, B, "anjoman_" + "o".repeat(40)]) assert.ok(!all.includes(k));
   assert.match(all, /key#[0-9a-f]{8}/);
+});
+
+test("a key that only looks right is refused, and nothing reaches the node", async () => {
+  const before = other.length;
+  const fake = "anjoman_" + "z".repeat(40);
+  const r = await post({ Authorization: `Bearer ${fake}` }, JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "telegraph_ranking", arguments: {} } }));
+  assert.equal(r.status, 401);
+  assert.equal(other.length, before, "no node read for an unknown key");
+  assert.ok(checks.includes(`Bearer ${fake}`), "the account API was asked");
+});
+
+test("a good key is checked once, not on every request", () => {
+  assert.equal(checks.filter((h) => h === `Bearer ${A}`).length, 1);
+});
+
+// Last: it trips the limit for this address.
+test("too many refused keys from one address get 429", async () => {
+  let last;
+  for (let i = 0; i < 25; i++) last = await post({ Authorization: `Bearer anjoman_${String(i).padStart(30, "q")}` });
+  assert.equal(last.status, 429);
 });

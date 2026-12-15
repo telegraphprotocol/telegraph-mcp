@@ -25,6 +25,9 @@ const HELP = `Telegraph MCP server
   ${RUN} status         balances, limits and what today's asks have cost
   ${RUN} install [app]  add Telegraph to claude-desktop, cursor or claude-code (any other app: it links the setup guide)
 
+  ${RUN} serve          hosted: Streamable HTTP on PORT (default 3000) for many users, each sending their own
+                        Anjoman key as Authorization: Bearer anjoman_… (same as TELEGRAPH_MCP_TRANSPORT=http)
+
 With no command, an MCP client starts this as a server over stdio.`;
 
 export async function runCli(argv: string[]): Promise<number> {

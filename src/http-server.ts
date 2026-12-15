@@ -12,6 +12,54 @@ import { createServer, INSTRUCTIONS, VERSION } from "./tools.js";
 const MAX_BODY = 1_000_000; // bytes of one request
 const keyId = (key: string) => createHash("sha256").update(key).digest("hex");
 
+// A key that only looks right must not get through: the account API confirms it once (/asks/summary reads the
+// account database only, so a node outage does not lock users out), and the answer is kept for a while (by key hash,
+// never the key) so a busy user costs one check per window. Too many refused keys from one address
+// in a minute get 429, so random keys cannot be tried at speed.
+const VALID_MS = 10 * 60_000;
+const INVALID_MS = 60_000;
+const MAX_REFUSED_PER_MIN = 20;
+const checked = new Map<string, { ok: boolean; until: number; pending?: Promise<boolean> }>();
+const refused = new Map<string, { n: number; since: number }>();
+
+async function keyIsLive(apiUrl: string, key: string): Promise<boolean | "unreachable"> {
+  const id = keyId(key);
+  const hit = checked.get(id);
+  if (hit?.pending) return hit.pending.catch(() => "unreachable" as const);
+  if (hit && hit.until > Date.now()) return hit.ok;
+  const pending = fetch(`${apiUrl}/asks/summary`, {
+    headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
+    signal: AbortSignal.timeout(10_000),
+  }).then(
+    (r) => {
+      if (r.status >= 500) throw new Error(`status ${r.status}`);
+      return r.ok;
+    },
+  );
+  checked.set(id, { ok: false, until: 0, pending });
+  try {
+    const ok = await pending;
+    if (checked.size > 10_000) for (const [k, v] of checked) if (v.until < Date.now()) checked.delete(k);
+    checked.set(id, { ok, until: Date.now() + (ok ? VALID_MS : INVALID_MS) });
+    return ok;
+  } catch {
+    checked.delete(id); // not answered: ask again next time rather than remember a guess
+    return "unreachable";
+  }
+}
+
+function tooManyRefused(ip: string): boolean {
+  const r = refused.get(ip);
+  return !!r && Date.now() - r.since < 60_000 && r.n >= MAX_REFUSED_PER_MIN;
+}
+function noteRefused(ip: string) {
+  const r = refused.get(ip);
+  if (!r || Date.now() - r.since >= 60_000) {
+    if (refused.size > 10_000) refused.clear();
+    refused.set(ip, { n: 1, since: Date.now() });
+  } else r.n++;
+}
+
 export interface HttpOptions {
   port: number;
   host: string;
@@ -49,16 +97,21 @@ async function handle(base: Config, req: IncomingMessage, res: ServerResponse, s
     return send(res, 405, rpcError(-32000, "Method not allowed: this server takes POST /mcp only (no sessions)."));
   }
 
+  const ip = req.socket.remoteAddress || "?";
+  if (tooManyRefused(ip)) return send(res, 429, rpcError(-32002, "Too many refused keys from this address. Wait a minute."));
   const key = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || "")?.[1];
-  if (!key || !API_KEY_RE.test(key)) {
+  const live = key && API_KEY_RE.test(key) ? await keyIsLive(base.apiUrl, key) : false;
+  if (live === "unreachable") return send(res, 503, rpcError(-32003, "Could not confirm the API key with Anjoman just now. Try again shortly."));
+  if (!key || !live) {
+    noteRefused(ip);
     res.setHeader("WWW-Authenticate", 'Bearer realm="telegraph"');
     return send(
       res,
       401,
       rpcError(
         -32001,
-        "An Anjoman API key is needed: send it as the header Authorization: Bearer anjoman_… " +
-          "(create one at https://anjoman.ai/dashboard/api-keys).",
+        "An Anjoman API key that works is needed: send it as the header Authorization: Bearer anjoman_… " +
+          "(create one at https://anjoman.ai/dashboard/api-keys; a revoked or expired key is refused).",
       ),
     );
   }

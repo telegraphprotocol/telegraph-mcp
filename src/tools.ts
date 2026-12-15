@@ -149,7 +149,8 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
   // With an API key, asks go through the user's Anjoman account, which pays for them: the wallet is not used.
   const api = cfg.apiKey ? accountFor(cfg) : undefined;
   const payer = cfg.privateKey && !api && !cfg.hosted ? new Payer(cfg, cfg.privateKey) : undefined;
-  const chain = new Chain(cfg);
+  let chainClient: Chain | undefined; // only an address lookup or a deposit needs one
+  const chain = () => (chainClient ??= new Chain(cfg));
   const { intents, miners } = nodeLists(cfg.url, cfg.hosted);
   const guides = loadGuides();
 
@@ -431,7 +432,7 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
       const who = address || payer?.account.address;
       if (!who) return fail(NO_WALLET);
       if (!/^0x[0-9a-fA-F]{40}$/.test(who)) return fail(`Not an address: ${who}`);
-      const acct = await chain.account(who as `0x${string}`);
+      const acct = await chain().account(who as `0x${string}`);
       if (who !== payer?.account.address) return ok(acct);
       return ok({
         ...acct,
@@ -458,7 +459,7 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
     },
     guard(async ({ amount_usd }) => {
       if (!payer) return fail(NO_WALLET);
-      const result = await chain.deposit(payer.account, amount_usd);
+      const result = await chain().deposit(payer.account, amount_usd);
       payer.escrowFunded();
       return ok(result);
     }),
@@ -572,6 +573,7 @@ export function answer(r: PaidResponse, oneMiner = false): Text {
         hint: hintFor(r.status, b, oneMiner),
         node_payment_notice: capText(b.payment, 1_000),
         payment,
+        untrusted: UNTRUSTED_ERROR,
       },
       null,
       2,
