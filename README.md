@@ -130,7 +130,7 @@ TELEGRAPH_MCP_TRANSPORT=http PORT=3000 npx -y @telegraphprotocol/telegraph-proto
 docker build -t telegraph-mcp . && docker run -p 3000:3000 -v telegraph-data:/home/node/.telegraph telegraph-mcp
 ```
 
-Clients connect to `POST /mcp` with the header `Authorization: Bearer anjoman_…`, for example:
+Clients connect to `POST /mcp` (or the bare host URL) with the header `Authorization: Bearer anjoman_…`, for example:
 
 ```bash
 claude mcp add --transport http telegraph https://<your-host>/mcp --header "Authorization: Bearer $TELEGRAPH_API_KEY"
@@ -140,6 +140,8 @@ claude mcp add --transport http telegraph https://<your-host>/mcp --header "Auth
 - No key, or one that is not an Anjoman key: `401` with a `WWW-Authenticate` header. Bodies over 1 MB: `413`.
 - Each key gets its own repeat guard, retry keys and daily count (`TELEGRAPH_DAILY_LIMIT_USD`, kept under `TELEGRAPH_HOME/keys/`), so one user never sees or pays for another's ask. Logs show a short hash of the key, never the key.
 - Run one copy behind TLS, with a proxy read timeout of at least 120 seconds and no buffering of `text/event-stream`. Keys are sent on every request, so plain HTTP must never face the internet.
+- On a server, put a TLS proxy in front. With Caddy the whole site file is `mcp.example.com { reverse_proxy 127.0.0.1:3000 { flush_interval -1 } }` (Caddy gets the certificate itself), and the container runs with `-p 127.0.0.1:3000:3000` so only the proxy can reach it.
+- When the address is fixed, add it to `server.json` as a `remotes` entry (`streamable-http`, header `Authorization`, secret) so the MCP Registry lists the hosted server next to the npm package.
 - Clients that cannot set a header (claude.ai on the web, ChatGPT) need OAuth, which is not offered yet.
 
 ## Make it your agent's default

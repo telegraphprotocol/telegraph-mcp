@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { API_KEY_RE, type Config } from "./config.js";
-import { createServer, INSTRUCTIONS, VERSION } from "./tools.js";
+import { createServer, INSTRUCTIONS, TITLE, VERSION, WEBSITE } from "./tools.js";
 
 // Hosted: one process serves many users over Streamable HTTP. Each request carries the user's own Anjoman API key
 // (Authorization: Bearer anjoman_…) and gets its own MCP server built for that key, so nothing one user does reaches
@@ -91,7 +91,8 @@ async function handle(base: Config, req: IncomingMessage, res: ServerResponse, s
   const path = (req.url || "/").split("?")[0];
   if (req.method === "GET" && path === "/health") return send(res, 200, { ok: true, version: VERSION });
   if (req.method === "GET" && path === "/.well-known/mcp/server-card.json") return send(res, 200, serverCard());
-  if (path !== "/mcp") return send(res, 404, { error: "Not found. MCP clients connect to POST /mcp with an Anjoman API key." });
+  // The MCP endpoint answers at /mcp and at the root, so a bare host URL works too.
+  if (path !== "/mcp" && path !== "/") return send(res, 404, { error: "Not found. MCP clients connect to POST /mcp with an Anjoman API key." });
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return send(res, 405, rpcError(-32000, "Method not allowed: this server takes POST /mcp only (no sessions)."));
@@ -104,7 +105,10 @@ async function handle(base: Config, req: IncomingMessage, res: ServerResponse, s
   if (live === "unreachable") return send(res, 503, rpcError(-32003, "Could not confirm the API key with Anjoman just now. Try again shortly."));
   if (!key || !live) {
     noteRefused(ip);
-    res.setHeader("WWW-Authenticate", 'Bearer realm="telegraph"');
+    res.setHeader(
+      "WWW-Authenticate",
+      'Bearer realm="telegraph", error="invalid_token", error_description="An Anjoman API key is needed: create one at https://anjoman.ai/dashboard/api-keys"',
+    );
     return send(
       res,
       401,
@@ -171,7 +175,8 @@ const rpcError = (code: number, message: string) => ({ jsonrpc: "2.0", error: { 
 function serverCard() {
   return {
     name: "io.github.telegraphprotocol/telegraph",
-    title: "Telegraph",
+    title: TITLE,
+    websiteUrl: WEBSITE,
     version: VERSION,
     description: INSTRUCTIONS.split(". ")[0] + ".",
     transport: { type: "streamable-http", path: "/mcp" },

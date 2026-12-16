@@ -31,6 +31,10 @@ const guard =
 
 export const VERSION = (createRequire(import.meta.url)("../package.json") as { version: string }).version;
 
+// "Protocol" in the title tells us apart from the telegra.ph blogging servers that also use telegraph_* names.
+export const TITLE = "Telegraph Protocol";
+export const WEBSITE = "https://anjoman.ai";
+
 // What the model reads first: what each tool is for and how they chain. It describes; it never tells the model to
 // pick these tools over others (directories refuse that, and it is the user's call).
 export const INSTRUCTIONS =
@@ -45,7 +49,7 @@ export const INSTRUCTIONS =
 
 /** One MCP server with every tool for this config: the stdio entry and the hosted HTTP server both build theirs here. */
 export function createServer(cfg: Config): { server: McpServer; payer?: Payer } {
-  const server = new McpServer({ name: "telegraph", version: VERSION }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "telegraph", title: TITLE, version: VERSION, websiteUrl: WEBSITE }, { instructions: INSTRUCTIONS });
   return { server, payer: registerTools(server, cfg) };
 }
 

@@ -1,6 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.telegraphprotocol/telegraph",
+  "title": "Telegraph Protocol",
+  "websiteUrl": "https://anjoman.ai",
   "description": "Live prices, FX, weather, search, security and code review from ranked providers, paid per answer.",
   "repository": {
     "url": "https://github.com/telegraphprotocol/telegraph-mcp",

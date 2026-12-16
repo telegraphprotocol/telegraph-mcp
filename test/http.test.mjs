@@ -79,6 +79,7 @@ test("health, server card, wrong method, unknown path and an oversized body", as
   assert.equal(get.status, 405);
   assert.equal(get.headers.get("allow"), "POST");
   assert.equal((await fetch(`${url}/nope`)).status, 404);
+  assert.equal((await fetch(url + "/", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).status, 401, "root path is the MCP endpoint too");
   assert.equal((await post({ Authorization: `Bearer ${A}` }, "x".repeat(1_100_000))).status, 413);
 });
 
