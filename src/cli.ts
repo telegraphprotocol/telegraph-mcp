@@ -8,6 +8,7 @@ import { Chain } from "./chain.js";
 import { SpendLog } from "./limits.js";
 import { newKey, saveWallet, walletPath, walletUnreadable } from "./wallet.js";
 import { getJson } from "./http.js";
+import { accountFor } from "./api.js";
 import { RUN, SERVER } from "./tools.js";
 
 // The terminal side, for a person: make a wallet, fund it, add the server to an
@@ -25,10 +26,14 @@ const HELP = `Telegraph MCP server
   ${RUN} status         balances, limits and what today's asks have cost
   ${RUN} install [app]  add Telegraph to claude-desktop, cursor or claude-code (any other app: it links the setup guide)
 
+  ${RUN} serve          hosted: Streamable HTTP on PORT (default 3000) for many users, each sending their own
+                        Anjoman key as Authorization: Bearer anjoman_… (same as TELEGRAPH_MCP_TRANSPORT=http)
+
 With no command, an MCP client starts this as a server over stdio.`;
 
 export async function runCli(argv: string[]): Promise<number> {
-  const io = new Io(argv.includes("--yes") || argv.includes("-y"));
+  const yes = argv.includes("--yes") || argv.includes("-y");
+  const io = new Io(yes);
   const flag = (name: string) => argv[argv.indexOf(name) + 1];
   const word = () => argv.slice(1).find((a) => !a.startsWith("-"));
   // An amount that is not a number is a mistake worth saying out loud.
@@ -38,14 +43,19 @@ export async function runCli(argv: string[]): Promise<number> {
     if (!(Number(raw) > 0)) throw new Error(`"${raw}" is not an amount. Try \`${RUN} ${argv[0]} 2\`.`);
     return Number(raw);
   };
+  // --yes takes every default, and the default amount moves money; so with --yes the amount must be given.
+  const needAmount = (n?: number) => {
+    if (n === undefined && yes) throw new Error(`With --yes, give the amount: \`${RUN} ${argv[0]} 2 --yes\`.`);
+    return n;
+  };
   try {
     switch (argv[0]) {
       case "setup":
         return await setup(io, argv.includes("--client") ? flag("--client") : undefined);
       case "fund":
-        return await fund(io, loadConfig(), usd());
+        return await fund(io, loadConfig(), needAmount(usd()));
       case "withdraw":
-        return await withdraw(io, loadConfig(), usd());
+        return await withdraw(io, loadConfig(), needAmount(usd()));
       case "status":
         return await status(io, loadConfig());
       case "install":
@@ -64,6 +74,10 @@ export async function runCli(argv: string[]): Promise<number> {
 
 async function setup(io: Io, client?: string): Promise<number> {
   let cfg = loadConfig();
+  if (cfg.apiKey) {
+    io.say("An Anjoman API key is set (TELEGRAPH_API_KEY): your Anjoman account pays for asks, so no wallet is needed.");
+    return install(io, cfg, client);
+  }
   const testnet = cfg.chainId === 11155111;
   io.say(`Telegraph setup\n\nNetwork: chain ${cfg.chainId}${testnet ? " (Ethereum Sepolia, the testnet: test USDC, no real money)" : ""}`);
   const intents = await getJson(`${cfg.url}/engine/v1/intents`, 20_000).then((d) => d.intents?.length ?? 0);
@@ -82,7 +96,8 @@ async function setup(io: Io, client?: string): Promise<number> {
     cfg = loadConfig();
   }
 
-  const funded = await fund(io, cfg);
+  // --yes takes every default, and the deposit's default moves money: with --yes, `fund <amount> --yes` does that step.
+  const funded = io.yes ? 1 : await fund(io, cfg);
   await install(io, cfg, client);
   io.say(
     funded === 0
@@ -189,6 +204,10 @@ async function withdraw(io: Io, cfg: Config, amount?: number): Promise<number> {
 }
 
 async function status(io: Io, cfg: Config): Promise<number> {
+  if (cfg.apiKey) {
+    io.say(JSON.stringify(await accountFor(cfg).account(), null, 2));
+    return 0;
+  }
   if (!cfg.privateKey) return noWallet(io, cfg);
   const a = await new Chain(cfg).account(privateKeyToAccount(cfg.privateKey).address);
   const limits = { max_per_ask_usd: cfg.maxAskUsd, daily_usd: cfg.dailyLimitUsd, spent_today_usd: new SpendLog(cfg.home).today() };
@@ -243,7 +262,7 @@ async function install(io: Io, cfg: Config, which?: string): Promise<number> {
 class Io {
   private rl = createInterface({ input: process.stdin, output: process.stdout });
 
-  constructor(private yes: boolean) {}
+  constructor(readonly yes: boolean) {}
 
   say(s: string) {
     process.stdout.write(s + "\n");

@@ -1,17 +1,19 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.telegraphprotocol/telegraph",
-  "description": "Ranked machine intelligence for any agent: ask Telegraph's top miners, browse intents and rankings. Paid automatically from a USDC escrow; run `setup` once.",
+  "title": "Telegraph Protocol",
+  "websiteUrl": "https://anjoman.ai",
+  "description": "Live prices, FX, weather, search, security and code review from ranked providers, paid per answer.",
   "repository": {
     "url": "https://github.com/telegraphprotocol/telegraph-mcp",
     "source": "github"
   },
-  "version": "2.3.1",
+  "version": "2.4.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@telegraphprotocol/telegraph-protocol-mcp",
-      "version": "2.3.1",
+      "version": "2.4.1",
       "transport": {
         "type": "stdio"
       },

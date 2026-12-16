@@ -11,7 +11,13 @@ export interface Guide {
   text: string;
 }
 
+// Read once per process: a hosted server builds a new MCP server for every request.
+let loaded: Guide[] | undefined;
 export function loadGuides(): Guide[] {
+  return (loaded ??= readGuides());
+}
+
+function readGuides(): Guide[] {
   return readdirSync(DIR)
     .filter((f) => f.endsWith(".md"))
     .sort()

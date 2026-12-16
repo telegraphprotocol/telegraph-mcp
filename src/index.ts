@@ -1,37 +1,32 @@
 #!/usr/bin/env node
 
-import { createRequire } from "node:module";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { loadConfig } from "./config.js";
-import { registerTools } from "./tools.js";
-
-const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
-
-const INSTRUCTIONS =
-  "Telegraph is a network of miners (APIs and models) that answer questions by intent, ranked every epoch by the " +
-  "network's own checks. Use telegraph_ask for live facts (prices, FX, weather, search) and specialist answers " +
-  "(security, code review, compliance); payment from the user's Telegraph escrow is automatic. " +
-  "telegraph_find_intents, telegraph_intent, telegraph_find_miners and telegraph_ranking are free. " +
-  "telegraph_account shows the balances and how the user tops up; telegraph_docs explains payments and errors. " +
-  "When TELEGRAPH_API_KEY is set, everything is paid by the user's Anjoman account (no wallet): the same tools work, " +
-  "each ask carries its own spending cap, and telegraph_deposit is not offered.";
+import { createServer, VERSION } from "./tools.js";
 
 async function main() {
-  // A person running a command (setup, fund, status, install); with none, an MCP client is starting the server.
   const args = process.argv.slice(2);
+  // Hosted: many users over HTTP, each sending their own API key (see src/http-server.ts).
+  // A command given (status, setup, ...) wins over the env, so `docker run image status` still runs the command.
+  if (args[0] === "serve" || (!args.length && process.env.TELEGRAPH_MCP_TRANSPORT === "http")) {
+    const { startHttp } = await import("./http-server.js");
+    const port = Number(process.env.PORT || 3000);
+    const trustProxy = process.env.TELEGRAPH_TRUST_PROXY === "1";
+    await startHttp(loadConfig({ ...process.env, TELEGRAPH_API_KEY: "" }), { port, host: process.env.HOST || "127.0.0.1", trustProxy });
+    return;
+  }
+  // A person running a command (setup, fund, status, install); with none, an MCP client is starting the server.
   if (args.length || process.stdin.isTTY) {
     const { runCli } = await import("./cli.js");
     process.exit(await runCli(args));
   }
   const cfg = loadConfig();
-  const server = new McpServer({ name: "telegraph", version }, { instructions: INSTRUCTIONS });
-  const payer = registerTools(server, cfg);
+  const { server, payer } = createServer(cfg);
   await server.connect(new StdioServerTransport());
   console.error(
     cfg.apiKey
-      ? `[telegraph-mcp] v${version} on ${cfg.url}; API key ${cfg.apiKey.slice(0, 12)}… through ${cfg.apiUrl}; no wallet used`
-      : `[telegraph-mcp] v${version} on ${cfg.url}; wallet ${payer?.account.address ?? "none (free tools only)"}; payment ${cfg.payment}`,
+      ? `[telegraph-mcp] v${VERSION} on ${cfg.url}; API key set, through ${cfg.apiUrl}; no wallet used`
+      : `[telegraph-mcp] v${VERSION} on ${cfg.url}; wallet ${payer?.account.address ?? "none (free tools only)"}; payment ${cfg.payment}`,
   );
 }
 

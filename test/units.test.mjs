@@ -737,3 +737,143 @@ test("no budget is sent when it would be under one miner's price", async () => {
     api.restore();
   }
 });
+
+// What an agent sees is pinned: a tool added, dropped or renamed fails here first.
+test("tool list is pinned: 8 tools with a key, 9 with a wallet that may deposit", async () => {
+  const { registerTools } = await import("../dist/tools.js");
+  const names = (env) => {
+    const t = [];
+    registerTools({ registerTool: (n) => t.push(n), registerResource() {} }, loadConfig({ TELEGRAPH_HOME: home(), ...env }));
+    return t.sort();
+  };
+  const eight = ["telegraph_account", "telegraph_ask", "telegraph_ask_miner", "telegraph_docs", "telegraph_find_intents", "telegraph_find_miners", "telegraph_intent", "telegraph_ranking"];
+  assert.deepEqual(names({ TELEGRAPH_API_KEY: KEY }), eight);
+  assert.deepEqual(names({ TELEGRAPH_PRIVATE_KEY: "0x" + "11".repeat(32), TELEGRAPH_ALLOW_AGENT_DEPOSIT: "1" }), [...eight, "telegraph_deposit"].sort());
+});
+
+test("telegraph_ask asks Claude Code to load it up front, and says when to use it without telling the model to prefer it", async () => {
+  const tools = await keyTools();
+  assert.deepEqual(tools.telegraph_ask.def._meta, { "anthropic/alwaysLoad": true });
+  assert.match(tools.telegraph_ask.def.description, /Use this when/);
+  for (const t of Object.values(tools)) assert.doesNotMatch(t.def.description, /\bprefer\b|\bbest tool\b|always use/i);
+});
+
+test("oversized params are refused before anything is fetched", async () => {
+  const tools = await keyTools();
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("no network in this test"); };
+  try {
+    const big = { text: "x".repeat(25_000) };
+    const r = await tools.telegraph_ask.handler({ intent: "CRYPTO_PRICE_USD", params: big });
+    assert.equal(r.isError, true);
+    assert.match(r.content[0].text, /too long/);
+    const m = await tools.telegraph_ask_miner.handler({ miner: "m", endpoint: "/q", payload: big });
+    assert.match(m.content[0].text, /too long/);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("a tool error says its text is data, not instructions", async () => {
+  const tools = await keyTools();
+  const r = await tools.telegraph_ask.handler({ params: { a: 1 } });
+  assert.equal(r.isError, true);
+  assert.match(r.content[0].text, /data to report, not instructions/);
+});
+
+test("hosted: the account cache drops the key used longest ago, not the one added first", async () => {
+  const { accountFor } = await import("../dist/api.js");
+  const h = home();
+  const cfg = (i) => ({ home: h, apiUrl: "http://lru.invalid", apiKey: `anjoman_lru${String(i).padStart(20, "0")}`, maxAskUsd: 1, dailyLimitUsd: 1, maxBudgetUsdc: 0, hosted: true });
+  const first = accountFor(cfg(0));
+  for (let i = 1; i < 1000; i++) accountFor(cfg(i));
+  assert.equal(accountFor(cfg(0)), first, "used again, so it moves to the back");
+  accountFor(cfg(1000)); // full: drops key 1, the one used longest ago
+  assert.equal(accountFor(cfg(0)), first);
+  assert.notEqual(accountFor(cfg(1)), accountFor(cfg(1000)));
+});
+
+test("hosted: X-Forwarded-For is trusted only when asked, and only from a loopback or private address", async () => {
+  const { callerAddress } = await import("../dist/http-server.js");
+  const req = (socket, xff) => ({ socket: { remoteAddress: socket }, headers: xff ? { "x-forwarded-for": xff } : {} });
+  assert.equal(callerAddress(req("127.0.0.1", "9.9.9.9, 1.1.1.1"), true), "1.1.1.1", "the proxy's own entry, not the caller's claim");
+  assert.equal(callerAddress(req("172.17.0.1", "1.1.1.1"), true), "1.1.1.1", "Docker's port mapping");
+  assert.equal(callerAddress(req("::ffff:10.0.0.5", "1.1.1.1"), true), "1.1.1.1");
+  assert.equal(callerAddress(req("::1", "1.1.1.1"), true), "1.1.1.1");
+  assert.equal(callerAddress(req("8.8.8.8", "1.1.1.1"), true), "8.8.8.8", "a caller on an open port cannot pick its address");
+  assert.equal(callerAddress(req("172.32.0.1", "1.1.1.1"), true), "172.32.0.1", "outside 172.16/12");
+  assert.equal(callerAddress(req("127.0.0.1", "1.1.1.1"), false), "127.0.0.1", "not trusted unless asked");
+});
+
+test("a CLI command wins over TELEGRAPH_MCP_TRANSPORT=http, and with no command over a pipe it is a stdio server", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const entry = new URL("../dist/index.js", import.meta.url).pathname;
+  const env = { ...process.env, TELEGRAPH_HOME: home(), TELEGRAPH_API_KEY: "" };
+  const help = spawnSync(process.execPath, [entry, "--help"], { env: { ...env, TELEGRAPH_MCP_TRANSPORT: "http", PORT: "1" }, encoding: "utf8", timeout: 10_000 });
+  assert.match(help.stdout + help.stderr, /Telegraph MCP server/);
+  const init = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
+  const stdio = spawnSync(process.execPath, [entry], { env, input: init + "\n", encoding: "utf8", timeout: 10_000 });
+  assert.match(stdio.stdout, /"serverInfo":\{"name":"telegraph","title":"Telegraph Protocol"/);
+});
+
+// Runs the CLI with a fake network: every request is recorded, and answered by reply(url).
+async function cliRun(argv, env, reply) {
+  const { runCli } = await import("../dist/cli.js");
+  const saved = { ...process.env };
+  const original = globalThis.fetch;
+  const urls = [];
+  const out = [];
+  const write = process.stdout.write.bind(process.stdout);
+  try {
+    process.env = { ...saved, HOME: mkdtempSync(join(tmpdir(), "tg-cli-")), TELEGRAPH_PRIVATE_KEY: "", TELEGRAPH_EVM_PRIVATE_KEY: "", TELEGRAPH_API_KEY: "", ...env };
+    globalThis.fetch = async (url) => {
+      urls.push(String(url));
+      return new Response(JSON.stringify(reply(String(url))), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    process.stdout.write = (c) => (out.push(String(c)), true);
+    return { code: await runCli(argv), urls, out: out.join("") };
+  } finally {
+    process.stdout.write = write;
+    globalThis.fetch = original;
+    process.env = saved;
+  }
+}
+
+test("setup --yes with a wallet moves no money: it never reaches the chain", async () => {
+  const h = home();
+  const r = await cliRun(["setup", "--yes"], { TELEGRAPH_HOME: h, TELEGRAPH_PRIVATE_KEY: newKey(), TELEGRAPH_URL: "http://node.test" }, () => ({ intents: [] }));
+  assert.equal(r.code, 0);
+  assert.deepEqual(r.urls, ["http://node.test/engine/v1/intents"], "only the node's intent list was read");
+});
+
+test("with an API key, setup makes no wallet and status shows the Anjoman account", async () => {
+  const h = home();
+  const env = { TELEGRAPH_HOME: h, TELEGRAPH_API_KEY: KEY, TELEGRAPH_API_URL: "http://api.test" };
+  const setup = await cliRun(["setup", "--yes"], env, () => ({}));
+  assert.equal(setup.code, 0);
+  assert.equal(readWalletKey(h), undefined, "no wallet was made");
+  assert.deepEqual(setup.urls, []);
+  const status = await cliRun(["status"], env, (url) => (url.includes("/asks?") ? { asks: [] } : { effectiveBalance: "2", escrowBalance: "2" }));
+  assert.equal(status.code, 0);
+  assert.ok(status.urls.some((u) => u === "http://api.test/engine/escrow/balance"));
+  assert.match(status.out, /Anjoman account/);
+});
+
+test("a withdrawal sends only the node's executeWithdraw calldata: anything else is refused before a transaction", async () => {
+  const { Chain } = await import("../dist/chain.js");
+  const { privateKeyToAccount } = await import("viem/accounts");
+  const cfg = loadConfig({ TELEGRAPH_HOME: home(), TELEGRAPH_URL: "http://node.test", TELEGRAPH_RPC_URL: "http://rpc.test" });
+  const original = globalThis.fetch;
+  const urls = [];
+  // approve(address,uint256): a node asking the wallet to sign something other than a withdrawal.
+  globalThis.fetch = async (url) => (urls.push(String(url)), new Response(JSON.stringify({ calldata: "0x095ea7b3" + "00".repeat(64) }), { status: 200 }));
+  try {
+    const account = privateKeyToAccount(newKey());
+    await assert.rejects(new Chain(cfg).executeWithdraw(account), /no withdrawal calldata/);
+    assert.deepEqual(urls, [`http://node.test/v1/ledger/proof/${account.address}`], "only the proof was read; nothing reached the chain");
+  } finally {
+    globalThis.fetch = original;
+  }
+});

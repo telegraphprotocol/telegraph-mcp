@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { Config, KeyPayment } from "./config.js";
 import { Dedupe, SpendLog, requestKey } from "./limits.js";
 
@@ -21,7 +21,23 @@ const RETRY_KEY_MS = 10 * 60_000;
 const FLOOR_USD = 0.01; // the network's price for a single miner call
 
 /** What the user allows this account to spend, per ask and in a day. */
-export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd" | "maxBudgetUsdc">;
+export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd" | "maxBudgetUsdc" | "hosted">;
+
+// One account object per key (and home folder), kept across requests: a hosted server builds a new MCP server for
+// every request, and its repeat guard and retry keys must outlive that request without ever crossing to another key.
+const accounts = new Map<string, AnjomanApi>();
+const MAX_ACCOUNTS = 1_000;
+export function accountFor(cfg: KeyLimits & Pick<Config, "apiUrl" | "apiKey">): AnjomanApi {
+  const id = createHash("sha256").update(`${cfg.apiUrl}\n${cfg.apiKey}\n${cfg.home}`).digest("hex");
+  let a = accounts.get(id);
+  if (a) accounts.delete(id); // re-added below, so the Map's order is last use and the busiest keys stay
+  else {
+    if (accounts.size >= MAX_ACCOUNTS) accounts.delete(accounts.keys().next().value!); // least recently used
+    a = new AnjomanApi(cfg.apiUrl, cfg.apiKey!, cfg);
+  }
+  accounts.set(id, a);
+  return a;
+}
 
 /**
  * What to count for a reply. Anything that is not a number of 0 or more is
@@ -86,9 +102,12 @@ export class AnjomanApi {
       spent_today_usd: this.spent!.today(),
       daily_limit_usd: this.limits.dailyLimitUsd > 0 ? this.limits.dailyLimitUsd : "none",
       ask_budget_usd: this.budgetUsd() ?? "none (one miner answers)",
-      counted_by: "this MCP server (TELEGRAPH_DAILY_LIMIT_USD), in TELEGRAPH_HOME/spend.json. Every app pointed at the " +
-        "same home folder shares this count; apps given different home folders each keep their own, and the account " +
-        "itself has no daily limit. An ask whose answer never arrived keeps its whole hold, because the account may " +
+      counted_by: (this.limits.hosted
+        ? "this hosted server, per API key. The account itself has no daily limit. "
+        : "this MCP server (TELEGRAPH_DAILY_LIMIT_USD), in TELEGRAPH_HOME/spend.json. Every app pointed at the " +
+          "same home folder shares this count; apps given different home folders each keep their own, and the account " +
+          "itself has no daily limit. ") +
+        "An ask whose answer never arrived keeps its whole hold, because the account may " +
         "have been billed for it. The count resets at midnight UTC.",
     };
   }
@@ -113,7 +132,8 @@ export class AnjomanApi {
     if (l.dailyLimitUsd > 0 && today + hold > l.dailyLimitUsd) {
       throw new Error(
         `Today's asks have cost $${today}; this one (up to $${hold}) would pass the $${l.dailyLimitUsd} daily limit ` +
-          "(TELEGRAPH_DAILY_LIMIT_USD). Nothing was asked and nothing was paid. An ask whose answer never arrived " +
+          (l.hosted ? "(this hosted server's limit per key). " : "(TELEGRAPH_DAILY_LIMIT_USD). ") +
+          "Nothing was asked and nothing was paid. An ask whose answer never arrived " +
           "keeps its whole hold, since the account may have been billed for it. telegraph_account shows the count, " +
           "which resets at midnight UTC.",
       );

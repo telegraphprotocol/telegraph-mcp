@@ -1,0 +1,96 @@
+Base: `main` @ `469a24e` (#23 merged). The MCP server now runs both ways: locally over stdio as today, and hosted over Streamable HTTP for many users, each sending their own Anjoman API key, the way Apify's MCP server works. This PR also carries #24 (one skill, one ask path) and #25 (release 2.4.0), merged in so the three land together; both are closed in favour of this one.
+
+## 1. Problem
+
+The MCP server only ran on the user's own computer (stdio). Clients that connect to a URL (Claude Code `--transport http`, hosted agents, directories that list remote servers) could not use it, and there was nothing to deploy on our server. Example: `claude mcp add --transport http telegraph https://<host>/mcp` had nothing to talk to.
+
+Found on the way (audit and two review gates, 16 Dec):
+1. Behind a proxy, every caller shares the proxy's address, so any 20 requests without a key would lock every user out.
+2. A 429 or outage from the account API would have been reported to the user as "your key is revoked".
+3. `setup --yes` deposited 1 USDC without being told an amount (`fund --yes` refuses that).
+4. With only `TELEGRAPH_API_KEY` set, `status` said "No wallet yet" and `setup` made a wallet the user does not need.
+
+## 2. Fix
+
+- **Hosted mode:** `serve` (or `TELEGRAPH_MCP_TRANSPORT=http`) serves MCP at `POST /mcp` and at the root URL. Each request carries `Authorization: Bearer anjoman_…`; the key is confirmed once with the account API (`/asks/summary`, cached by hash for 10 minutes) and gets its own MCP server, repeat guard, retry keys and daily count (`TELEGRAPH_HOME/keys/<hash>/`). No wallet, no deposit tool, never an operator key. Logs show `key#<8 hex>`, never the key.
+- **Limits:** a new key costs one account check, counted per caller before it is sent (so a burst is counted) and given back when the key works; more than 20 new keys a minute from one caller get 429. A request with no key, or a key already confirmed, is never limited. Behind a proxy, `TELEGRAPH_TRUST_PROXY=1` reads the caller from the last `X-Forwarded-For` entry, only when the connection comes from a loopback or private address. Only 401/403 from the account API mean a bad key; anything else answers 503 and is not remembered. Bodies over 1 MB get 413.
+- **Discovery:** server info and `server.json` carry the title "Telegraph Protocol" and `https://anjoman.ai`; `GET /.well-known/mcp/server-card.json` describes the server; the 401 has a `WWW-Authenticate` header that says where to get a key; `telegraph_ask` carries `_meta["anthropic/alwaysLoad"]` so Claude Code loads it up front.
+- **Tool text:** each tool says what it is for and when to use it, without telling the model to prefer it; tool errors and answers are marked as third-party data; params and payloads over 20,000 characters are refused before anything is asked.
+- **Docker:** the image speaks stdio by default (as MCP clients and directory checks start it); `docker run … image serve` runs the hosted mode. A CLI command wins over `TELEGRAPH_MCP_TRANSPORT=http`.
+- **CLI:** `setup --yes` moves no money; with a key, `setup` makes no wallet and `status` shows the Anjoman account. `start-mcp.sh` reads `.env` values with spaces.
+- **One skill (was #24):** only the `anjoman` skill remains (the `telegraph` skill is removed from `skills/` and `.agents/skills/`); its `ask` is the node ask (`/engine/ask`) with a `maxBudgetUsd` on every call, and old rule files keep working.
+- **Version (was #25):** 2.4.1 (npm already has 2.4.0 from `11530b0`) in `package.json`, `package-lock.json`, `server.json` and `manifest.json`.
+- **CI:** new `ci.yml`: tests on Node 20 and 22, packed files checked, Docker image checked in both modes.
+
+## 3. Flow
+
+Before: an MCP client starts the server as a local process and talks over stdio; there is no URL to connect to.
+After: the same server can also run once on a host; each HTTP request brings the user's key and is answered by a server built for that key.
+
+```mermaid
+flowchart TD
+  subgraph Before
+    A1[MCP client on the user's computer] -->|stdio| B1[telegraph-mcp process]
+    B1 -->|TELEGRAPH_API_KEY from local env| C1[Anjoman account API]
+  end
+  subgraph After
+    A2[MCP client anywhere] -->|POST /mcp + Bearer key| P2[TLS proxy]
+    P2 --> H2{key confirmed?}
+    H2 -->|cached| S2[MCP server built for this key]
+    H2 -->|new: count per caller, ask /asks/summary| K2{account API}
+    K2 -->|200| S2
+    K2 -->|401/403| R2[401 + WWW-Authenticate]
+    K2 -->|429 / outage| U2[503, not remembered]
+    S2 -->|that key only| C2[Anjoman account API]
+    L2[MCP client on the user's computer] -->|stdio, unchanged| B2[telegraph-mcp process]
+  end
+```
+
+Example: two users call the hosted server at once with keys A and B. Each gets its own MCP server, daily count under `keys/<hash A>` and `keys/<hash B>`, and repeat guard; an identical ask from A within a minute is answered from A's last answer and not paid again; B's never is.
+
+## 4. Requirements
+
+Completed: all five below.
+- Local stdio unchanged for existing users (same 8 tools with a key, 9 with a wallet that may deposit).
+- Hosted Streamable HTTP with a per-request Anjoman key; nothing one user does reaches another.
+- Key never logged or stored in plain text; made-up or revoked keys refused before any tool runs.
+- Proxy-safe limits; account-API outages not reported as bad keys.
+- Docker image works for stdio and hosted.
+
+Pending: four items, none blocks review.
+- The hosted address (which server and domain). Then a `remotes` entry in `server.json`.
+- Backend: it allows 60 requests a minute per IP (`telegraph-backend` `src/app.module.ts:39`), and the hosted server is one IP. Needs a per-key limit or an exception before real traffic.
+- OAuth for clients that cannot send a header (claude.ai web, ChatGPT): not in this PR.
+- Publishing: npm 2.4.0 was already published on 14 Dec from `11530b0`, before review and without #23 and this PR. npm will not take 2.4.0 again, so publishing this code needs the next version number (2.4.1, set here) and a release after this merges.
+
+## 5. Tests
+
+- `npm test` at `2b93c17`: 82 pass, 0 fail (main: 67; this PR adds 21 hosted and CLI tests, and #24 replaces the skill's 21 tests with 15). At `739762b`, before the merge: 88 pass. The 21 new tests: 11 in `test/http.test.mjs` (401 for no, malformed and operator keys; health, card, 405, 404, 413; 8 tools and alwaysLoad; keys kept apart; logs hold no key; made-up key reaches no node; one check per good key; account 429 gives 503 then works; keyless requests never limited; per-caller limits behind a trusted proxy and a counted burst; 429 after 20 refused keys while a confirmed key still works) and 10 in `test/units.test.mjs` (tool list pinned, alwaysLoad, oversized params, untrusted error text, LRU account cache, `X-Forwarded-For` trust, CLI-over-env and stdio routing, `setup --yes`, key mode in `setup`/`status`, withdrawal calldata check).
+- Red before green: with the fixes switched off, the proxy, 429, LRU, `X-Forwarded-For`, routing, `setup`/`status` and withdrawal tests fail (checked for each, 16 Dec).
+- Real key on beta 2, hosted in Docker and local stdio: 8 tools, `telegraph_ask` always loaded, `telegraph_account` OK, one paid ask (bitcoin, answered in 29 s, $0.02 held), logs held only `key#ccd55684`.
+- Docker: no command → stdio `initialize` answers; `serve` → `/health` 200, POST without a key 401; `--help` runs with the HTTP setting on.
+- `npx tsc --noEmit` clean; `npm pack --dry-run`: version 2.4.0, 57 files, `dist/http-server.js` and the `anjoman` skill included. `/code-review` (high) twice and a ponytail audit; findings fixed, list below.
+
+## 6. Tested at
+
+Tested revision: `2b93c17` (after merging #24 and #25) on macOS, Node 24; the hosted checks below ran at `739762b`.
+
+Not tested: a real TLS deploy behind Caddy; several real users at once; Claude Code or Desktop against a hosted URL; CI itself (org Actions billing fails since 9 Dec, and this repo had no workflow before).
+
+Own mistakes found and fixed: first gate: 4 high (proxy lockout, account 429 read as a bad key, a burst of made-up keys not counted, Docker no longer stdio) fixed in `22a395b`. Second gate: 6 low (trust-proxy, spoofable header, FIFO cache, map cleared at 10k, 429 text, routing untested) fixed in `5c443b4`. Ponytail audit: `setup --yes`, key mode in `setup`/`status`, withdrawal test fixed in `33220af`.
+
+## 7. Rollout
+
+Deployment steps: `docker build -t telegraph-mcp .` then `docker run -d -p 127.0.0.1:3000:3000 -v telegraph-data:/home/node/.telegraph -e TELEGRAPH_TRUST_PROXY=1 telegraph-mcp serve` behind a TLS proxy (Caddy: `reverse_proxy 127.0.0.1:3000 { flush_interval -1 }`), read timeout at least 120 s, one replica.
+Before deployment: choose the server and domain; settle the backend's per-IP limit.
+After deployment: add the `remotes` entry to `server.json`; check `/health`, a 401 without a key, and one free call with a real key.
+Compatibility: local stdio users are unaffected; no setting is required. The Docker image's default stays stdio. Rollback: stop the container; nothing else depends on it.
+
+Integration: Affected components: MCP server (this repo) only. It calls the existing Anjoman account API (`/engine/ask`, `/asks/summary`, `/asks`, `/engine/escrow/balance`, `/agent/spend/limit`) and the node's free reads, exactly as key mode already does.
+Integration status: same tools and answers in both modes (tests pin the tool list). Intentional differences in hosted mode: no wallet, no deposit tool, the daily count is per key on the server. The backend's 60/min per-IP limit is not solved here (see Pending). #24 and #25 are merged in: the one conflict (#25 edits the `telegraph` skill that #24 removes, and both change the `package.json` description line) was resolved by keeping the skill removed and the new description with version 2.4.0.
+
+## Known and left as is
+
+x402 in wallet mode signs any token the node offers, as on `main` (a USDC-only check was tried and reverted in `739762b`); the two identical skills folders (a test already blocks drift); the backend's per-IP limit (Pending).
+
+Smart contracts: no changes.
