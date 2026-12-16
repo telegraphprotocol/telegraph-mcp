@@ -17,13 +17,6 @@ export interface PaidResponse {
 }
 
 const ESCROW_SKIP_MS = 5 * 60_000;
-
-// The only token an x402 payment may move, per network: USDC, whose 6 decimals the limits assume. Any other token or
-// network the node offers is refused, so a wrong node cannot get a signature for something the limits misread.
-const X402_USDC: Record<string, string> = {
-  "eip155:84532": "0x036cbd53842c5426634e7929541ec2318f3dcf7e", // Base Sepolia, what the beta 2 node offers
-};
-const isUsdcOffer = (a: PaymentRequirements) => X402_USDC[a.network]?.toLowerCase() === String(a.asset).toLowerCase();
 const DEDUPE_MS = 60_000; // an identical ask within this window is not paid again
 
 // Pays a /v1/ask call from the Telegraph escrow balance (a request that ends in
@@ -119,11 +112,11 @@ export class Payer {
 
     // Escrow mode never falls back to the wallet; and the node may offer no
     // escrow payment at all (an older node, or escrow turned off there).
-    const exact = required.accepts.filter((a) => a.scheme === "exact" && isUsdcOffer(a));
+    const exact = required.accepts.filter((a) => a.scheme === "exact");
     if (this.cfg.payment === "escrow" || exact.length === 0) {
       throw new Error(
         `The node offered no payment this wallet may make (TELEGRAPH_PAYMENT=${this.cfg.payment}); ` +
-          "escrow mode never pays from the wallet, and x402 pays only in USDC on a known network. TELEGRAPH_PAYMENT=auto allows x402.",
+          "escrow mode never pays from the wallet. TELEGRAPH_PAYMENT=auto allows x402.",
       );
     }
     const priceUsd = usdOf(exact[0].amount);

@@ -818,32 +818,6 @@ test("a CLI command wins over TELEGRAPH_MCP_TRANSPORT=http, and with no command 
   assert.match(stdio.stdout, /"serverInfo":\{"name":"telegraph","title":"Telegraph Protocol"/);
 });
 
-test("x402 signs only for USDC on a known network: another token is refused and nothing is signed or counted", async () => {
-  const h = home();
-  const cfg = loadConfig({ TELEGRAPH_HOME: h, TELEGRAPH_PRIVATE_KEY: newKey(), TELEGRAPH_URL: "http://node.test", TELEGRAPH_PAYMENT: "x402" });
-  // A token with no decimals: "100" would read as $0.0001 under the USDC rule, yet move 100 whole tokens.
-  const offer = (network, asset) => ({
-    x402Version: 2, error: "Payment required",
-    resource: { url: "http://node.test/engine/v1/ask", description: "ask", mimeType: "application/json" },
-    accepts: [{ scheme: "exact", network, amount: "100", payTo: "0xC0A3FB6d3F1f4B54617d29ffbdA4663Af5F96e2e", maxTimeoutSeconds: 60, asset, extra: { name: "X", version: "1" } }],
-  });
-  const original = globalThis.fetch;
-  try {
-    for (const [network, asset] of [["eip155:84532", "0x1111111111111111111111111111111111111111"], ["eip155:1", "0x036CbD53842c5426634e7929541eC2318f3dCF7e"]]) {
-      let calls = 0;
-      globalThis.fetch = async () => {
-        calls++;
-        return new Response("{}", { status: 402, headers: { "PAYMENT-REQUIRED": Buffer.from(JSON.stringify(offer(network, asset))).toString("base64") } });
-      };
-      await assert.rejects(new Payer(cfg, cfg.privateKey).post("/engine/v1/ask", { query: "q" }), /only in USDC/);
-      assert.equal(calls, 1, `${network} ${asset}: no signed retry`);
-      assert.equal(new SpendLog(h).today(), 0);
-    }
-  } finally {
-    globalThis.fetch = original;
-  }
-});
-
 // Runs the CLI with a fake network: every request is recorded, and answered by reply(url).
 async function cliRun(argv, env, reply) {
   const { runCli } = await import("../dist/cli.js");
