@@ -7,10 +7,12 @@ import { createServer, VERSION } from "./tools.js";
 async function main() {
   const args = process.argv.slice(2);
   // Hosted: many users over HTTP, each sending their own API key (see src/http-server.ts).
-  if (args[0] === "serve" || process.env.TELEGRAPH_MCP_TRANSPORT === "http") {
+  // A command given (status, setup, ...) wins over the env, so `docker run image status` still runs the command.
+  if (args[0] === "serve" || (!args.length && process.env.TELEGRAPH_MCP_TRANSPORT === "http")) {
     const { startHttp } = await import("./http-server.js");
     const port = Number(process.env.PORT || 3000);
-    await startHttp(loadConfig({ ...process.env, TELEGRAPH_API_KEY: "" }), { port, host: process.env.HOST || "127.0.0.1" });
+    const trustProxy = process.env.TELEGRAPH_TRUST_PROXY === "1";
+    await startHttp(loadConfig({ ...process.env, TELEGRAPH_API_KEY: "" }), { port, host: process.env.HOST || "127.0.0.1", trustProxy });
     return;
   }
   // A person running a command (setup, fund, status, install); with none, an MCP client is starting the server.

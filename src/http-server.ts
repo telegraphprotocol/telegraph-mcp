@@ -14,8 +14,9 @@ const keyId = (key: string) => createHash("sha256").update(key).digest("hex");
 
 // A key that only looks right must not get through: the account API confirms it once (/asks/summary reads the
 // account database only, so a node outage does not lock users out), and the answer is kept for a while (by key hash,
-// never the key) so a busy user costs one check per window. Too many refused keys from one address
-// in a minute get 429, so random keys cannot be tried at speed.
+// never the key) so a busy user costs one check per window. Each check is counted against the caller's address before
+// it is sent (and given back if the key works), so more than 20 unconfirmed keys a minute from one address get 429,
+// at once or one by one. A request with no key, or a key already confirmed, costs the account API nothing and is never limited.
 const VALID_MS = 10 * 60_000;
 const INVALID_MS = 60_000;
 const MAX_REFUSED_PER_MIN = 20;
@@ -32,8 +33,10 @@ async function keyIsLive(apiUrl: string, key: string): Promise<boolean | "unreac
     signal: AbortSignal.timeout(10_000),
   }).then(
     (r) => {
-      if (r.status >= 500) throw new Error(`status ${r.status}`);
-      return r.ok;
+      // Only 401/403 mean the key is bad. Anything else (the account API's own rate limit, an outage) is not the key's fault.
+      if (r.status === 401 || r.status === 403) return false;
+      if (!r.ok) throw new Error(`status ${r.status}`);
+      return true;
     },
   );
   checked.set(id, { ok: false, until: 0, pending });
@@ -59,10 +62,26 @@ function noteRefused(ip: string) {
     refused.set(ip, { n: 1, since: Date.now() });
   } else r.n++;
 }
+function forgive(ip: string) {
+  const r = refused.get(ip);
+  if (r && r.n > 0) r.n--;
+}
+const knownGood = (key: string) => {
+  const hit = checked.get(keyId(key));
+  return !!hit && hit.ok && hit.until > Date.now();
+};
+
+// Behind a proxy every request comes from the proxy, so the caller is the address the proxy added: the last entry of
+// X-Forwarded-For (earlier entries are whatever the caller sent). Only trusted when the operator says a proxy is in front.
+function callerAddress(req: IncomingMessage, trustProxy?: boolean): string {
+  const forwarded = trustProxy ? String(req.headers["x-forwarded-for"] || "").split(",").pop()?.trim() : "";
+  return forwarded || req.socket.remoteAddress || "?";
+}
 
 export interface HttpOptions {
   port: number;
   host: string;
+  trustProxy?: boolean; // a proxy in front sets X-Forwarded-For (TELEGRAPH_TRUST_PROXY=1)
   log?: (line: string) => void;
 }
 
@@ -72,7 +91,7 @@ export function startHttp(base: Config, opts: HttpOptions): Promise<Server> {
     const started = Date.now();
     let who = "-";
     res.on("finish", () => log(`[telegraph-mcp] ${req.method} ${req.url?.split("?")[0]} ${res.statusCode} ${Date.now() - started}ms key#${who}`));
-    handle(base, req, res, (k) => (who = keyId(k).slice(0, 8))).catch((e) => {
+    handle(base, req, res, opts.trustProxy, (k) => (who = keyId(k).slice(0, 8))).catch((e) => {
       log(`[telegraph-mcp] error: ${e?.message || e}`);
       if (!res.headersSent) send(res, 500, rpcError(-32603, "Internal error."));
       else res.end();
@@ -87,7 +106,7 @@ export function startHttp(base: Config, opts: HttpOptions): Promise<Server> {
   });
 }
 
-async function handle(base: Config, req: IncomingMessage, res: ServerResponse, seen: (key: string) => void) {
+async function handle(base: Config, req: IncomingMessage, res: ServerResponse, trustProxy: boolean | undefined, seen: (key: string) => void) {
   const path = (req.url || "/").split("?")[0];
   if (req.method === "GET" && path === "/health") return send(res, 200, { ok: true, version: VERSION });
   if (req.method === "GET" && path === "/.well-known/mcp/server-card.json") return send(res, 200, serverCard());
@@ -98,13 +117,20 @@ async function handle(base: Config, req: IncomingMessage, res: ServerResponse, s
     return send(res, 405, rpcError(-32000, "Method not allowed: this server takes POST /mcp only (no sessions)."));
   }
 
-  const ip = req.socket.remoteAddress || "?";
-  if (tooManyRefused(ip)) return send(res, 429, rpcError(-32002, "Too many refused keys from this address. Wait a minute."));
   const key = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || "")?.[1];
-  const live = key && API_KEY_RE.test(key) ? await keyIsLive(base.apiUrl, key) : false;
+  let live: boolean | "unreachable" = false;
+  if (key && API_KEY_RE.test(key)) {
+    if (knownGood(key)) live = true;
+    else {
+      const ip = callerAddress(req, trustProxy);
+      if (tooManyRefused(ip)) return send(res, 429, rpcError(-32002, "Too many refused keys from this address. Wait a minute."));
+      noteRefused(ip); // before the check, so many new keys sent at once are counted too
+      live = await keyIsLive(base.apiUrl, key);
+      if (live !== false) forgive(ip);
+    }
+  }
   if (live === "unreachable") return send(res, 503, rpcError(-32003, "Could not confirm the API key with Anjoman just now. Try again shortly."));
   if (!key || !live) {
-    noteRefused(ip);
     res.setHeader(
       "WWW-Authenticate",
       'Bearer realm="telegraph", error="invalid_token", error_description="An Anjoman API key is needed: create one at https://anjoman.ai/dashboard/api-keys"',
