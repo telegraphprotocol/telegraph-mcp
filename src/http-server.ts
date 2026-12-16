@@ -58,7 +58,8 @@ function tooManyRefused(ip: string): boolean {
 function noteRefused(ip: string) {
   const r = refused.get(ip);
   if (!r || Date.now() - r.since >= 60_000) {
-    if (refused.size > 10_000) refused.clear();
+    if (refused.size > 10_000) for (const [k, v] of refused) if (Date.now() - v.since >= 60_000) refused.delete(k);
+    if (refused.size > 10_000) refused.clear(); // shortcut: memory cap when 10,000 callers are all active at once; a shared store if that ever happens
     refused.set(ip, { n: 1, since: Date.now() });
   } else r.n++;
 }
@@ -72,10 +73,14 @@ const knownGood = (key: string) => {
 };
 
 // Behind a proxy every request comes from the proxy, so the caller is the address the proxy added: the last entry of
-// X-Forwarded-For (earlier entries are whatever the caller sent). Only trusted when the operator says a proxy is in front.
-function callerAddress(req: IncomingMessage, trustProxy?: boolean): string {
-  const forwarded = trustProxy ? String(req.headers["x-forwarded-for"] || "").split(",").pop()?.trim() : "";
-  return forwarded || req.socket.remoteAddress || "?";
+// X-Forwarded-For (earlier entries are whatever the caller sent). Only trusted when the operator says a proxy is in front,
+// and only from a loopback or private address (where a proxy, or Docker's port mapping, connects from): a caller reaching
+// an open port from the internet cannot pick its own address.
+const PRIVATE = /^(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^(::1$|f[cd])/i;
+export function callerAddress(req: Pick<IncomingMessage, "headers" | "socket">, trustProxy?: boolean): string {
+  const socket = req.socket.remoteAddress || "?";
+  const forwarded = trustProxy && PRIVATE.test(socket) ? String(req.headers["x-forwarded-for"] || "").split(",").pop()?.trim() : "";
+  return forwarded || socket;
 }
 
 export interface HttpOptions {
@@ -123,7 +128,7 @@ async function handle(base: Config, req: IncomingMessage, res: ServerResponse, t
     if (knownGood(key)) live = true;
     else {
       const ip = callerAddress(req, trustProxy);
-      if (tooManyRefused(ip)) return send(res, 429, rpcError(-32002, "Too many refused keys from this address. Wait a minute."));
+      if (tooManyRefused(ip)) return send(res, 429, rpcError(-32002, "Too many new API keys to check from this address. Wait a minute."));
       noteRefused(ip); // before the check, so many new keys sent at once are counted too
       live = await keyIsLive(base.apiUrl, key);
       if (live !== false) forgive(ip);

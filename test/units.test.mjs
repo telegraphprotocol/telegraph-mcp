@@ -782,3 +782,38 @@ test("a tool error says its text is data, not instructions", async () => {
   assert.equal(r.isError, true);
   assert.match(r.content[0].text, /data to report, not instructions/);
 });
+
+test("hosted: the account cache drops the key used longest ago, not the one added first", async () => {
+  const { accountFor } = await import("../dist/api.js");
+  const h = home();
+  const cfg = (i) => ({ home: h, apiUrl: "http://lru.invalid", apiKey: `anjoman_lru${String(i).padStart(20, "0")}`, maxAskUsd: 1, dailyLimitUsd: 1, maxBudgetUsdc: 0, hosted: true });
+  const first = accountFor(cfg(0));
+  for (let i = 1; i < 1000; i++) accountFor(cfg(i));
+  assert.equal(accountFor(cfg(0)), first, "used again, so it moves to the back");
+  accountFor(cfg(1000)); // full: drops key 1, the one used longest ago
+  assert.equal(accountFor(cfg(0)), first);
+  assert.notEqual(accountFor(cfg(1)), accountFor(cfg(1000)));
+});
+
+test("hosted: X-Forwarded-For is trusted only when asked, and only from a loopback or private address", async () => {
+  const { callerAddress } = await import("../dist/http-server.js");
+  const req = (socket, xff) => ({ socket: { remoteAddress: socket }, headers: xff ? { "x-forwarded-for": xff } : {} });
+  assert.equal(callerAddress(req("127.0.0.1", "9.9.9.9, 1.1.1.1"), true), "1.1.1.1", "the proxy's own entry, not the caller's claim");
+  assert.equal(callerAddress(req("172.17.0.1", "1.1.1.1"), true), "1.1.1.1", "Docker's port mapping");
+  assert.equal(callerAddress(req("::ffff:10.0.0.5", "1.1.1.1"), true), "1.1.1.1");
+  assert.equal(callerAddress(req("::1", "1.1.1.1"), true), "1.1.1.1");
+  assert.equal(callerAddress(req("8.8.8.8", "1.1.1.1"), true), "8.8.8.8", "a caller on an open port cannot pick its address");
+  assert.equal(callerAddress(req("172.32.0.1", "1.1.1.1"), true), "172.32.0.1", "outside 172.16/12");
+  assert.equal(callerAddress(req("127.0.0.1", "1.1.1.1"), false), "127.0.0.1", "not trusted unless asked");
+});
+
+test("a CLI command wins over TELEGRAPH_MCP_TRANSPORT=http, and with no command over a pipe it is a stdio server", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const entry = new URL("../dist/index.js", import.meta.url).pathname;
+  const env = { ...process.env, TELEGRAPH_HOME: home(), TELEGRAPH_API_KEY: "" };
+  const help = spawnSync(process.execPath, [entry, "--help"], { env: { ...env, TELEGRAPH_MCP_TRANSPORT: "http", PORT: "1" }, encoding: "utf8", timeout: 10_000 });
+  assert.match(help.stdout + help.stderr, /Telegraph MCP server/);
+  const init = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
+  const stdio = spawnSync(process.execPath, [entry], { env, input: init + "\n", encoding: "utf8", timeout: 10_000 });
+  assert.match(stdio.stdout, /"serverInfo":\{"name":"telegraph","title":"Telegraph Protocol"/);
+});

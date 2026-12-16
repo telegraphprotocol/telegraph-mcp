@@ -30,11 +30,12 @@ const MAX_ACCOUNTS = 1_000;
 export function accountFor(cfg: KeyLimits & Pick<Config, "apiUrl" | "apiKey">): AnjomanApi {
   const id = createHash("sha256").update(`${cfg.apiUrl}\n${cfg.apiKey}\n${cfg.home}`).digest("hex");
   let a = accounts.get(id);
-  if (!a) {
-    if (accounts.size >= MAX_ACCOUNTS) accounts.delete(accounts.keys().next().value!); // oldest first
+  if (a) accounts.delete(id); // re-added below, so the Map's order is last use and the busiest keys stay
+  else {
+    if (accounts.size >= MAX_ACCOUNTS) accounts.delete(accounts.keys().next().value!); // least recently used
     a = new AnjomanApi(cfg.apiUrl, cfg.apiKey!, cfg);
-    accounts.set(id, a);
   }
+  accounts.set(id, a);
   return a;
 }
 

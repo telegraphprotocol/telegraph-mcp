@@ -137,10 +137,10 @@ claude mcp add --transport http telegraph https://<your-host>/mcp --header "Auth
 ```
 
 - The image speaks stdio unless started with `serve`. `GET /health` answers `{ ok, version }` (use it as the platform's health check); `GET /.well-known/mcp/server-card.json` describes the server.
-- No key, or one that is not an Anjoman key: `401` with a `WWW-Authenticate` header. More than 20 unconfirmed keys a minute from one caller: `429`. Anjoman not answering (or rate-limiting): `503`. Bodies over 1 MB: `413`.
+- No key, or one that is not an Anjoman key: `401` with a `WWW-Authenticate` header. More than 20 new keys to check in a minute from one caller: `429`. Anjoman not answering (or rate-limiting): `503`. Bodies over 1 MB: `413`.
 - Each key gets its own repeat guard, retry keys and daily count (`TELEGRAPH_DAILY_LIMIT_USD`, kept under `TELEGRAPH_HOME/keys/`), so one user never sees or pays for another's ask. Logs show a short hash of the key, never the key.
 - Run one copy behind TLS, with a proxy read timeout of at least 120 seconds and no buffering of `text/event-stream`. Keys are sent on every request, so plain HTTP must never face the internet.
-- On a server, put a TLS proxy in front. With Caddy the whole site file is `mcp.example.com { reverse_proxy 127.0.0.1:3000 { flush_interval -1 } }` (Caddy gets the certificate itself), and the container runs with `-p 127.0.0.1:3000:3000 -e TELEGRAPH_TRUST_PROXY=1` so only the proxy can reach it and refused keys are counted per caller (from `X-Forwarded-For`), not for the proxy as a whole. Set `TELEGRAPH_TRUST_PROXY=1` only with a proxy in front.
+- On a server, put a TLS proxy in front. With Caddy the whole site file is `mcp.example.com { reverse_proxy 127.0.0.1:3000 { flush_interval -1 } }` (Caddy gets the certificate itself), and the container runs with `-p 127.0.0.1:3000:3000 -e TELEGRAPH_TRUST_PROXY=1` so only the proxy can reach it and refused keys are counted per caller (from `X-Forwarded-For`), not for the proxy as a whole. `X-Forwarded-For` is only read from loopback or private addresses (where the proxy or Docker's port mapping connects from), so a caller reaching an open port cannot pick its own address.
 - When the address is fixed, add it to `server.json` as a `remotes` entry (`streamable-http`, header `Authorization`, secret) so the MCP Registry lists the hosted server next to the npm package.
 - Clients that cannot set a header (claude.ai on the web, ChatGPT) need OAuth, which is not offered yet.
 
