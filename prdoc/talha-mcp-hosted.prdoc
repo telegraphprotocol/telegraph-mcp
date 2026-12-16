@@ -19,7 +19,7 @@ Found on the way (audit and two review gates, 16 Dec):
 - **Docker:** the image speaks stdio by default (as MCP clients and directory checks start it); `docker run … image serve` runs the hosted mode. A CLI command wins over `TELEGRAPH_MCP_TRANSPORT=http`.
 - **CLI:** `setup --yes` moves no money; with a key, `setup` makes no wallet and `status` shows the Anjoman account. `start-mcp.sh` reads `.env` values with spaces.
 - **One skill (was #24):** only the `anjoman` skill remains (the `telegraph` skill is removed from `skills/` and `.agents/skills/`); its `ask` is the node ask (`/engine/ask`) with a `maxBudgetUsd` on every call, and old rule files keep working.
-- **Version (was #25):** 2.4.0 in `package.json`, `package-lock.json`, `server.json` and `manifest.json`.
+- **Version (was #25):** 2.4.1 (npm already has 2.4.0 from `11530b0`) in `package.json`, `package-lock.json`, `server.json` and `manifest.json`.
 - **CI:** new `ci.yml`: tests on Node 20 and 22, packed files checked, Docker image checked in both modes.
 
 ## 3. Flow
@@ -61,7 +61,7 @@ Pending: four items, none blocks review.
 - The hosted address (which server and domain). Then a `remotes` entry in `server.json`.
 - Backend: it allows 60 requests a minute per IP (`telegraph-backend` `src/app.module.ts:39`), and the hosted server is one IP. Needs a per-key limit or an exception before real traffic.
 - OAuth for clients that cannot send a header (claude.ai web, ChatGPT): not in this PR.
-- Publishing: npm 2.4.0 was already published on 14 Dec from `11530b0`, before review and without #23 and this PR. npm will not take 2.4.0 again, so publishing this code needs the next version number and a release after this merges.
+- Publishing: npm 2.4.0 was already published on 14 Dec from `11530b0`, before review and without #23 and this PR. npm will not take 2.4.0 again, so publishing this code needs the next version number (2.4.1, set here) and a release after this merges.
 
 ## 5. Tests
 
