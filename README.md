@@ -55,14 +55,14 @@ All optional.
 | Variable | Default | What it is |
 |---|---|---|
 | `TELEGRAPH_PAYMENT` | `escrow` | `escrow`; `auto` (escrow, then x402); `x402` |
-| `TELEGRAPH_MAX_ASK_USD` | `0.5` | The most one ask may cost. `0` means no limit |
-| `TELEGRAPH_DAILY_LIMIT_USD` | `5` | The most all asks may cost in a UTC day. `0` means no limit |
+| `TELEGRAPH_MAX_ASK_USD` | `0.5` | The most one ask may cost. `0` means no limit. In key mode it caps what one ask may put aside, since the account sets the price |
+| `TELEGRAPH_DAILY_LIMIT_USD` | `5` | The most all asks may cost in a UTC day, in both modes. `0` means no limit |
 | `TELEGRAPH_MAX_BUDGET_USDC` | `260000` | `max_budget_usdc` for each `telegraph_ask`, in μUSDC, the first call included (never above `TELEGRAPH_MAX_ASK_USD`). `0` sends none: one miner, nothing recovered |
 | `TELEGRAPH_HOME` | `~/.telegraph` | Where the wallet and the day's spending are kept |
 | `TELEGRAPH_PRIVATE_KEY` | none | Use this key instead of the wallet file. For servers and CI. (`TELEGRAPH_EVM_PRIVATE_KEY`, the v1 name, also works.) |
 | `TELEGRAPH_API_KEY` | none | An Anjoman API key (`anjoman_…`). Switches to [key mode](#using-an-api-key-instead-of-a-wallet): no wallet is used |
 | `TELEGRAPH_API_URL` | `https://backend.telegraphprotocol.com` | Where the API key is used |
-| `TELEGRAPH_KEY_PAYMENT` | `escrow` | Key mode: how the account pays unless a call sets `payment`. `escrow`; `solana` (x402 from the account's Solana address); `evm` (x402 from its EVM address, wallet-connected accounts only) |
+| `TELEGRAPH_KEY_PAYMENT` | `escrow` | Key mode, advanced (no tool input offers it): how the account pays. `escrow`; `solana` (x402 from the account's Solana address); `evm` (x402 from its EVM address, wallet-connected accounts only) |
 | `TELEGRAPH_ALLOW_AGENT_DEPOSIT` | off | Also give the agent a `telegraph_deposit` tool |
 | `TELEGRAPH_URL` | `https://devnode.telegraphprotocol.com` | The node (the Telegraph testnet) |
 | `TELEGRAPH_RPC_URL`, `TELEGRAPH_DIAMOND`, `TELEGRAPH_CHAIN_ID` | the testnet's (diamond `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`) | The chain and the contract that holds escrow |
@@ -77,14 +77,33 @@ If you have an Anjoman account, you can skip the wallet. Create a key on the **A
 
 No `setup` is needed. In key mode:
 
-- `telegraph_ask` is a multi-miner call through your Anjoman account's agent: it splits the request across intents and miners, combines their answers and writes one reply. A question can take up to a minute.
-- `telegraph_ask_auto` is the node's auto-routed ask, without Anjoman's agent: a question alone goes to the node's own agent; an intent with params goes to its top live miner, and the next ones are asked for what it missed. It holds a budget of $0.26 while it runs and is billed only for the miners whose answers are used.
+- `telegraph_ask` asks the node exactly as wallet mode does: a question alone goes to the node's agent, which asks the
+  best-ranked live miners it needs; an intent with params goes to that intent's top live miner, and the next ones are
+  asked for what it missed. Your account pays, and the ask holds its budget while it runs. A question can take up to a
+  minute. (Multi-turn conversations are not available through the MCP; the Anjoman skill keeps them.)
+- Every ask carries a maximum budget of its own, from `TELEGRAPH_MAX_BUDGET_USDC` capped by `TELEGRAPH_MAX_ASK_USD`
+  ($0.26 by default), the same figure wallet mode sends the node, as `maxBudgetUsd`. The account keeps to the smaller
+  of that and its own per-message limit, so a call can lower the cap but never raise it. Below one miner's price
+  ($0.01) no budget is sent and one miner answers. A miner call takes no budget: it is one miner at one price.
 - `telegraph_ask_miner` is a miner call: one miner you choose, with a question or one of its endpoints, at that miner's price.
-- All three are paid by the account: from its escrow balance by default, or with x402 from its Solana address (`payment: "solana"`; every account has one, funded from the Wallet menu in Anjoman) or its EVM address (`payment: "evm"`, wallet-connected accounts only). `TELEGRAPH_KEY_PAYMENT` sets the default. Paid on Solana, `telegraph_ask_auto` goes without the budget: one miner answers.
-- `telegraph_account` shows the account's escrow balance and what its last jobs cost. Top up in Anjoman: this server cannot deposit.
+- Both are paid by the account's balance. An unknown intent name is refused with a pointer to `telegraph_find_intents`.
+- The day's spending is counted against `TELEGRAPH_DAILY_LIMIT_USD` here too: each ask puts aside what it may cost, the
+  real cost replaces it when the answer arrives, and an ask that would pass the limit is refused before it is sent. An
+  ask whose answer never arrived, or whose cost the account has not settled, keeps its whole hold, because the account
+  may have been billed for it. `telegraph_account` shows the count under `limits`; it resets at midnight UTC.
+  The count is kept by this server in `TELEGRAPH_HOME/spend.json`. Every app pointed at the same home folder (the
+  default) shares it, so the limit holds per home folder; apps given different `TELEGRAPH_HOME` values each keep their
+  own. Two processes that check at the very same moment can both pass, so a day can overshoot by one ask. The Anjoman
+  account itself has no daily cap.
+- An identical ask within a minute gets that answer back instead of being paid for again. `telegraph_ask` also carries
+  an idempotency key, so a retry of an ask that may already have been charged is refused by the account rather than
+  paid twice; a miner call does not take one, so there the minute-long window is the only guard.
+- Answers, sources and warnings are written by third-party miners: each reply says so and long text is cut, so one
+  answer cannot fill the model's context.
+- `telegraph_account` shows the account's balance, its spending limit, today's count against the daily limit and what its last asks cost. Top up in Anjoman: this server cannot deposit.
 - `telegraph_deposit` is not offered: a key cannot move funds.
 - The free tools (`telegraph_find_intents`, `telegraph_intent`, `telegraph_find_miners`, `telegraph_ranking`, `telegraph_docs`) work as before.
-- The wallet, `TELEGRAPH_PAYMENT` and the per-ask and daily limits do not apply. The account's balance and the key's own limits (30 requests a minute, an optional expiry) do. Revoke the key in Anjoman to cut off an agent at once.
+- The wallet and `TELEGRAPH_PAYMENT` do not apply. The per-ask budget and the daily limit do, as above, and so do the account's balance and the key's own limits (30 requests a minute, an optional expiry). Revoke the key in Anjoman to cut off an agent at once.
 
 Treat the key like a password: it can spend your balance. Keep it in an agent's settings, not in a repository.
 
@@ -94,7 +113,6 @@ Treat the key like a password: it can spend your balance. Keep it in an agent's 
 |---|---|---|
 | `telegraph_ask` | ~$0.01 per miner used | Ask a question: the node's agent asks the top live miners and writes one answer. With an exact intent and params: that intent's top live miner answers, and the next ones are asked for what it missed |
 | `telegraph_ask_miner` | the miner's price | Miner call: ask one miner you choose, or call one of its endpoints directly |
-| `telegraph_ask_auto` | ~$0.01 per miner used | API key only: the node's auto-routed ask, without Anjoman's agent |
 | `telegraph_find_intents` | free | Search the 130+ intents (kinds of question) |
 | `telegraph_intent` | free | One intent's kind, params, answer fields and top miners |
 | `telegraph_find_miners` | free | An intent's miners with rank, score, price and endpoints, or a word search over all miners |

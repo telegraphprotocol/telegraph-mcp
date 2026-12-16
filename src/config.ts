@@ -78,7 +78,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     privateKey: key ? (key as `0x${string}`) : undefined,
     payment,
     diamond: diamond as `0x${string}`,
-    chainId: Number(env.TELEGRAPH_CHAIN_ID || DEFAULTS.chainId),
+    chainId: wholeNumber(env.TELEGRAPH_CHAIN_ID, DEFAULTS.chainId, "TELEGRAPH_CHAIN_ID"),
     rpcUrl: env.TELEGRAPH_RPC_URL || DEFAULTS.rpcUrl,
     home,
     maxAskUsd: number(env.TELEGRAPH_MAX_ASK_USD, 0.5, "TELEGRAPH_MAX_ASK_USD"),

@@ -49,7 +49,7 @@ export async function runCli(argv: string[]): Promise<number> {
       case "status":
         return await status(io, loadConfig());
       case "install":
-        return await install(io, argv.includes("--client") ? flag("--client") : word());
+        return await install(io, loadConfig(), argv.includes("--client") ? flag("--client") : word());
       default:
         io.say(HELP);
         return argv[0] && !/^(help|--help|-h)$/.test(argv[0]) ? 2 : 0;
@@ -83,7 +83,7 @@ async function setup(io: Io, client?: string): Promise<number> {
   }
 
   const funded = await fund(io, cfg);
-  await install(io, client);
+  await install(io, cfg, client);
   io.say(
     funded === 0
       ? '\nDone. Restart your agent app, then ask it: "What is the BTC price? Use Telegraph."'
@@ -207,26 +207,34 @@ function configFile(app: string): string | undefined {
   return join(h, ".config/Claude/claude_desktop_config.json");
 }
 
-async function install(io: Io, which?: string): Promise<number> {
+async function install(io: Io, cfg: Config, which?: string): Promise<number> {
   const app = (which || (await io.ask("\nAdd Telegraph to which app (claude-desktop, cursor, claude-code; empty to skip)? "))).toLowerCase();
   if (!app || app === "none" || app === "skip") return 0;
+  // In key mode the app starts its own copy of this server, which pays nothing
+  // without the key. $TELEGRAPH_API_KEY is left for the shell to fill in, so the
+  // key itself is never printed here.
   if (app === "claude-code") {
-    io.say(`\nRun this once: claude mcp add --scope user telegraph -- ${RUN}`);
+    const env = cfg.apiKey ? "--env TELEGRAPH_API_KEY=$TELEGRAPH_API_KEY " : "";
+    io.say(`\nRun this once, in the terminal that has your key: claude mcp add --scope user ${env}telegraph -- ${RUN}`);
     return 0;
   }
   const file = configFile(app);
   if (!file) {
-    io.say(`\nFor ${app}, follow its section of the setup guide: ${GUIDE}\nNo key or setting is needed: the wallet from setup is used.`);
+    io.say(
+      `\nFor ${app}, follow its section of the setup guide: ${GUIDE}\n` +
+        (cfg.apiKey ? "Give it TELEGRAPH_API_KEY, the key this server is using." : "No key or setting is needed: the wallet from setup is used."),
+    );
     return 0;
   }
-  if (!(await io.confirm(`Add Telegraph to ${file}? (the old file is kept as .bak)`, true))) return 1;
+  const holdsKey = cfg.apiKey ? "; your API key goes in it" : "";
+  if (!(await io.confirm(`Add Telegraph to ${file}? (the old file is kept as .bak${holdsKey})`, true))) return 1;
   mkdirSync(dirname(file), { recursive: true });
   const text = existsSync(file) ? readFileSync(file, "utf8") : "";
   if (text) copyFileSync(file, `${file}.bak`);
   const doc = text ? JSON.parse(text) : {};
-  doc.mcpServers = { ...doc.mcpServers, telegraph: SERVER };
-  writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
-  io.say(`Added. Restart ${app} to load it.`);
+  doc.mcpServers = { ...doc.mcpServers, telegraph: cfg.apiKey ? { ...SERVER, env: { TELEGRAPH_API_KEY: cfg.apiKey } } : SERVER };
+  writeFileSync(file, JSON.stringify(doc, null, 2) + "\n", { mode: 0o600 });
+  io.say(`Added${cfg.apiKey ? ", with your API key" : ""}. Restart ${app} to load it.`);
   return 0;
 }
 
