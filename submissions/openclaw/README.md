@@ -1,5 +1,7 @@
 # OpenClaw Submission Playbook
 
+> **Out of date (14 Dec 2026):** written for the `telegraph` skill, which was dropped in favour of the single [`anjoman`](../../skills/anjoman/SKILL.md) skill. Rewrite it for `anjoman` before using it.
+
 Two tracks, in order. Track 1 is permissionless and should be done immediately; Track 2 is the "default suite" goal and should be opened once Track 1 has install numbers to cite.
 
 ## Track 1 — Publish to ClawHub (do now)
