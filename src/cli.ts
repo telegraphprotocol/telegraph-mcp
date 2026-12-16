@@ -8,6 +8,7 @@ import { Chain } from "./chain.js";
 import { SpendLog } from "./limits.js";
 import { newKey, saveWallet, walletPath, walletUnreadable } from "./wallet.js";
 import { getJson } from "./http.js";
+import { accountFor } from "./api.js";
 import { RUN, SERVER } from "./tools.js";
 
 // The terminal side, for a person: make a wallet, fund it, add the server to an
@@ -73,6 +74,10 @@ export async function runCli(argv: string[]): Promise<number> {
 
 async function setup(io: Io, client?: string): Promise<number> {
   let cfg = loadConfig();
+  if (cfg.apiKey) {
+    io.say("An Anjoman API key is set (TELEGRAPH_API_KEY): your Anjoman account pays for asks, so no wallet is needed.");
+    return install(io, cfg, client);
+  }
   const testnet = cfg.chainId === 11155111;
   io.say(`Telegraph setup\n\nNetwork: chain ${cfg.chainId}${testnet ? " (Ethereum Sepolia, the testnet: test USDC, no real money)" : ""}`);
   const intents = await getJson(`${cfg.url}/engine/v1/intents`, 20_000).then((d) => d.intents?.length ?? 0);
@@ -91,7 +96,8 @@ async function setup(io: Io, client?: string): Promise<number> {
     cfg = loadConfig();
   }
 
-  const funded = await fund(io, cfg);
+  // --yes takes every default, and the deposit's default moves money: with --yes, `fund <amount> --yes` does that step.
+  const funded = io.yes ? 1 : await fund(io, cfg);
   await install(io, cfg, client);
   io.say(
     funded === 0
@@ -198,6 +204,10 @@ async function withdraw(io: Io, cfg: Config, amount?: number): Promise<number> {
 }
 
 async function status(io: Io, cfg: Config): Promise<number> {
+  if (cfg.apiKey) {
+    io.say(JSON.stringify(await accountFor(cfg).account(), null, 2));
+    return 0;
+  }
   if (!cfg.privateKey) return noWallet(io, cfg);
   const a = await new Chain(cfg).account(privateKeyToAccount(cfg.privateKey).address);
   const limits = { max_per_ask_usd: cfg.maxAskUsd, daily_usd: cfg.dailyLimitUsd, spent_today_usd: new SpendLog(cfg.home).today() };
@@ -252,7 +262,7 @@ async function install(io: Io, cfg: Config, which?: string): Promise<number> {
 class Io {
   private rl = createInterface({ input: process.stdin, output: process.stdout });
 
-  constructor(private yes: boolean) {}
+  constructor(readonly yes: boolean) {}
 
   say(s: string) {
     process.stdout.write(s + "\n");

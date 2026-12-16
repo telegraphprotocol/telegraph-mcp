@@ -817,3 +817,89 @@ test("a CLI command wins over TELEGRAPH_MCP_TRANSPORT=http, and with no command 
   const stdio = spawnSync(process.execPath, [entry], { env, input: init + "\n", encoding: "utf8", timeout: 10_000 });
   assert.match(stdio.stdout, /"serverInfo":\{"name":"telegraph","title":"Telegraph Protocol"/);
 });
+
+test("x402 signs only for USDC on a known network: another token is refused and nothing is signed or counted", async () => {
+  const h = home();
+  const cfg = loadConfig({ TELEGRAPH_HOME: h, TELEGRAPH_PRIVATE_KEY: newKey(), TELEGRAPH_URL: "http://node.test", TELEGRAPH_PAYMENT: "x402" });
+  // A token with no decimals: "100" would read as $0.0001 under the USDC rule, yet move 100 whole tokens.
+  const offer = (network, asset) => ({
+    x402Version: 2, error: "Payment required",
+    resource: { url: "http://node.test/engine/v1/ask", description: "ask", mimeType: "application/json" },
+    accepts: [{ scheme: "exact", network, amount: "100", payTo: "0xC0A3FB6d3F1f4B54617d29ffbdA4663Af5F96e2e", maxTimeoutSeconds: 60, asset, extra: { name: "X", version: "1" } }],
+  });
+  const original = globalThis.fetch;
+  try {
+    for (const [network, asset] of [["eip155:84532", "0x1111111111111111111111111111111111111111"], ["eip155:1", "0x036CbD53842c5426634e7929541eC2318f3dCF7e"]]) {
+      let calls = 0;
+      globalThis.fetch = async () => {
+        calls++;
+        return new Response("{}", { status: 402, headers: { "PAYMENT-REQUIRED": Buffer.from(JSON.stringify(offer(network, asset))).toString("base64") } });
+      };
+      await assert.rejects(new Payer(cfg, cfg.privateKey).post("/engine/v1/ask", { query: "q" }), /only in USDC/);
+      assert.equal(calls, 1, `${network} ${asset}: no signed retry`);
+      assert.equal(new SpendLog(h).today(), 0);
+    }
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+// Runs the CLI with a fake network: every request is recorded, and answered by reply(url).
+async function cliRun(argv, env, reply) {
+  const { runCli } = await import("../dist/cli.js");
+  const saved = { ...process.env };
+  const original = globalThis.fetch;
+  const urls = [];
+  const out = [];
+  const write = process.stdout.write.bind(process.stdout);
+  try {
+    process.env = { ...saved, HOME: mkdtempSync(join(tmpdir(), "tg-cli-")), TELEGRAPH_PRIVATE_KEY: "", TELEGRAPH_EVM_PRIVATE_KEY: "", TELEGRAPH_API_KEY: "", ...env };
+    globalThis.fetch = async (url) => {
+      urls.push(String(url));
+      return new Response(JSON.stringify(reply(String(url))), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    process.stdout.write = (c) => (out.push(String(c)), true);
+    return { code: await runCli(argv), urls, out: out.join("") };
+  } finally {
+    process.stdout.write = write;
+    globalThis.fetch = original;
+    process.env = saved;
+  }
+}
+
+test("setup --yes with a wallet moves no money: it never reaches the chain", async () => {
+  const h = home();
+  const r = await cliRun(["setup", "--yes"], { TELEGRAPH_HOME: h, TELEGRAPH_PRIVATE_KEY: newKey(), TELEGRAPH_URL: "http://node.test" }, () => ({ intents: [] }));
+  assert.equal(r.code, 0);
+  assert.deepEqual(r.urls, ["http://node.test/engine/v1/intents"], "only the node's intent list was read");
+});
+
+test("with an API key, setup makes no wallet and status shows the Anjoman account", async () => {
+  const h = home();
+  const env = { TELEGRAPH_HOME: h, TELEGRAPH_API_KEY: KEY, TELEGRAPH_API_URL: "http://api.test" };
+  const setup = await cliRun(["setup", "--yes"], env, () => ({}));
+  assert.equal(setup.code, 0);
+  assert.equal(readWalletKey(h), undefined, "no wallet was made");
+  assert.deepEqual(setup.urls, []);
+  const status = await cliRun(["status"], env, (url) => (url.includes("/asks?") ? { asks: [] } : { effectiveBalance: "2", escrowBalance: "2" }));
+  assert.equal(status.code, 0);
+  assert.ok(status.urls.some((u) => u === "http://api.test/engine/escrow/balance"));
+  assert.match(status.out, /Anjoman account/);
+});
+
+test("a withdrawal sends only the node's executeWithdraw calldata: anything else is refused before a transaction", async () => {
+  const { Chain } = await import("../dist/chain.js");
+  const { privateKeyToAccount } = await import("viem/accounts");
+  const cfg = loadConfig({ TELEGRAPH_HOME: home(), TELEGRAPH_URL: "http://node.test", TELEGRAPH_RPC_URL: "http://rpc.test" });
+  const original = globalThis.fetch;
+  const urls = [];
+  // approve(address,uint256): a node asking the wallet to sign something other than a withdrawal.
+  globalThis.fetch = async (url) => (urls.push(String(url)), new Response(JSON.stringify({ calldata: "0x095ea7b3" + "00".repeat(64) }), { status: 200 }));
+  try {
+    const account = privateKeyToAccount(newKey());
+    await assert.rejects(new Chain(cfg).executeWithdraw(account), /no withdrawal calldata/);
+    assert.deepEqual(urls, [`http://node.test/v1/ledger/proof/${account.address}`], "only the proof was read; nothing reached the chain");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
