@@ -942,3 +942,36 @@ test("a miner call the account refused outright can be asked again at once: noth
     api.restore();
   }
 });
+
+test("an ask the account refused gives its hold back, so a bad miner id cannot eat the day's limit", async () => {
+  const h = home();
+  const api = fakeApi([[400, { message: "Unknown miner" }], [500, { message: "upstream" }]]);
+  try {
+    const key = new AnjomanApi("http://api.test", KEY, keyCfg(h));
+    await assert.rejects(key.askMiner("nope", { query: "BTC price" }), /Unknown miner/);
+    assert.equal(new SpendLog(h).today(), 0, "nothing was billed, so nothing stands against the limit");
+    // A failure that may have been charged still keeps its whole hold.
+    await assert.rejects(key.askMiner("377", { query: "ETH price" }), /upstream/);
+    assert.equal(new SpendLog(h).today(), 0.26);
+  } finally {
+    api.restore();
+  }
+});
+
+test("a call that never left this machine can be sent again as soon as the network is back", async () => {
+  const original = globalThis.fetch;
+  let first = true;
+  globalThis.fetch = async () => {
+    if (!first) return new Response(JSON.stringify({ result: { result: "63000", cost_usd: 0.01 }, receipt: null }), { status: 200, headers: { "Content-Type": "application/json" } });
+    first = false;
+    throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND" } });
+  };
+  try {
+    const key = new AnjomanApi("http://api.test", KEY, keyCfg());
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /fetch failed/);
+    const r = await key.askMiner("377", { query: "BTC price" });
+    assert.equal(JSON.parse(keyEngineAnswer(r).content[0].text).answer, "63000");
+  } finally {
+    globalThis.fetch = original;
+  }
+});

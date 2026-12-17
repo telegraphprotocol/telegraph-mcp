@@ -163,6 +163,12 @@ export class AnjomanApi {
       const value = await this.attempt(ask, idempotencyKey, run);
       cost = costOf(value);
       return value;
+    } catch (e) {
+      // The account answered and billed nothing, so the hold goes back. Left standing, a
+      // typo'd miner id or an empty balance would eat the day's limit without spending a cent.
+      const status = (e as { status?: number }).status;
+      if (status !== undefined && status < 500) cost = 0;
+      throw e;
     } finally {
       // Only a reply says what was charged: a thrown error leaves the hold counted,
       // because the account may have been billed for an ask whose answer never arrived.
@@ -178,9 +184,12 @@ export class AnjomanApi {
     } catch (e) {
       // Only a failure that may have been charged is worth remembering: the account
       // refusing with a 4xx (no balance, a revoked key, an unknown miner) answered and
-      // billed nothing, so that ask is free to be sent again at once.
+      // billed nothing, and a call that never left this machine reached no account at
+      // all. Either is free to be sent again at once.
       const status = (e as { status?: number }).status;
-      if (status === undefined || status >= 500) this.unfinished.set(ask, { key: idempotencyKey, at: Date.now() });
+      const code = (e as { cause?: { code?: string } }).cause?.code;
+      const neverSent = code === "ENOTFOUND" || code === "ECONNREFUSED" || code === "EAI_AGAIN";
+      if (!neverSent && (status === undefined || status >= 500)) this.unfinished.set(ask, { key: idempotencyKey, at: Date.now() });
       throw e;
     }
   }
