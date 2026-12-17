@@ -2,41 +2,53 @@
 
 > **Just want your agent to use Anjoman for outside intelligence?** Install the [`anjoman` skill](skills/anjoman/SKILL.md) instead: `npx skills add telegraphprotocol/telegraph-mcp --skill anjoman`, then set `ANJOMAN_API_KEY`. No MCP server or wallet: it asks the Telegraph network with a maximum budget per call and reports the cost and receipt. This MCP server is for direct specialist access.
 
-Gives any MCP agent (Claude Desktop, Claude Code, Cursor, Continue, Goose, OpenClaw, LangChain, ElizaOS, ...) the Telegraph network, on your own computer. Ask a question and the node's agent answers it from the best-ranked miners. Payment comes from your Telegraph escrow automatically: no keys, signatures or blockchain steps for you or your agent.
+Gives any MCP agent (Claude Desktop, Claude Code, Cursor, Continue, Goose, OpenClaw, LangChain, ElizaOS, ...) the Telegraph network, on your own computer. Ask a question and the node's agent answers it from the best-ranked miners. Your Anjoman account pays for it with an API key: no wallet, gas or blockchain steps for you or your agent. You can pay from your own wallet instead: see [Advanced: your own wallet](#advanced-your-own-wallet).
 
 ## Start in three steps
 
-You need Node 20 or later.
+You need Node 20 or later and an [Anjoman](https://anjoman.ai) account.
 
-**1. Set up once.** In a terminal:
+**1. Make a key and add balance.** Create an API key on the **API keys** page (`https://anjoman.ai/dashboard/api-keys`) and deposit into your account there. Copy the key when it is shown: it starts with `anjoman_` and is shown once.
+
+**2. Add Telegraph to your agent app.** The **Add Telegraph** button on the [Integrations page](https://anjoman.ai/dashboard/integrations) does it in one click for Claude Desktop, Cursor, VS Code, Goose and Hermes. Or, with your key set in the terminal, one command does it for Claude Desktop, Cursor and Claude Code and writes the key into the app's config:
 
 ```bash
-npx -y @telegraphprotocol/telegraph-protocol-mcp setup
+export TELEGRAPH_API_KEY=anjoman_your_key_here
+npx -y @telegraphprotocol/telegraph-protocol-mcp@latest setup --client claude-desktop
 ```
 
-It checks the network and creates a wallet just for Telegraph. You can import a key instead. The wallet is saved to `~/.telegraph/wallet.json`, readable only by you. Setup then shows the address and balances, moves the USDC you choose into escrow after you confirm, and offers to add Telegraph to your agent app.
+(`cursor` and `claude-code` work in place of `claude-desktop`; for `claude-code` it prints the `claude mcp add` line to run. On Windows PowerShell, set the key with `$env:TELEGRAPH_API_KEY = "anjoman_your_key_here"`.) Then restart your agent app.
 
-**2. Restart your agent app.**
-
-**3. Ask it something:** "What is the BTC price? Use Telegraph." Every ask after that is paid from escrow on its own.
-
-Top up any time with `npx -y @telegraphprotocol/telegraph-protocol-mcp fund`. Check balances with `... status`.
-Take USDC back out with `... withdraw`: it requests the amount, and you run it again to collect once a ledger root covers the request.
-
-Back up `~/.telegraph/wallet.json`. It is the only copy of the key, and the escrow balance goes with it.
+**3. Ask it something:** "What is the BTC price? Use Telegraph." Every ask after that is paid from your account balance on its own. Ask the agent to run `telegraph_account` to see your balance and what the last asks cost.
 
 ## Adding it to an app by hand
 
-No setting or key is needed: the server uses the wallet from setup. `setup` and `install <app>` write these for you where they can.
+Every entry needs your key in `TELEGRAPH_API_KEY`. `setup --client <app>` writes it for you where it can.
 
 | App | How |
 |---|---|
-| Claude Code | `claude mcp add --scope user telegraph -- npx -y @telegraphprotocol/telegraph-protocol-mcp` |
-| Claude Desktop, Cursor, any other MCP client | Add to `mcpServers`: `{"telegraph": {"command": "npx", "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp"]}}` |
-| OpenClaw | `openclaw mcp add telegraph --command npx --arg=-y --arg @telegraphprotocol/telegraph-protocol-mcp` |
+| Claude Code | `claude mcp add --scope user telegraph -e TELEGRAPH_API_KEY=$TELEGRAPH_API_KEY -- npx -y @telegraphprotocol/telegraph-protocol-mcp@latest` |
+| Claude Desktop, Cursor, any other MCP client | Add to `mcpServers`: `{"telegraph": {"command": "npx", "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"], "env": {"TELEGRAPH_API_KEY": "anjoman_your_key_here"}}}` |
+| OpenClaw | `openclaw mcp add telegraph --command npx --arg=-y --arg @telegraphprotocol/telegraph-protocol-mcp@latest`, then add `"env": {"TELEGRAPH_API_KEY": "anjoman_your_key_here"}` to the entry in `~/.openclaw/openclaw.json` |
 | Continue, Goose, LangChain, ElizaOS | Ready files in [examples/](examples/) |
 
+## Advanced: your own wallet
+
+Skip this unless you want to pay from a wallet you control. Leave `TELEGRAPH_API_KEY` unset: with a key set the wallet is never used. Set up once, in a terminal:
+
+```bash
+npx -y @telegraphprotocol/telegraph-protocol-mcp@latest setup
+```
+
+It checks the network and creates a wallet just for Telegraph. You can import a key instead. The wallet is saved to `~/.telegraph/wallet.json`, readable only by you. Setup then shows the address and balances, moves the USDC you choose into escrow after you confirm, and offers to add Telegraph to your agent app. Restart the app, then ask it something.
+
+Top up any time with `... fund`. Check balances with `... status`. Take USDC back out with `... withdraw`: it requests the amount, and you run it again to collect once a ledger root covers the request. Back up `~/.telegraph/wallet.json`: it is the only copy of the key, and the escrow balance goes with it.
+
+In wallet mode no key goes in any app's config: the server uses the wallet from setup, so the by-hand entries above work without the `env` part.
+
 ## How paying works
+
+With an API key, your Anjoman account pays for every ask from its escrow balance (see [Using an API key](#using-an-api-key-the-default)). The rest of this section describes wallet mode.
 
 - **The MCP server is your wallet.** It runs on your machine, loads the key from `~/.telegraph/wallet.json` (or `TELEGRAPH_PRIVATE_KEY`), and calls the node's `/engine/v1/ask` itself. When the node asks for payment, the server signs the escrow authorization with that key and sends the ask again. The agent never sees the key or the signature.
 - **Escrow, always, by default.** You deposit USDC once. The escrow signature proves you asked, but it can't move funds. Asks are charged in the epoch's ledger root, and **an ask that ends in an error is never billed**. When no miner can answer an intent with params, a general model may answer, and that answer is billed; a required input the request does not state can be refused instead (400, unbilled).
@@ -60,19 +72,19 @@ All optional.
 | `TELEGRAPH_MAX_BUDGET_USDC` | `260000` | `max_budget_usdc` for each `telegraph_ask`, in μUSDC, the first call included (never above `TELEGRAPH_MAX_ASK_USD`). `0` sends none: one miner, nothing recovered |
 | `TELEGRAPH_HOME` | `~/.telegraph` | Where the wallet and the day's spending are kept |
 | `TELEGRAPH_PRIVATE_KEY` | none | Use this key instead of the wallet file. For servers and CI. (`TELEGRAPH_EVM_PRIVATE_KEY`, the v1 name, also works.) |
-| `TELEGRAPH_API_KEY` | none | An Anjoman API key (`anjoman_…`). Switches to [key mode](#using-an-api-key-instead-of-a-wallet): no wallet is used |
+| `TELEGRAPH_API_KEY` | none | An Anjoman API key (`anjoman_…`). Switches to [key mode](#using-an-api-key-the-default): no wallet is used |
 | `TELEGRAPH_API_URL` | `https://backend.telegraphprotocol.com` | Where the API key is used |
 | `TELEGRAPH_KEY_PAYMENT` | `escrow` | Key mode, advanced (no tool input offers it): how the account pays. `escrow`; `solana` (x402 from the account's Solana address); `evm` (x402 from its EVM address, wallet-connected accounts only) |
 | `TELEGRAPH_ALLOW_AGENT_DEPOSIT` | off | Also give the agent a `telegraph_deposit` tool |
 | `TELEGRAPH_URL` | `https://devnode.telegraphprotocol.com` | The node (the Telegraph testnet) |
 | `TELEGRAPH_RPC_URL`, `TELEGRAPH_DIAMOND`, `TELEGRAPH_CHAIN_ID` | the testnet's (diamond `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`) | The chain and the contract that holds escrow |
 
-## Using an API key instead of a wallet
+## Using an API key (the default)
 
-If you have an Anjoman account, you can skip the wallet. Create a key on the **API keys** page (`https://anjoman.ai/dashboard/api-keys`), deposit into your account there, and set it in your agent's settings:
+Create a key on the **API keys** page (`https://anjoman.ai/dashboard/api-keys`), deposit into your account there, and set it in your agent's settings, as in [Start in three steps](#start-in-three-steps):
 
 ```json
-{"mcpServers": {"telegraph": {"command": "npx", "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp"], "env": {"TELEGRAPH_API_KEY": "anjoman_your_key_here"}}}}
+{"mcpServers": {"telegraph": {"command": "npx", "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"], "env": {"TELEGRAPH_API_KEY": "anjoman_your_key_here"}}}}
 ```
 
 No `setup` is needed. In key mode:
@@ -158,7 +170,8 @@ The testnet runs on Ethereum Sepolia, so there's no real money. Its USDC (`0xcc1
 
 ## Security
 
-- The key lives in `~/.telegraph/wallet.json` (mode 0600), or in `TELEGRAPH_PRIVATE_KEY` if you set one. It's never in an agent's config, a tool result or a log, so the agent and its model never see it through MCP.
+- An API key is a password: it can spend your Anjoman balance. In key mode it sits in the app's config (`setup --client` writes it there with mode 0600), so keep the balance to what you plan to spend, keep the config out of repositories, and revoke the key on the API keys page to cut an agent off at once. It's never in a tool result or a log, so the model does not see it through MCP.
+- In wallet mode the key lives in `~/.telegraph/wallet.json` (mode 0600), or in `TELEGRAPH_PRIVATE_KEY` if you set one. It's never in an agent's config, a tool result or a log, so the agent and its model never see it through MCP.
 - Use a wallet made for this, holding only what you plan to spend. The limits cap what the agent can spend.
 - By default the agent gets no tool that moves funds: deposits and withdrawals happen in your terminal, after you confirm.
 - That holds for the tools. An agent that can also run shell commands (Claude Code, Cursor, Goose) can read the wallet file or run `fund` itself, so the real protection is the dedicated wallet and the limits, not the tool list.

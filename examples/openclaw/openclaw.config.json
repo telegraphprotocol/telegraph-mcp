@@ -5,8 +5,11 @@
         "command": "npx",
         "args": [
           "-y",
-          "@telegraphprotocol/telegraph-protocol-mcp"
-        ]
+          "@telegraphprotocol/telegraph-protocol-mcp@latest"
+        ],
+        "env": {
+          "TELEGRAPH_API_KEY": "anjoman_your_key_here"
+        }
       }
     }
   }

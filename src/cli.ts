@@ -114,7 +114,11 @@ function noWallet(io: Io, cfg: Config): number {
   if (walletUnreadable(cfg.home)) {
     io.say(`${walletPath(cfg.home)} cannot be read, so its escrow cannot be reached. Restore your backup, or move the file aside and run \`${RUN} setup\` for a new wallet.`);
   } else {
-    io.say(`No wallet yet. Run \`${RUN} setup\` first.`);
+    io.say(
+      cfg.apiKey
+        ? "An Anjoman API key is set, so there is no wallet to fund or withdraw: your Anjoman account pays. Top it up on https://anjoman.ai."
+        : `No wallet yet. To pay from your Anjoman account instead, set TELEGRAPH_API_KEY to an API key from https://anjoman.ai/dashboard/api-keys. To use a wallet, run \`${RUN} setup\` first.`,
+    );
   }
   return 1;
 }
@@ -234,7 +238,7 @@ async function install(io: Io, cfg: Config, which?: string): Promise<number> {
   // key itself is never printed here.
   if (app === "claude-code") {
     const env = cfg.apiKey ? "--env TELEGRAPH_API_KEY=$TELEGRAPH_API_KEY " : "";
-    io.say(`\nRun this once, in the terminal that has your key: claude mcp add --scope user ${env}telegraph -- ${RUN}`);
+    io.say(`\nRun this once, in the terminal that has your key: claude mcp add --scope user telegraph ${env}-- ${RUN}`);
     return 0;
   }
   const file = configFile(app);

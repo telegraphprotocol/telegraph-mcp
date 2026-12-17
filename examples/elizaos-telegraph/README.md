@@ -29,7 +29,7 @@ npm install
 # 2. Configure
 cp .env.example .env
 # Edit: set ANTHROPIC_API_KEY (or OPENAI_API_KEY)
-# Paid asks use the wallet from `npx -y @telegraphprotocol/telegraph-protocol-mcp setup`; no key needed here
+# Paid asks use your Anjoman account: set TELEGRAPH_API_KEY (make one at https://anjoman.ai/dashboard/api-keys)
 
 # 3. Run
 npm start
@@ -41,7 +41,8 @@ npm start
 |----------|----------|-------------|
 | `ANTHROPIC_API_KEY` | Yes* | Claude API key for the agent's brain |
 | `OPENAI_API_KEY` | Yes* | OpenAI API key (alternative) |
-| `TELEGRAPH_PRIVATE_KEY` | Optional | Optional: a key instead of the wallet `setup` saved (paid from escrow) |
+| `TELEGRAPH_API_KEY` | For paid asks | An Anjoman API key (`anjoman_…`): your account pays, no wallet needed |
+| `TELEGRAPH_PRIVATE_KEY` | Optional | Optional, instead of an API key: a wallet key (paid from escrow) |
 
 *At least one LLM provider key required.
 

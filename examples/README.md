@@ -1,6 +1,6 @@
 # Telegraph MCP — Framework Examples
 
-Setup for the nine integrations on the Anjoman Integrations page. Every one runs the server on your own computer over stdio: no server to host and no key in any config.
+Setup for the nine integrations on the Anjoman Integrations page. Every one runs the server on your own computer over stdio: no server to host and no wallet. Each config carries your Anjoman API key in `TELEGRAPH_API_KEY`.
 
 ## The nine integrations
 
@@ -8,7 +8,7 @@ Setup for the nine integrations on the Anjoman Integrations page. Every one runs
 |-------------|-----------|--------------------|
 | **Claude Desktop** | [`claude/`](./claude/) | Config from `install claude-desktop`, server started from it. Not opened in the app. |
 | **Cursor** | [`cursor/`](./cursor/) | Config from `install cursor`, server started from it. Not opened in the app. |
-| **Claude Code** | none: `claude mcp add --scope user telegraph -- npx -y @telegraphprotocol/telegraph-protocol-mcp` | `claude mcp list` shows it connected. |
+| **Claude Code** | none: `claude mcp add --scope user telegraph -e TELEGRAPH_API_KEY=$TELEGRAPH_API_KEY -- npx -y @telegraphprotocol/telegraph-protocol-mcp@latest` | `claude mcp list` shows it connected. |
 | **Continue** | [`vscode-continue/`](./vscode-continue/) | Passes Continue's own config schema, server started from it. Not opened in the app. |
 | **Goose** | [`goose/`](./goose/) | Fields match Goose's config type, server started from it. Not opened in the app. |
 | **OpenClaw** | [`openclaw/`](./openclaw/) | `openclaw mcp add` and `doctor --probe` pass, tools listed. |
@@ -18,11 +18,11 @@ Setup for the nine integrations on the Anjoman Integrations page. Every one runs
 
 ## Quick Start
 
-1. **Set up once** (any folder):
+1. **Make an API key** on the [API keys page](https://anjoman.ai/dashboard/api-keys) and deposit into your account there. Then put the key where each example below says (`TELEGRAPH_API_KEY`). To add the server to Claude Desktop or Cursor for you, with the key set in your terminal:
    ```bash
-   npx -y @telegraphprotocol/telegraph-protocol-mcp setup
+   npx -y @telegraphprotocol/telegraph-protocol-mcp@latest setup --client claude-desktop
    ```
-   It makes a wallet just for Telegraph, funds its escrow after you confirm, and can add the server to your app. No config below needs a key.
+   To pay from your own wallet instead, leave the key out and run `setup` with no `--client` (see the main README).
 
 2. **Run the LangChain or Pure MCP test**:
    ```bash
@@ -45,10 +45,10 @@ AI Framework (LangChain / Claude / Cursor / etc.)
     ▼
 Telegraph MCP Server  ←  you run this alongside the framework
     │
-    │ HTTP, paid from escrow
+    │ HTTPS, paid from your Anjoman balance
     │
     ▼
-Telegraph Node / Engine / Daemon  ←  running at devnode.telegraphprotocol.com
+Anjoman backend  ←  backend.telegraphprotocol.com
 ```
 
-The framework connects to the Telegraph MCP server as an **MCP client**. The MCP server signs every escrow payment itself: the framework and its model never see the key, which stays in `~/.telegraph/wallet.json`.
+The framework connects to the Telegraph MCP server as an **MCP client**. In key mode the server sends your API key with each ask and your Anjoman account pays: the model never sees the key. In wallet mode (no key set) the server signs every escrow payment itself, with a key that stays in `~/.telegraph/wallet.json`.

@@ -1,5 +1,7 @@
 # OpenClaw + Telegraph
 
+> **Config note:** the MCP config below now carries `TELEGRAPH_API_KEY` (an Anjoman API key) instead of a wallet; the rest of this page is still out of date.
+
 > **Out of date (14 Dec 2026):** written for the `telegraph` skill, which was dropped in favour of the single [`anjoman`](../../skills/anjoman/SKILL.md) skill. Rewrite it for `anjoman` before using it.
 
 Connect OpenClaw to the Telegraph network: ranked miners for prices, FX, weather, search, security, code review and 100+ other intents, paid per ask in USDC from escrow by the MCP server.
