@@ -30,7 +30,8 @@ export const character = {
         telegraph: {
           type: "stdio" as const,
           command: "npx",
-          args: ["-y", "@telegraphprotocol/telegraph-protocol-mcp"],
+          args: ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"],
+          env: { TELEGRAPH_API_KEY: process.env.TELEGRAPH_API_KEY ?? "" },
           timeoutInMillis: 60000,
         },
       },

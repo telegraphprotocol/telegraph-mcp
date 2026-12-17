@@ -22,7 +22,7 @@ Too many new questions in one minute. Wait a minute.
 
 ## 402 escrow balance too low
 
-The escrow can't cover the ask. A `telegraph_ask` holds its whole budget (`TELEGRAPH_MAX_BUDGET_USDC`, default $0.26) while it runs, so the balance must cover that. Nothing was charged. The user runs `npx -y @telegraphprotocol/telegraph-protocol-mcp fund` in a terminal, then asks again, or lowers `TELEGRAPH_MAX_BUDGET_USDC`. (Only with `TELEGRAPH_PAYMENT=auto` would the server pay from the wallet by x402 instead.)
+The escrow can't cover the ask. A `telegraph_ask` holds its whole budget (`TELEGRAPH_MAX_BUDGET_USDC`, default $0.26) while it runs, so the balance must cover that. Nothing was charged. With an API key, the user tops up their Anjoman account on the website; in wallet mode they run `npx -y @telegraphprotocol/telegraph-protocol-mcp fund` in a terminal. Then they ask again, or lower `TELEGRAPH_MAX_BUDGET_USDC`. (Only with `TELEGRAPH_PAYMENT=auto` would the server pay from the wallet by x402 instead.)
 
 ## 400 invalid request body: max_budget_usdc
 
@@ -40,6 +40,6 @@ The wallet may lack USDC, or the payment was refused. `telegraph_account` shows 
 
 The miner failed. On escrow nothing is billed. An x402 payment is credited to your escrow, so it stays yours.
 
-## Paying needs a wallet
+## Asking needs an Anjoman account (or a wallet)
 
-The server found no wallet. The user runs `npx -y @telegraphprotocol/telegraph-protocol-mcp setup`, then restarts the agent app.
+The server found neither an API key nor a wallet. The user creates a key at <https://anjoman.ai/dashboard/api-keys>, sets it as `TELEGRAPH_API_KEY` in this MCP server's settings and restarts the agent app. Or, to pay from a wallet, they run `npx -y @telegraphprotocol/telegraph-protocol-mcp@latest setup` instead.

@@ -17,6 +17,7 @@ server_params = StdioServerParameters(
     args=[ENTRY],
     env={k: v for k, v in {
         "PATH": os.environ.get("PATH", ""),
+        "TELEGRAPH_API_KEY": os.getenv("TELEGRAPH_API_KEY", ""),
         "TELEGRAPH_PRIVATE_KEY": os.getenv("TELEGRAPH_PRIVATE_KEY", ""),
         "TELEGRAPH_URL": os.getenv("TELEGRAPH_URL", ""),
     }.items() if v},

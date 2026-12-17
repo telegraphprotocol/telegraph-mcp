@@ -1,4 +1,5 @@
 # Add this under `extensions:` in ~/.config/goose/config.yaml (keep what is already there).
+# Replace anjoman_your_key_here with your Anjoman API key.
 extensions:
   telegraph:
     name: telegraph
@@ -7,5 +8,7 @@ extensions:
     cmd: npx
     args:
       - -y
-      - "@telegraphprotocol/telegraph-protocol-mcp"
+      - "@telegraphprotocol/telegraph-protocol-mcp@latest"
+    envs:
+      TELEGRAPH_API_KEY: anjoman_your_key_here
     timeout: 300
