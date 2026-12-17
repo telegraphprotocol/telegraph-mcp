@@ -152,7 +152,10 @@ jobs:
           npm publish "artifacts/${{ needs.build.outputs.tarball }}" --tag next --provenance
           echo "state=published" >> "$GITHUB_OUTPUT"
 
+      # Only what this run published: a version published before this pipeline existed has no
+      # attestation and never will, so checking it again would fail a rerun for no reason.
       - name: Wait for npm to serve it, then check provenance
+        if: steps.publish.outputs.state == 'published'
         run: |
           version="${{ needs.build.outputs.version }}"
           # The attestation can appear a moment after the version does, so both are waited for
@@ -315,7 +318,7 @@ jobs:
           row "build and tests" "${{ needs.build.result }}"
           row "npm" "${{ needs.npm.result }} (${{ needs.npm.outputs.state || 'n/a' }})"
           row "GitHub release" "${{ needs.github_release.result }} (${{ needs.github_release.outputs.state || 'n/a' }})"
-          row "MCP Registry" "${{ needs.registry.result }} (${{ needs.registry.outputs.state || 'skipped: prerelease' }})"
+          row "MCP Registry" "${{ needs.registry.result }} (${{ needs.registry.outputs.state || 'n/a' }})"
 
           failed=""
           for pair in "build:${{ needs.build.result }}" "npm:${{ needs.npm.result }}" "github-release:${{ needs.github_release.result }}" "registry:${{ needs.registry.result }}"; do
