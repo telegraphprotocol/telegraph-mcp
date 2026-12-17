@@ -176,7 +176,11 @@ export class AnjomanApi {
       this.unfinished.delete(ask);
       return value;
     } catch (e) {
-      this.unfinished.set(ask, { key: idempotencyKey, at: Date.now() });
+      // Only a failure that may have been charged is worth remembering: the account
+      // refusing with a 4xx (no balance, a revoked key, an unknown miner) answered and
+      // billed nothing, so that ask is free to be sent again at once.
+      const status = (e as { status?: number }).status;
+      if (status === undefined || status >= 500) this.unfinished.set(ask, { key: idempotencyKey, at: Date.now() });
       throw e;
     }
   }
@@ -208,8 +212,9 @@ export class AnjomanApi {
     }
     if (!res.ok) {
       const message = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message || parsed.error || `status ${res.status}`;
-      // Capped: the API passes the node's and the miners' own words on.
-      throw new Error(`${res.status} from ${path}: ${String(message).slice(0, 1_000)}`);
+      // Capped: the API passes the node's and the miners' own words on. The status is kept
+      // on the error, since it says whether the account got far enough to charge anything.
+      throw Object.assign(new Error(`${res.status} from ${path}: ${String(message).slice(0, 1_000)}`), { status: res.status });
     }
     return { status: res.status, body: parsed };
   }

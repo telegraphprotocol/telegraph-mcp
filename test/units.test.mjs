@@ -925,3 +925,20 @@ test("a miner call whose answer never arrived is not sent again, because the acc
     api.restore();
   }
 });
+
+test("a miner call the account refused outright can be asked again at once: nothing was charged", async () => {
+  const api = fakeApi([
+    [402, { message: "Insufficient escrow balance" }],
+    [200, { result: { result: "63000", cost_usd: 0.01 }, receipt: null }],
+  ]);
+  try {
+    const key = new AnjomanApi("http://api.test", KEY, keyCfg());
+    // A 4xx is the account answering: it billed nothing, so the ask is not held back.
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /Insufficient escrow balance/);
+    const r = await key.askMiner("377", { query: "BTC price" });
+    assert.equal(JSON.parse(keyEngineAnswer(r).content[0].text).answer, "63000");
+    assert.equal(api.calls.length, 2, "the second attempt really was sent");
+  } finally {
+    api.restore();
+  }
+});
