@@ -100,7 +100,9 @@ jobs:
       - name: Checksums
         id: sums
         run: |
-          cd artifacts && sha256sum ./* > SHA256SUMS && cat SHA256SUMS
+          # Only the bundle: it is the one file the release carries. The tarball's
+          # integrity hash comes from npm, so a checksum for it here could never be checked.
+          cd artifacts && sha256sum telegraph.mcpb > SHA256SUMS && cat SHA256SUMS
           echo "mcpb_sha256=$(sha256sum telegraph.mcpb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           { echo "## Built v${{ steps.v.outputs.version }}"; echo '```'; cat SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
@@ -153,14 +155,17 @@ jobs:
       - name: Wait for npm to serve it, then check provenance
         run: |
           version="${{ needs.build.outputs.version }}"
+          # The attestation can appear a moment after the version does, so both are waited for
+          # together: asserting too early would fail a publish that in fact worked.
           for i in $(seq 1 40); do
-            npm view "$PACKAGE@$version" version >/dev/null 2>&1 && break
-            echo "not public yet ($i/40)"; sleep 15
+            if [ -n "$(npm view "$PACKAGE@$version" dist.attestations.url 2>/dev/null)" ]; then
+              npm view "$PACKAGE@$version" version dist.integrity dist.attestations
+              exit 0
+            fi
+            echo "not public with provenance yet ($i/40)"; sleep 15
           done
-          npm view "$PACKAGE@$version" version
           # A missing attestation means the publish did not come from this workflow.
-          test -n "$(npm view "$PACKAGE@$version" dist.attestations.url 2>/dev/null)" || { echo "no provenance attestation on $version"; exit 1; }
-          npm view "$PACKAGE@$version" dist.integrity dist.attestations
+          echo "$version is not on npm with a provenance attestation"; exit 1
 
       - name: Move latest (stable releases only)
         if: needs.build.outputs.prerelease == 'false'
@@ -179,7 +184,7 @@ jobs:
     outputs:
       state: ${{ steps.release.outputs.state }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # No checkout: this job publishes the built artifact and talks to the GitHub API.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-${{ needs.build.outputs.version }}
@@ -256,6 +261,10 @@ jobs:
       - name: Publish the server entry
         id: publish
         run: |
+          # The OIDC token may publish anything under io.github.telegraphprotocol/*, so the
+          # entry being published is checked to be this server and not another one.
+          grep -q '"name": "io.github.telegraphprotocol/telegraph"' server.json \
+            || { echo "server.json does not name io.github.telegraphprotocol/telegraph"; exit 1; }
           ./mcp-publisher validate
           # github-oidc, because an interactive login cannot publish under an organisation namespace.
           ./mcp-publisher login github-oidc

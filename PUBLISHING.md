@@ -73,7 +73,7 @@ npm audit signatures
 
 # The bundle Claude Desktop installs, and its checksum
 gh release download v$V -R telegraphprotocol/telegraph-mcp -p 'telegraph.mcpb' -p 'SHA256SUMS'
-sha256sum -c SHA256SUMS --ignore-missing
+sha256sum -c SHA256SUMS
 gh attestation verify telegraph.mcpb -R telegraphprotocol/telegraph-mcp
 
 # The registry entry, and what it points at
@@ -131,7 +131,7 @@ A configuration cannot be edited. To change a field, delete it and make it again
 |---|---|---|
 | `build` | `contents: read` | it only reads and builds; it cannot publish anything |
 | `npm` | `id-token: write` | OIDC for Trusted Publishing, so no token is stored |
-| `github_release` | `contents: write`, `attestations: write` | create the release, attest the bundle |
+| `github_release` | `contents: write`, `attestations: write`, `id-token: write` | create the release, and sign the attestation for the bundle |
 | `registry` | `id-token: write` | `mcp-publisher login github-oidc` |
 | `report` | `issues: write` | open the failure issue |
 
