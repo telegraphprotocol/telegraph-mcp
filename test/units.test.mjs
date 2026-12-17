@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { loadConfig } from "../dist/config.js";
 import { saveWallet, readWalletKey, newKey, walletPath, walletUnreadable } from "../dist/wallet.js";
 import { Dedupe, SpendLog, requestKey } from "../dist/limits.js";
@@ -875,5 +876,52 @@ test("a withdrawal sends only the node's executeWithdraw calldata: anything else
     assert.deepEqual(urls, [`http://node.test/v1/ledger/proof/${account.address}`], "only the proof was read; nothing reached the chain");
   } finally {
     globalThis.fetch = original;
+  }
+});
+
+test("several apps sharing a home folder keep one honest daily count: none is lost and the limit is not passed", async () => {
+  const { spawn } = await import("node:child_process");
+  const h = home();
+  const limits = join(import.meta.dirname, "..", "dist", "limits.js");
+  // Each child reserves in its own process, all at the same moment, like several
+  // agent apps pointed at one TELEGRAPH_HOME.
+  const reserveInChild = (usd, limit) =>
+    new Promise((resolve) => {
+      const p = spawn(process.execPath, ["--input-type=module", "-e", `
+        const { SpendLog } = await import(${JSON.stringify(pathToFileURL(limits).href)});
+        process.stdout.write(JSON.stringify(new SpendLog(${JSON.stringify(h)}).reserve(${usd}, ${limit})));
+      `], { encoding: "utf8" });
+      let out = "";
+      p.stdout.on("data", (d) => (out += d));
+      p.on("close", () => resolve(JSON.parse(out)));
+    });
+
+  // No limit in the way: every reservation must survive, so none is read and written over.
+  await Promise.all(Array.from({ length: 10 }, () => reserveInChild(0.1, 0)));
+  const total = JSON.parse(readFileSync(join(h, "spend.json"), "utf8"))[new Date().toISOString().slice(0, 10)];
+  assert.equal(total, 1, "ten reservations of $0.10 add up to $1.00");
+
+  // Now a limit with room for exactly two more.
+  const results = await Promise.all(Array.from({ length: 6 }, () => reserveInChild(0.1, 1.2)));
+  assert.equal(results.filter((r) => r.ok).length, 2, "only the two that fit are allowed");
+  assert.equal(JSON.parse(readFileSync(join(h, "spend.json"), "utf8"))[new Date().toISOString().slice(0, 10)], 1.2);
+});
+
+test("a miner call whose answer never arrived is not sent again, because the account cannot refuse it as a duplicate", async () => {
+  const api = fakeApi([
+    [500, { message: "upstream timeout" }],
+    [200, { result: { result: "63000", cost_usd: 0.01 }, receipt: null }],
+  ]);
+  try {
+    const key = new AnjomanApi("http://api.test", KEY, keyCfg());
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /upstream timeout/);
+    // The same call again: refused here, so the account is not billed a second time.
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /would pay a second time and it was not sent/);
+    assert.equal(api.calls.length, 1, "nothing reached the account for the retry");
+    // A different miner call is unaffected.
+    await key.askMiner("377", { query: "ETH price" });
+    assert.equal(api.calls.length, 2);
+  } finally {
+    api.restore();
   }
 });

@@ -117,19 +117,39 @@ export class AnjomanApi {
    * answer back, the cost counts against the daily limit, and a retry of an ask that
    * may already have been charged carries its first key.
    */
-  private async paid<T extends object>(path: string, body: unknown, costOf: (v: T) => number | undefined, run: (idempotencyKey: string) => Promise<T>): Promise<T> {
+  private async paid<T extends object>(
+    path: string,
+    body: unknown,
+    costOf: (v: T) => number | undefined,
+    run: (idempotencyKey: string) => Promise<T>,
+    // False where the route takes no idempotency key, so only this process knows
+    // an earlier attempt may already have been charged.
+    accountDedupes = true,
+  ): Promise<T> {
     const ask = requestKey(path, body);
     // A reply that arrived is an answer: the engine throws on anything it refused.
-    const { value, repeated } = await this.dedupe.run(ask, () => true, () => this.count(ask, costOf, run));
+    const { value, repeated } = await this.dedupe.run(ask, () => true, () => this.count(ask, costOf, run, accountDedupes));
     return repeated ? { ...value, repeated: true } : value;
   }
 
-  private async count<T extends object>(ask: string, costOf: (v: T) => number | undefined, run: (idempotencyKey: string) => Promise<T>): Promise<T> {
+  private async count<T extends object>(ask: string, costOf: (v: T) => number | undefined, run: (idempotencyKey: string) => Promise<T>, accountDedupes: boolean): Promise<T> {
+    const prior = this.unfinished.get(ask);
+    // A routed ask carries its first key, so the account refuses the duplicate itself. A miner
+    // call cannot, so retrying it here would pay a second time: it is refused instead.
+    if (!accountDedupes && prior && Date.now() - prior.at < RETRY_KEY_MS) {
+      throw new Error(
+        "This exact miner call was already sent and its answer never arrived, so the account may have been " +
+          "billed for it. A miner call takes no idempotency key, so asking again would pay a second time and it " +
+          "was not sent. Check telegraph_account for what the last asks cost. To have it answered, use " +
+          "telegraph_ask, which the account can refuse as a duplicate, or wait ten minutes and ask this miner again.",
+      );
+    }
     const idempotencyKey = this.askKey(ask);
     const l = this.limits;
     const hold = this.hold();
-    const today = this.spent!.today();
-    if (l.dailyLimitUsd > 0 && today + hold > l.dailyLimitUsd) {
+    // Checked and put aside in one step, so two servers sharing a home folder cannot both pass the day's limit.
+    const { ok, today } = this.spent!.reserve(hold, l.dailyLimitUsd);
+    if (!ok) {
       throw new Error(
         `Today's asks have cost $${today}; this one (up to $${hold}) would pass the $${l.dailyLimitUsd} daily limit ` +
           (l.hosted ? "(this hosted server's limit per key). " : "(TELEGRAPH_DAILY_LIMIT_USD). ") +
@@ -138,7 +158,6 @@ export class AnjomanApi {
           "which resets at midnight UTC.",
       );
     }
-    this.spent!.add(hold);
     let cost: number | undefined;
     try {
       const value = await this.attempt(ask, idempotencyKey, run);
@@ -227,7 +246,7 @@ export class AnjomanApi {
     // The miner route refuses both an idempotencyKey and a maxBudgetUsd field, so
     // this ask has the local guards only. One miner, one price, nothing to budget.
     const path = `/engine/ask/${encodeURIComponent(miner)}`;
-    return this.paid<EngineResult>(path, body, (r) => costToCount(r?.result?.cost_usd, r?.result?.payments), async () => (await this.request("POST", path, body, ASK_WAIT_MS)).body);
+    return this.paid<EngineResult>(path, body, (r) => costToCount(r?.result?.cost_usd, r?.result?.payments), async () => (await this.request("POST", path, body, ASK_WAIT_MS)).body, false);
   }
 
   // What is left to spend, the limit the user set, and what the last few asks cost.

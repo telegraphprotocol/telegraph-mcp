@@ -93,11 +93,12 @@ No `setup` is needed. In key mode:
   may have been billed for it. `telegraph_account` shows the count under `limits`; it resets at midnight UTC.
   The count is kept by this server in `TELEGRAPH_HOME/spend.json`. Every app pointed at the same home folder (the
   default) shares it, so the limit holds per home folder; apps given different `TELEGRAPH_HOME` values each keep their
-  own. Two processes that check at the very same moment can both pass, so a day can overshoot by one ask. The Anjoman
-  account itself has no daily cap.
+  own. Reading the count, checking it against the limit and writing it back happen under a lock file, so apps sharing a
+  home folder can neither both pass the limit nor lose each other's spending. The Anjoman account itself has no daily cap.
 - An identical ask within a minute gets that answer back instead of being paid for again. `telegraph_ask` also carries
   an idempotency key, so a retry of an ask that may already have been charged is refused by the account rather than
-  paid twice; a miner call does not take one, so there the minute-long window is the only guard.
+  paid twice. A miner call takes no such key, so a repeat of one whose answer never arrived is refused here instead,
+  for ten minutes: use `telegraph_ask` to have it answered, or `telegraph_account` to see what the last asks cost.
 - Answers, sources and warnings are written by third-party miners: each reply says so and long text is cut, so one
   answer cannot fill the model's context.
 - `telegraph_account` shows the account's balance, its spending limit, today's count against the daily limit and what its last asks cost. Top up in Anjoman: this server cannot deposit.

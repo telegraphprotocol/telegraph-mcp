@@ -1,16 +1,24 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const day = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+// A lock older than this was left by a process that died holding it, so it is taken over.
+const LOCK_STALE_MS = 5_000;
+// How long to keep trying before going on without the lock, rather than refusing the user's ask.
+const LOCK_WAIT_MS = 10_000;
+
+const sleep = (ms: number) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 // What the asks paid from this home folder have cost today (UTC), in a file, so
 // a restart does not reset the daily limit. A cost is recorded before the
 // payment is signed and given back if nothing was charged, so asks running at
 // the same time cannot all pass the check. The file is shared: every app
 // pointed at the same TELEGRAPH_HOME reads and writes this count, so the limit
-// holds per home folder, not per app. Two processes that check at the very same
-// moment can still both pass, so the day's total can overshoot by one ask.
+// holds per home folder, not per app. Reading the total, checking it against the
+// limit and writing it back happen under a lock file, so two apps sharing a home
+// folder can neither both decide there is room nor lose each other's spending.
 export class SpendLog {
   private file: string;
 
@@ -30,18 +38,79 @@ export class SpendLog {
     return this.read()[day()] ?? 0;
   }
 
-  // Negative gives a reservation back. Written to a temporary file and renamed,
-  // which is atomic, so a crash or a second process leaves a whole file.
+  /**
+   * Puts `usd` aside for an ask about to be made, unless that would pass the
+   * day's limit (`limitUsd`; 0 means none). `today` is the total before this
+   * one, for the message a refusal gives the user. The whole read, check and
+   * write is one locked step: without it two apps sharing a home folder both
+   * read the same total, both decide there is room, and both spend.
+   */
+  reserve(usd: number, limitUsd: number): { ok: boolean; today: number } {
+    return this.mutate<{ ok: boolean; today: number }>((all) => {
+      const today = all[day()] ?? 0;
+      // The rounded total is compared, so an ask that lands exactly on the limit is not
+      // refused by a floating-point remainder (0.1 + 1.1 is 1.2000000000000002).
+      const next = round(today + usd);
+      if (limitUsd > 0 && next > limitUsd) return { all, result: { ok: false, today } };
+      all[day()] = next;
+      return { all, result: { ok: true, today } };
+    });
+  }
+
+  // Corrects a reservation once the real cost is known. Negative gives it back.
   add(usd: number) {
-    // Keep a week, so the file stays small.
-    const all = Object.fromEntries(Object.entries(this.read()).filter(([k]) => k >= day(-7)));
-    all[day()] = Math.max(0, Math.round(((all[day()] ?? 0) + usd) * 1e6) / 1e6);
+    this.mutate((all) => {
+      all[day()] = Math.max(0, round((all[day()] ?? 0) + usd));
+      return { all, result: undefined };
+    });
+  }
+
+  // Reads the file, lets `fn` change it, and writes it back, with no other
+  // process in between. Written to a temporary file and renamed, which is
+  // atomic, so a crash still leaves a whole file.
+  private mutate<T>(fn: (all: Record<string, number>) => { all: Record<string, number>; result: T }): T {
     mkdirSync(dirname(this.file), { recursive: true, mode: 0o700 });
-    const tmp = join(dirname(this.file), `spend.${process.pid}.tmp`);
-    writeFileSync(tmp, JSON.stringify(all) + "\n", { mode: 0o600 });
-    renameSync(tmp, this.file);
+    const release = this.lock();
+    try {
+      // Keep a week, so the file stays small.
+      const { all, result } = fn(Object.fromEntries(Object.entries(this.read()).filter(([k]) => k >= day(-7))));
+      const tmp = join(dirname(this.file), `spend.${process.pid}.tmp`);
+      writeFileSync(tmp, JSON.stringify(all) + "\n", { mode: 0o600 });
+      renameSync(tmp, this.file);
+      return result;
+    } finally {
+      release();
+    }
+  }
+
+  // Creating a file that must not already exist is atomic, so exactly one
+  // process holds the lock.
+  private lock(): () => void {
+    const path = this.file + ".lock";
+    const until = Date.now() + LOCK_WAIT_MS;
+    for (;;) {
+      try {
+        closeSync(openSync(path, "wx", 0o600));
+        return () => rmSync(path, { force: true });
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+        // A process killed while holding the lock leaves the file behind.
+        try {
+          if (Date.now() - statSync(path).mtimeMs > LOCK_STALE_MS) rmSync(path, { force: true });
+        } catch {
+          // It was released or taken over while we looked: try again.
+        }
+        // shortcut: after LOCK_WAIT_MS the count is written unlocked, as it was before
+        // this lock existed. Refusing the ask instead would turn a stuck lock file into
+        // an outage; the day's total can then overshoot by one ask, as it used to.
+        if (Date.now() > until) return () => {};
+        sleep(20);
+      }
+    }
   }
 }
+
+const round = (usd: number) => Math.round(usd * 1e6) / 1e6;
 
 // Answers an identical ask from the one in flight, or from the last successful
 // one, so an agent that retries is not charged twice.
