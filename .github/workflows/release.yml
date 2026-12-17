@@ -59,9 +59,10 @@ jobs:
           echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
           mkdir -p artifacts && cp "$tarball" artifacts/
           # The same contents check CI runs, against the real tarball this time.
-          tar tzf "$tarball" | sed 's|^package/||' > files.txt
+          # Written outside the repository: the bundle below packs this directory.
+          tar tzf "$tarball" | sed 's|^package/||' > "$RUNNER_TEMP/files.txt"
           for p in dist/index.js dist/http-server.js guides/ package.json; do
-            grep -q "^$p" files.txt || { echo "the tarball is missing $p"; exit 1; }
+            grep -q "^$p" "$RUNNER_TEMP/files.txt" || { echo "the tarball is missing $p"; exit 1; }
           done
           grep -q '"mcpName"' <(tar xzOf "$tarball" package/package.json) || { echo "mcpName is missing: the registry cannot verify the server name"; exit 1; }
 
@@ -294,7 +295,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="${{ needs.build.outputs.version }}"
+          # The build job may have failed before it could read the version.
+          version="${{ needs.build.outputs.version || github.sha }}"
           row() { printf '| %s | %s |\n' "$1" "$2" >> "$GITHUB_STEP_SUMMARY"; }
           {
             echo "## Release v$version"
@@ -313,10 +315,12 @@ jobs:
           [ -z "$failed" ] && { echo "every channel is done"; exit 0; }
 
           title="Release v$version failed"
-          body="These channels did not finish:$failed
-          Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          Rerun the workflow once the cause is fixed: a channel that already has this version skips itself.
-          Recovery steps are in PUBLISHING.md."
+          # printf, so the body is not indented into a markdown code block.
+          body=$(printf '%s\n\n%s\n\n%s\n%s\n' \
+            "These channels did not finish:$failed" \
+            "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            "Rerun the workflow once the cause is fixed: a channel that already has this version skips itself." \
+            "Recovery steps are in PUBLISHING.md.")
           existing=$(gh issue list --state open --search "$title in:title" --json number -q '.[0].number')
           if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
           exit 1
