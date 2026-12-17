@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # One PR a week for the routine bumps; a major still comes on its own.
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # The release pipeline pins every action by commit, so this is how those pins move.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
