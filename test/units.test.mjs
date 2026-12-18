@@ -982,8 +982,10 @@ test("a call that never left this machine can be sent again as soon as the netwo
     throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND" } });
   };
   try {
-    const key = new AnjomanApi("http://api.test", KEY, keyCfg());
+    const cfg = keyCfg();
+    const key = new AnjomanApi("http://api.test", KEY, cfg);
     await assert.rejects(key.askMiner("377", { query: "BTC price" }), /fetch failed/);
+    assert.equal(new SpendLog(cfg.home).today(), 0, "nothing was billed, so the hold goes back");
     const r = await key.askMiner("377", { query: "BTC price" });
     assert.equal(JSON.parse(keyEngineAnswer(r).content[0].text).answer, "63000");
   } finally {

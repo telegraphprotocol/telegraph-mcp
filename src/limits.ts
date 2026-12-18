@@ -94,7 +94,9 @@ export class SpendLog {
         return () => rmSync(path, { force: true });
       } catch (e) {
         if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-        // A process killed while holding the lock leaves the file behind.
+        // A process killed while holding the lock leaves the file behind. shortcut: taking
+        // it over is best-effort: two processes that both see the same stale lock can both
+        // end up holding one. Needs a process that died mid-write; a lock is held for ms.
         try {
           if (Date.now() - statSync(path).mtimeMs > LOCK_STALE_MS) rmSync(path, { force: true });
         } catch {

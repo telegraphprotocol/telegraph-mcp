@@ -10,9 +10,9 @@ Found on the way (review gate, 18 Dec): the backend answers **400** "Payment or 
 
 ## 2. Fix
 
-- **One locked step for the daily count** (`src/limits.ts`): `SpendLog.reserve()` reads the total, checks the limit and writes the hold under a lock file (`spend.json.lock`, created with `wx`). A lock left by a killed process is taken over after 5 s; after 10 s of waiting the count is written unlocked, as before (marked `shortcut:`). Used by key mode (`src/api.ts`) and wallet mode (`src/pay.ts`).
-- **A lost miner call is not sent again** (`src/api.ts`): when a miner call's answer never arrived, the same call is refused for ten minutes, with a message that points to `telegraph_account` and to `telegraph_ask` (which the account can refuse as a duplicate).
-- **Holds given back only when nothing was billed:** errors keep their HTTP status. A 4xx gives the hold back and allows an instant retry; a 5xx, a timeout or a lost reply keeps it. A call that never left the machine (`ENOTFOUND`, `ECONNREFUSED`, `EAI_AGAIN`) can be sent again at once. The account's 409 for a repeat gives the repeat's hold back.
+- **One locked step for the daily count** (`src/limits.ts`): `SpendLog.reserve()` reads the total, checks the limit and writes the hold under a lock file (`spend.json.lock`, created with `wx`). A lock left by a killed process is taken over after 5 s (best-effort: two processes that both see the same stale lock can both take it); after 10 s of waiting the count is written unlocked, as before (marked `shortcut:`). Used by key mode (`src/api.ts`) and wallet mode (`src/pay.ts`).
+- **A lost miner call is not sent again** (`src/api.ts`): when a miner call's answer never arrived, the same call is refused for ten minutes by the running process, with a message that points to `telegraph_account` and to `telegraph_ask` (which the account can refuse as a duplicate).
+- **Holds given back only when nothing was billed:** errors keep their HTTP status. A 4xx gives the hold back and allows an instant retry; a 5xx, a timeout or a lost reply keeps it. A call that never left the machine (`ENOTFOUND`, `ECONNREFUSED`, `EAI_AGAIN`) gives its hold back and can be sent again at once. The account's 409 for a repeat gives the repeat's hold back.
 - **The backend's 400 after a dropped paid call** is counted as maybe charged (as a 5xx), matched on its text.
 - **Docs:** README key-mode section and `guides/2-payments.md` say what the count and the miner retry now do.
 
@@ -41,7 +41,7 @@ flowchart TD
 
 Completed: all four below.
 - Apps sharing a home folder cannot pass the daily limit together, and none loses another's count.
-- A miner call whose answer was lost is never paid a second time from this server.
+- A miner call whose answer was lost is not paid a second time by the same running process within ten minutes. A restart, another app on the same home folder, or waiting ten minutes lets a repeat go out (the miner route takes no idempotency key).
 - An ask that was refused does not count against the daily limit; one that may have been billed does.
 - Wallet mode uses the same locked count.
 
@@ -51,7 +51,7 @@ Pending: one item, outside this repo.
 ## 5. Tests
 
 - `npm test` at the head of this PR: 88 pass, 0 fail (main: 82). 6 new tests in `test/units.test.mjs`: several apps sharing a home folder keep one honest count; a lost miner call is not sent again; a refused miner call can be asked again at once; a refused ask gives its hold back; the backend's 400 after a dropped paid call keeps the hold and blocks a second payment; a call that never left the machine can be sent again. One existing test extended: the account's 409 for a repeat gives its hold back.
-- Red before green: the 409 hold check (0.26 instead of 0) and the dropped-call 400 test fail with their fixes switched off (checked 18 Dec).
+- Red before green: the 409 hold check (0.26 instead of 0), the dropped-call 400 test, and the hold check in 'a call that never left this machine' fail with their fixes switched off (checked 18 Dec).
 - Real money on beta 2 (18 Dec, the user's Anjoman key, $0.07 in all): two processes sharing a $0.60 limit, 3 asks each at once: 2 answered ($0.02 + $0.01), 4 refused before sending, count settled to $0.03. A paid miner call (`crypto-mexc`, reply 200) whose reply was dropped on purpose, then the same call: not sent, charged once. A paid routed ask with its reply dropped, then a retry: sent with the same key, the account answered 409, nothing extra paid.
 
 ## 6. Tested at
@@ -74,6 +74,6 @@ Integration status: the backend's 400 text is matched as is; if it changes, that
 
 ## Known and left as is
 
-The account's own totals (`/asks/summary`) leave out miner calls (backend). The hold for a miner call is the routed ask's budget ($0.26), as on `main`.
+The account's own totals (`/asks/summary`) leave out miner calls (backend). The hold for a miner call is the routed ask's budget ($0.26), as on `main`. The ten-minute miner-retry guard lives in memory, not next to `spend.json`. Taking over a stale lock is best-effort (needs a process that died while holding a lock held for milliseconds).
 
 Smart contracts: no changes.

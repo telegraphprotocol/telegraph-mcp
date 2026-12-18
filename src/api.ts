@@ -166,8 +166,9 @@ export class AnjomanApi {
     } catch (e) {
       // The account answered and billed nothing, so the hold goes back. Left standing, a
       // typo'd miner id or an empty balance would eat the day's limit without spending a cent.
+      // A call that never left this machine reached no account either.
       const status = (e as { status?: number }).status;
-      if (status !== undefined && status < 500) cost = 0;
+      if ((status !== undefined && status < 500) || neverSent(e)) cost = 0;
       throw e;
     } finally {
       // Only a reply says what was charged: a thrown error leaves the hold counted,
@@ -187,9 +188,7 @@ export class AnjomanApi {
       // billed nothing, and a call that never left this machine reached no account at
       // all. Either is free to be sent again at once.
       const status = (e as { status?: number }).status;
-      const code = (e as { cause?: { code?: string } }).cause?.code;
-      const neverSent = code === "ENOTFOUND" || code === "ECONNREFUSED" || code === "EAI_AGAIN";
-      if (!neverSent && (status === undefined || status >= 500)) this.unfinished.set(ask, { key: idempotencyKey, at: Date.now() });
+      if (!neverSent(e) && (status === undefined || status >= 500)) this.unfinished.set(ask, { key: idempotencyKey, at: Date.now() });
       throw e;
     }
   }
@@ -302,4 +301,10 @@ export class AnjomanApi {
       top_up: "Add funds at https://anjoman.ai (sign in, then Deposit). This server cannot add funds.",
     };
   }
+}
+
+// The call failed before it reached the account: no name lookup, or nothing listening.
+function neverSent(e: unknown): boolean {
+  const code = (e as { cause?: { code?: string } }).cause?.code;
+  return code === "ENOTFOUND" || code === "ECONNREFUSED" || code === "EAI_AGAIN";
 }
