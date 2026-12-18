@@ -1,0 +1,79 @@
+Base: `main` @ `0a5d952` (#26 merged); merges cleanly with `main` @ `6a3dc74` (#27). Two spending guards that did not hold: the daily limit across apps that share one home folder, and a miner call paid twice after its answer was lost.
+
+## 1. Problem
+
+1. **Daily limit passed by apps running together.** Every app pointed at the same `TELEGRAPH_HOME` shares one daily count (`spend.json`), but each read the total, checked it and wrote it back on its own. Two apps asking at the same moment both saw room and both spent. Example: a $0.60 limit, two apps sending 3 asks each, could send 4 or more asks, each holding $0.26.
+2. **A miner call paid twice.** `telegraph_ask` carries an idempotency key, so the account refuses a repeat it may already have charged. `telegraph_ask_miner` cannot (the miner route refuses the field), so when a paid miner call's answer was lost (timeout, dropped connection), the retry was sent and paid again.
+3. **The limit eaten by asks that cost nothing.** A refused ask (unknown miner, empty balance, revoked key, a repeat the account refused) kept its whole $0.26 hold for the rest of the day.
+
+Found on the way (review gate, 18 Dec): the backend answers **400** "Payment or engine call failed" when its paid call to the node drops after the payment was signed (`telegraph-backend` `src/engine/x402-payment.service.ts`, escrow and x402). Read as a plain refusal, that would undo guard 2.
+
+## 2. Fix
+
+- **One locked step for the daily count** (`src/limits.ts`): `SpendLog.reserve()` reads the total, checks the limit and writes the hold under a lock file (`spend.json.lock`, created with `wx`). A lock left by a killed process is taken over after 5 s (best-effort: two processes that both see the same stale lock can both take it); after 10 s of waiting the count is written unlocked, as before (marked `shortcut:`). Used by key mode (`src/api.ts`) and wallet mode (`src/pay.ts`).
+- **A lost miner call is not sent again** (`src/api.ts`): when a miner call's answer never arrived, the same call is refused for ten minutes by the running process, with a message that points to `telegraph_account` and to `telegraph_ask` (which the account can refuse as a duplicate).
+- **Holds given back only when nothing was billed:** errors keep their HTTP status. A 4xx gives the hold back and allows an instant retry; a 5xx, a timeout or a lost reply keeps it. A call that never left the machine (`ENOTFOUND`, `ECONNREFUSED`, `EAI_AGAIN`) gives its hold back and can be sent again at once. The account's 409 for a repeat gives the repeat's hold back.
+- **The backend's 400 after a dropped paid call** is counted as maybe charged (as a 5xx), matched on its text.
+- **Docs:** README key-mode section and `guides/2-payments.md` say what the count and the miner retry now do.
+
+## 3. Flow
+
+```mermaid
+flowchart TD
+  subgraph Before
+    A1[App A and app B, same home folder] --> R1[each reads spend.json]
+    R1 --> C1{room under the limit?}
+    C1 -->|both see room| W1[both write, both spend]
+    M1[miner call, answer lost] --> X1[retry sent] --> P1[miner paid twice]
+    F1[ask refused, nothing billed] --> H1[$0.26 hold kept all day]
+  end
+  subgraph After
+    A2[App A and app B, same home folder] --> L2[lock spend.json]
+    L2 --> C2{room under the limit?}
+    C2 -->|yes| W2[hold written, lock released]
+    C2 -->|no| N2[refused before sending]
+    M2[miner call, answer lost or backend 400 after payment] --> X2[repeat refused for 10 min, not sent]
+    F2[ask refused with 4xx or 409] --> H2[hold given back]
+  end
+```
+
+## 4. Requirements
+
+Completed: all four below.
+- Apps sharing a home folder cannot pass the daily limit together, and none loses another's count.
+- A miner call whose answer was lost is not paid a second time by the same running process within ten minutes. A restart, another app on the same home folder, or waiting ten minutes lets a repeat go out (the miner route takes no idempotency key).
+- An ask that was refused does not count against the daily limit; one that may have been billed does.
+- Wallet mode uses the same locked count.
+
+Pending: one item, outside this repo.
+- The backend should answer 502 (not 400) when its paid call drops; the MCP matches today's text until then.
+
+## 5. Tests
+
+- `npm test` at the head of this PR: 88 pass, 0 fail (main: 82). 6 new tests in `test/units.test.mjs`: several apps sharing a home folder keep one honest count; a lost miner call is not sent again; a refused miner call can be asked again at once; a refused ask gives its hold back; the backend's 400 after a dropped paid call keeps the hold and blocks a second payment; a call that never left the machine can be sent again. One existing test extended: the account's 409 for a repeat gives its hold back.
+- Red before green: the 409 hold check (0.26 instead of 0), the dropped-call 400 test, and the hold check in 'a call that never left this machine' fail with their fixes switched off (checked 18 Dec).
+- Real money on beta 2 (18 Dec, the user's Anjoman key, $0.07 in all): two processes sharing a $0.60 limit, 3 asks each at once: 2 answered ($0.02 + $0.01), 4 refused before sending, count settled to $0.03. A paid miner call (`crypto-mexc`, reply 200) whose reply was dropped on purpose, then the same call: not sent, charged once. A paid routed ask with its reply dropped, then a retry: sent with the same key, the account answered 409, nothing extra paid.
+
+## 6. Tested at
+
+Tested revision: the head of this PR on macOS, Node 24; the real-money runs used `dist` built from `6d7941b` (before the 409 and dropped-call fixes, which the unit tests cover).
+
+Not tested: the backend's dropped-call 400 for real (it needs the backend's call to the node to fail at that moment); a stale lock with real processes (unit-tested only through the shared count); CI itself (org Actions billing).
+
+Own mistakes found and fixed: the first real-money tries sent `question` instead of `query` (refused free); the repeat's 409 kept its hold (fixed); the review gate found the backend's 400 after a dropped paid call (fixed).
+
+## 7. Rollout
+
+Deployment steps: none; ships in the next npm release after merge.
+Before deployment: nothing.
+After deployment: `telegraph_account` shows the count under `limits`.
+Compatibility: no setting changes. A `spend.json.lock` may appear next to `spend.json`. Rollback: revert; the count file format is unchanged.
+
+Integration: Affected components: MCP server (this repo) only, local and hosted. Hosted mode keeps one count per key (`TELEGRAPH_HOME/keys/<hash>/`), so keys never share a limit.
+Integration status: the backend's 400 text is matched as is; if it changes, that one case falls back to "refused, nothing billed".
+
+## Known and left as is
+
+The account's own totals (`/asks/summary`) leave out miner calls (backend). The hold for a miner call is the routed ask's budget ($0.26), as on `main`. The ten-minute miner-retry guard lives in memory, not next to `spend.json`. Taking over a stale lock is best-effort (needs a process that died while holding a lock held for milliseconds).
+
+Smart contracts: no changes.

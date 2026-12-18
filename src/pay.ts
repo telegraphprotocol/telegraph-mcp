@@ -56,15 +56,15 @@ export class Payer {
   // the check. The caller gives it back only when a reply says nothing was charged.
   private reserve(usd: number) {
     const { maxAskUsd: max, dailyLimitUsd: daily } = this.cfg;
-    const today = this.spent.today();
     if (max > 0 && usd > max) throw new Error(`This ask costs $${usd}, over the $${max} limit per ask (TELEGRAPH_MAX_ASK_USD). Nothing was paid.`);
-    if (daily > 0 && today + usd > daily) {
+    // Checked and put aside in one step, so two apps sharing a home folder cannot both pass the day's limit.
+    const { ok, today } = this.spent.reserve(usd, daily);
+    if (!ok) {
       throw new Error(
         `Today's asks have cost $${today}; this one ($${usd}) would pass the $${daily} daily limit ` +
           "(TELEGRAPH_DAILY_LIMIT_USD). Nothing was paid. The limit resets at midnight UTC.",
       );
     }
-    this.spent.add(usd);
   }
 
   private async pay(path: string, body: unknown): Promise<PaidResponse> {

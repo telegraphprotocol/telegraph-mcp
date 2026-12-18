@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { loadConfig } from "../dist/config.js";
 import { saveWallet, readWalletKey, newKey, walletPath, walletUnreadable } from "../dist/wallet.js";
 import { Dedupe, SpendLog, requestKey } from "../dist/limits.js";
@@ -616,6 +617,7 @@ test("a repeat the account refuses tells the agent what to do instead of asking 
       new AnjomanApi(cfg.apiUrl, cfg.apiKey, cfg).askAuto({ query: "BTC price" }),
       (e) => /may already have charged/.test(e.message) && /telegraph_account/.test(e.message) && !/idempotencyKey/.test(e.message),
     );
+    assert.equal(new SpendLog(cfg.home).today(), 0, "the refused repeat paid nothing, so its hold goes back");
   } finally {
     api.restore();
   }
@@ -873,6 +875,119 @@ test("a withdrawal sends only the node's executeWithdraw calldata: anything else
     const account = privateKeyToAccount(newKey());
     await assert.rejects(new Chain(cfg).executeWithdraw(account), /no withdrawal calldata/);
     assert.deepEqual(urls, [`http://node.test/v1/ledger/proof/${account.address}`], "only the proof was read; nothing reached the chain");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("several apps sharing a home folder keep one honest daily count: none is lost and the limit is not passed", async () => {
+  const { spawn } = await import("node:child_process");
+  const h = home();
+  const limits = join(import.meta.dirname, "..", "dist", "limits.js");
+  // Each child reserves in its own process, all at the same moment, like several
+  // agent apps pointed at one TELEGRAPH_HOME.
+  const reserveInChild = (usd, limit) =>
+    new Promise((resolve) => {
+      const p = spawn(process.execPath, ["--input-type=module", "-e", `
+        const { SpendLog } = await import(${JSON.stringify(pathToFileURL(limits).href)});
+        process.stdout.write(JSON.stringify(new SpendLog(${JSON.stringify(h)}).reserve(${usd}, ${limit})));
+      `], { encoding: "utf8" });
+      let out = "";
+      p.stdout.on("data", (d) => (out += d));
+      p.on("close", () => resolve(JSON.parse(out)));
+    });
+
+  // No limit in the way: every reservation must survive, so none is read and written over.
+  await Promise.all(Array.from({ length: 10 }, () => reserveInChild(0.1, 0)));
+  const total = JSON.parse(readFileSync(join(h, "spend.json"), "utf8"))[new Date().toISOString().slice(0, 10)];
+  assert.equal(total, 1, "ten reservations of $0.10 add up to $1.00");
+
+  // Now a limit with room for exactly two more.
+  const results = await Promise.all(Array.from({ length: 6 }, () => reserveInChild(0.1, 1.2)));
+  assert.equal(results.filter((r) => r.ok).length, 2, "only the two that fit are allowed");
+  assert.equal(JSON.parse(readFileSync(join(h, "spend.json"), "utf8"))[new Date().toISOString().slice(0, 10)], 1.2);
+});
+
+test("a miner call whose answer never arrived is not sent again, because the account cannot refuse it as a duplicate", async () => {
+  const api = fakeApi([
+    [500, { message: "upstream timeout" }],
+    [200, { result: { result: "63000", cost_usd: 0.01 }, receipt: null }],
+  ]);
+  try {
+    const key = new AnjomanApi("http://api.test", KEY, keyCfg());
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /upstream timeout/);
+    // The same call again: refused here, so the account is not billed a second time.
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /would pay a second time and it was not sent/);
+    assert.equal(api.calls.length, 1, "nothing reached the account for the retry");
+    // A different miner call is unaffected.
+    await key.askMiner("377", { query: "ETH price" });
+    assert.equal(api.calls.length, 2);
+  } finally {
+    api.restore();
+  }
+});
+
+test("a miner call the account refused outright can be asked again at once: nothing was charged", async () => {
+  const api = fakeApi([
+    [402, { message: "Insufficient escrow balance" }],
+    [200, { result: { result: "63000", cost_usd: 0.01 }, receipt: null }],
+  ]);
+  try {
+    const key = new AnjomanApi("http://api.test", KEY, keyCfg());
+    // A 4xx is the account answering: it billed nothing, so the ask is not held back.
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /Insufficient escrow balance/);
+    const r = await key.askMiner("377", { query: "BTC price" });
+    assert.equal(JSON.parse(keyEngineAnswer(r).content[0].text).answer, "63000");
+    assert.equal(api.calls.length, 2, "the second attempt really was sent");
+  } finally {
+    api.restore();
+  }
+});
+
+test("an ask the account refused gives its hold back, so a bad miner id cannot eat the day's limit", async () => {
+  const h = home();
+  const api = fakeApi([[400, { message: "Unknown miner" }], [500, { message: "upstream" }]]);
+  try {
+    const key = new AnjomanApi("http://api.test", KEY, keyCfg(h));
+    await assert.rejects(key.askMiner("nope", { query: "BTC price" }), /Unknown miner/);
+    assert.equal(new SpendLog(h).today(), 0, "nothing was billed, so nothing stands against the limit");
+    // A failure that may have been charged still keeps its whole hold.
+    await assert.rejects(key.askMiner("377", { query: "ETH price" }), /upstream/);
+    assert.equal(new SpendLog(h).today(), 0.26);
+  } finally {
+    api.restore();
+  }
+});
+
+test("the account's 400 for a paid call that dropped keeps the hold and blocks a second miner payment", async () => {
+  const h = home();
+  const api = fakeApi([[400, { message: "Payment or engine call failed. Please try again." }]]);
+  try {
+    const key = new AnjomanApi("http://api.test", KEY, keyCfg(h));
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /Payment or engine call failed/);
+    assert.equal(new SpendLog(h).today(), 0.26, "the miner may have been paid, so the hold stays");
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /already sent/);
+    assert.equal(api.calls.length, 1, "the repeat was not sent");
+  } finally {
+    api.restore();
+  }
+});
+
+test("a call that never left this machine can be sent again as soon as the network is back", async () => {
+  const original = globalThis.fetch;
+  let first = true;
+  globalThis.fetch = async () => {
+    if (!first) return new Response(JSON.stringify({ result: { result: "63000", cost_usd: 0.01 }, receipt: null }), { status: 200, headers: { "Content-Type": "application/json" } });
+    first = false;
+    throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND" } });
+  };
+  try {
+    const cfg = keyCfg();
+    const key = new AnjomanApi("http://api.test", KEY, cfg);
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /fetch failed/);
+    assert.equal(new SpendLog(cfg.home).today(), 0, "nothing was billed, so the hold goes back");
+    const r = await key.askMiner("377", { query: "BTC price" });
+    assert.equal(JSON.parse(keyEngineAnswer(r).content[0].text).answer, "63000");
   } finally {
     globalThis.fetch = original;
   }

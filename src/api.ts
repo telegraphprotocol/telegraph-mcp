@@ -117,19 +117,39 @@ export class AnjomanApi {
    * answer back, the cost counts against the daily limit, and a retry of an ask that
    * may already have been charged carries its first key.
    */
-  private async paid<T extends object>(path: string, body: unknown, costOf: (v: T) => number | undefined, run: (idempotencyKey: string) => Promise<T>): Promise<T> {
+  private async paid<T extends object>(
+    path: string,
+    body: unknown,
+    costOf: (v: T) => number | undefined,
+    run: (idempotencyKey: string) => Promise<T>,
+    // False where the route takes no idempotency key, so only this process knows
+    // an earlier attempt may already have been charged.
+    accountDedupes = true,
+  ): Promise<T> {
     const ask = requestKey(path, body);
     // A reply that arrived is an answer: the engine throws on anything it refused.
-    const { value, repeated } = await this.dedupe.run(ask, () => true, () => this.count(ask, costOf, run));
+    const { value, repeated } = await this.dedupe.run(ask, () => true, () => this.count(ask, costOf, run, accountDedupes));
     return repeated ? { ...value, repeated: true } : value;
   }
 
-  private async count<T extends object>(ask: string, costOf: (v: T) => number | undefined, run: (idempotencyKey: string) => Promise<T>): Promise<T> {
+  private async count<T extends object>(ask: string, costOf: (v: T) => number | undefined, run: (idempotencyKey: string) => Promise<T>, accountDedupes: boolean): Promise<T> {
+    const prior = this.unfinished.get(ask);
+    // A routed ask carries its first key, so the account refuses the duplicate itself. A miner
+    // call cannot, so retrying it here would pay a second time: it is refused instead.
+    if (!accountDedupes && prior && Date.now() - prior.at < RETRY_KEY_MS) {
+      throw new Error(
+        "This exact miner call was already sent and its answer never arrived, so the account may have been " +
+          "billed for it. A miner call takes no idempotency key, so asking again would pay a second time and it " +
+          "was not sent. Check telegraph_account for what the last asks cost. To have it answered, use " +
+          "telegraph_ask, which the account can refuse as a duplicate, or wait ten minutes and ask this miner again.",
+      );
+    }
     const idempotencyKey = this.askKey(ask);
     const l = this.limits;
     const hold = this.hold();
-    const today = this.spent!.today();
-    if (l.dailyLimitUsd > 0 && today + hold > l.dailyLimitUsd) {
+    // Checked and put aside in one step, so two servers sharing a home folder cannot both pass the day's limit.
+    const { ok, today } = this.spent!.reserve(hold, l.dailyLimitUsd);
+    if (!ok) {
       throw new Error(
         `Today's asks have cost $${today}; this one (up to $${hold}) would pass the $${l.dailyLimitUsd} daily limit ` +
           (l.hosted ? "(this hosted server's limit per key). " : "(TELEGRAPH_DAILY_LIMIT_USD). ") +
@@ -138,12 +158,18 @@ export class AnjomanApi {
           "which resets at midnight UTC.",
       );
     }
-    this.spent!.add(hold);
     let cost: number | undefined;
     try {
       const value = await this.attempt(ask, idempotencyKey, run);
       cost = costOf(value);
       return value;
+    } catch (e) {
+      // The account answered and billed nothing, so the hold goes back. Left standing, a
+      // typo'd miner id or an empty balance would eat the day's limit without spending a cent.
+      // A call that never left this machine reached no account either.
+      const status = (e as { status?: number }).status;
+      if ((status !== undefined && status < 500) || neverSent(e)) cost = 0;
+      throw e;
     } finally {
       // Only a reply says what was charged: a thrown error leaves the hold counted,
       // because the account may have been billed for an ask whose answer never arrived.
@@ -157,7 +183,12 @@ export class AnjomanApi {
       this.unfinished.delete(ask);
       return value;
     } catch (e) {
-      this.unfinished.set(ask, { key: idempotencyKey, at: Date.now() });
+      // Only a failure that may have been charged is worth remembering: the account
+      // refusing with a 4xx (no balance, a revoked key, an unknown miner) answered and
+      // billed nothing, and a call that never left this machine reached no account at
+      // all. Either is free to be sent again at once.
+      const status = (e as { status?: number }).status;
+      if (!neverSent(e) && (status === undefined || status >= 500)) this.unfinished.set(ask, { key: idempotencyKey, at: Date.now() });
       throw e;
     }
   }
@@ -189,8 +220,12 @@ export class AnjomanApi {
     }
     if (!res.ok) {
       const message = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message || parsed.error || `status ${res.status}`;
-      // Capped: the API passes the node's and the miners' own words on.
-      throw new Error(`${res.status} from ${path}: ${String(message).slice(0, 1_000)}`);
+      // Capped: the API passes the node's and the miners' own words on. The status is kept
+      // on the error, since it says whether the account got far enough to charge anything.
+      // The account answers 400 with this text when its paid call to the node dropped after the payment was
+      // signed (x402-payment.service.ts), so the miner may have been paid: counted as a 5xx, not a refusal.
+      const paidThenDropped = res.status === 400 && String(message).startsWith("Payment or engine call failed");
+      throw Object.assign(new Error(`${res.status} from ${path}: ${String(message).slice(0, 1_000)}`), { status: paidThenDropped ? 502 : res.status });
     }
     return { status: res.status, body: parsed };
   }
@@ -211,10 +246,14 @@ export class AnjomanApi {
         // have charged. Its own words tell the agent to send a new key, which no
         // tool input offers, so say what can actually be done instead.
         if (String(e?.message).startsWith("409 ")) {
-          throw new Error(
-            "The account refused this as a repeat of an ask it may already have charged, so nothing extra was paid. " +
-              "Do not send it again: telegraph_account shows what the last asks cost. The same ask can be made again " +
-              "in about ten minutes, or worded differently now.",
+          // The status stays on it: this repeat paid nothing, so its hold goes back.
+          throw Object.assign(
+            new Error(
+              "The account refused this as a repeat of an ask it may already have charged, so nothing extra was paid. " +
+                "Do not send it again: telegraph_account shows what the last asks cost. The same ask can be made again " +
+                "in about ten minutes, or worded differently now.",
+            ),
+            { status: 409 },
           );
         }
         throw e;
@@ -227,7 +266,7 @@ export class AnjomanApi {
     // The miner route refuses both an idempotencyKey and a maxBudgetUsd field, so
     // this ask has the local guards only. One miner, one price, nothing to budget.
     const path = `/engine/ask/${encodeURIComponent(miner)}`;
-    return this.paid<EngineResult>(path, body, (r) => costToCount(r?.result?.cost_usd, r?.result?.payments), async () => (await this.request("POST", path, body, ASK_WAIT_MS)).body);
+    return this.paid<EngineResult>(path, body, (r) => costToCount(r?.result?.cost_usd, r?.result?.payments), async () => (await this.request("POST", path, body, ASK_WAIT_MS)).body, false);
   }
 
   // What is left to spend, the limit the user set, and what the last few asks cost.
@@ -262,4 +301,10 @@ export class AnjomanApi {
       top_up: "Add funds at https://anjoman.ai (sign in, then Deposit). This server cannot add funds.",
     };
   }
+}
+
+// The call failed before it reached the account: no name lookup, or nothing listening.
+function neverSent(e: unknown): boolean {
+  const code = (e as { cause?: { code?: string } }).cause?.code;
+  return code === "ENOTFOUND" || code === "ECONNREFUSED" || code === "EAI_AGAIN";
 }
