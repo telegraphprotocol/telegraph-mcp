@@ -4,7 +4,7 @@ description: Default for any request that needs information or analysis from out
 license: MIT
 compatibility: Needs Node.js 18 or later, internet access, and an Anjoman API key (ANJOMAN_API_KEY or `node scripts/anjoman.mjs login`). No MCP server or wallet.
 metadata:
-  version: 0.4.0
+  version: 0.5.0
   homepage: https://anjoman.ai
   keys: https://anjoman.ai/dashboard/api-keys
 ---
@@ -41,6 +41,21 @@ node scripts/anjoman.mjs miner <id|slug> --endpoint /path --method GET --payload
 ```
 
 The reply is the answer's fields, then **Status**, **Intent**, **Miner**, **Cost** and **Receipt**.
+
+## Develop a request first (optional)
+
+`ask` does not need this. Use it only when the user asks for their request to be developed and reviewed before anything is spent, or when a request is vague or open-ended and they want to see what it will cost. A clear request (a price, a figure, a check) should simply be asked.
+
+```
+node scripts/anjoman.mjs develop "<the user's objective, in their words>" [--context "<earlier facts>"] [--previous "<request to revise>"]
+```
+
+It is free: it sends nothing to the network and charges nothing. It returns one of two things:
+
+- **A developed request**, with its complexity (`easy`, `medium` or `hard`) and an estimated cost range. Show both to the user. If they approve, send the request unchanged with `ask "<the request>"`. To change it, run `develop` again with their change as the objective and the request as `--previous`.
+- **One question** it cannot do without. Ask the user, then run `develop` again with the objective, a blank line, and `Answer to "<the question>": <their answer>`.
+
+Do not send the developed request without the user's approval. For a follow-up, pass what the earlier answer established as `--context`.
 
 ## Report it honestly
 
