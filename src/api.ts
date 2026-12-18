@@ -244,10 +244,14 @@ export class AnjomanApi {
         // have charged. Its own words tell the agent to send a new key, which no
         // tool input offers, so say what can actually be done instead.
         if (String(e?.message).startsWith("409 ")) {
-          throw new Error(
-            "The account refused this as a repeat of an ask it may already have charged, so nothing extra was paid. " +
-              "Do not send it again: telegraph_account shows what the last asks cost. The same ask can be made again " +
-              "in about ten minutes, or worded differently now.",
+          // The status stays on it: this repeat paid nothing, so its hold goes back.
+          throw Object.assign(
+            new Error(
+              "The account refused this as a repeat of an ask it may already have charged, so nothing extra was paid. " +
+                "Do not send it again: telegraph_account shows what the last asks cost. The same ask can be made again " +
+                "in about ten minutes, or worded differently now.",
+            ),
+            { status: 409 },
           );
         }
         throw e;

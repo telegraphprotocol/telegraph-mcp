@@ -617,6 +617,7 @@ test("a repeat the account refuses tells the agent what to do instead of asking 
       new AnjomanApi(cfg.apiUrl, cfg.apiKey, cfg).askAuto({ query: "BTC price" }),
       (e) => /may already have charged/.test(e.message) && /telegraph_account/.test(e.message) && !/idempotencyKey/.test(e.message),
     );
+    assert.equal(new SpendLog(cfg.home).today(), 0, "the refused repeat paid nothing, so its hold goes back");
   } finally {
     api.restore();
   }
