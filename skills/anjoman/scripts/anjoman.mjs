@@ -10,7 +10,10 @@
 //   node anjoman.mjs miner <id|slug> ["question"] [--intent X --params JSON | --endpoint /p --method GET --payload JSON] [--pay <how>]
 //                                              miner call: one named miner, no routing, at that miner's price
 //   --pay escrow|solana|evm                    how the account pays (default escrow, or ANJOMAN_PAY)
-//   node anjoman.mjs balance                   the account's balance, its limit and recent asks
+//   node anjoman.mjs develop "<objective>" [--context <text>] [--previous <request>] [--json]
+//                                              optional, not part of ask: turns an objective into a complete request, with a
+//                                              cost estimate, for the user to review. Free: nothing is sent or charged.
+//   node anjoman.mjs balance                  the account's balance, its limit and recent asks
 //   node anjoman.mjs login                     save the API key (read from the terminal or standard input)
 //   node anjoman.mjs rule                      print the short always-on rule for an agent's instruction file
 
@@ -25,6 +28,8 @@ const DEFAULT_URL = "https://backend.telegraphprotocol.com";
 const DEFAULT_NODE_URL = "https://devnode.telegraphprotocol.com";
 /** An ask or a miner call answers in one reply: the node's own deadline is 60 seconds, plus payment. */
 const ENGINE_WAIT_MS = 120_000;
+/** Developing a request is one model call that may take up to 90 seconds. */
+const DEVELOP_WAIT_MS = 100_000;
 /**
  * The most one ask may spend, sent as maxBudgetUsd. The account keeps the smaller of it and the limit the user set in
  * Anjoman, so this can lower that limit but never raise it. The network holds the budget while the ask runs and bills
@@ -306,6 +311,47 @@ function printEngine(r, kind, asJson) {
   console.log(lines.join("\n"));
 }
 
+// ─── develop ────────────────────────────────────────────────────────────────────────────────────
+// Optional, and not part of ask. The Anjoman app develops what the user types into a complete request, shows it with a cost
+// estimate, and sends it only once they approve. This does the first part (POST /develop): one free model call, nothing is
+// sent to the network and nothing is charged. Sending the approved request is still a plain `ask`.
+
+async function develop(args) {
+  const { flags, rest } = parseFlags(args, { context: "value", previous: "value", json: "boolean" });
+  const objective = await readMessage(rest);
+  if (!objective) throw new Fail('Give the objective, e.g. node anjoman.mjs develop "Is a used 2019 Honda Civic at $18,000 a fair price?"', EXIT.usage);
+  if (flags.previous && !flags.previous.trim()) throw new Fail("--previous needs the request to revise.", EXIT.usage);
+  const body = { objective, ...(flags.context && { context: flags.context }), ...(flags.previous && { previousPrompt: flags.previous }) };
+  printDevelop(await api("POST", "/develop", body, { signal: AbortSignal.timeout(DEVELOP_WAIT_MS) }), flags.json);
+}
+
+function printDevelop(r, asJson) {
+  if (asJson) return console.log(JSON.stringify(r, null, 2));
+  if (r?.type === "clarification" && r.question) {
+    console.log(
+      [
+        `Question: ${r.question}`,
+        "",
+        "— Anjoman · develop —",
+        "Nothing was sent or charged.",
+        "Ask the user this one question. Then run develop again with the objective, a blank line, and the answer in this form:",
+        `  Answer to "${r.question}": <the user's answer>`,
+      ].join("\n"),
+    );
+    return;
+  }
+  if (r?.type !== "prompt" || !r.prompt) throw new Fail(`Unexpected reply from /develop: ${JSON.stringify(r).slice(0, 300)}`);
+  const est = r.estimatedCostUsd;
+  const lines = [r.prompt, "", "— Anjoman · develop —", "Nothing was sent or charged.", `Complexity: ${r.complexity}`];
+  if (est) lines.push(`Estimated cost: ${usd(est.min)} to ${usd(est.max)} (an estimate, not a price)`);
+  lines.push(
+    "",
+    "Show the request and the estimate to the user. If they approve it, send it unchanged with: node anjoman.mjs ask \"<the request>\"",
+    "To change it, run develop again with the change as the objective and the request as --previous.",
+  );
+  console.log(lines.join("\n"));
+}
+
 // ─── balance ────────────────────────────────────────────────────────────────────────────────────
 
 async function balance() {
@@ -349,10 +395,13 @@ const HELP = `Anjoman skill client
   node anjoman.mjs ask "<question>" [--intent <INTENT> --params '<json>'] [--max-spend <usd|none>] [--pay <how>] [--json]
   node anjoman.mjs miner <id|slug> ["<question>"] [--intent <INTENT> --params '<json>'] [--pay <how>] [--json]
   node anjoman.mjs miner <id|slug> --endpoint </path> [--method GET|POST] [--payload '<json>'] [--pay <how>] [--json]
+  node anjoman.mjs develop "<objective>" [--context "<text>"] [--previous "<request>"] [--json]
   node anjoman.mjs balance
   node anjoman.mjs login
   node anjoman.mjs rule
 
+develop is optional and not part of ask: it turns an objective into a complete request with a cost estimate for the user to
+review, or asks the one question it cannot do without. It is free: nothing is sent to the network or charged.
 The key is read from ANJOMAN_API_KEY, or from ${keyFile()} after \`login\`.
 ask goes to the Telegraph network's own routing: a question alone to its agent, which asks the best-ranked miners it needs;
 an exact intent with params to that intent's top live miner, with the next ones asked for what it missed. Every ask carries
@@ -369,6 +418,8 @@ export async function main(argv) {
       return ask(args);
     case "miner":
       return miner(args);
+    case "develop":
+      return develop(args);
     case "balance":
       return balance();
     case "login":

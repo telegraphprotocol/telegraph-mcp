@@ -43,6 +43,10 @@ before(async () => {
           receipt: { receipt_hash: "0xfeed", rail: "escrow" },
         });
       }
+      if (req.url === "/develop") {
+        if (scenario === "clarify") return json(200, { type: "clarification", question: "Which city?" });
+        return json(200, { type: "prompt", prompt: "Establish the current BTC price in US dollars from an authoritative market source, and state when it was observed.", complexity: "easy", estimatedCostUsd: { min: 0.01, max: 0.03 } });
+      }
       if (req.url === "/engine/escrow/balance") return json(200, { effectiveBalance: "4.25", escrowBalance: "5", agentDebt: "0" });
       if (req.url === "/agent/spend/limit") return json(200, { limitUsd: 0.5 });
       if (req.url === "/asks/summary") return json(200, { asks: 3, costUsd: 0.03, needAttention: 0, unpriced: 0 });
@@ -192,6 +196,48 @@ test("miner sends the slug for a question and the id for the miner's own endpoin
   assert.equal(lastEngine().url, "/engine/ask/377");
   await run(["miner", "377", "--endpoint", "/price", "--method", "GET", "--payload", '{"s":"BTC"}'], { ANJOMAN_NODE_URL: base });
   assert.deepEqual(lastEngine().body, { method: "GET", endpoint: "/price", payload: { s: "BTC" } });
+});
+
+test("develop is optional: it sends the objective to /develop, shows the request and estimate, sends nothing to the network, and ask never calls it", async () => {
+  scenario = "complete";
+  let before = seen.length;
+  const r = await run(["develop", "What is the BTC price?", "--context", "The user holds BTC.", "--previous", "An older request."]);
+  assert.equal(r.code, 0, r.stderr);
+  const sent = seen.slice(before);
+  assert.deepEqual(sent, [{ method: "POST", url: "/develop", auth: "Bearer anjoman_test_key", body: { objective: "What is the BTC price?", context: "The user holds BTC.", previousPrompt: "An older request." } }]);
+  assert.match(r.stdout, /Establish the current BTC price/);
+  assert.match(r.stdout, /— Anjoman · develop —/);
+  assert.match(r.stdout, /Nothing was sent or charged/);
+  assert.match(r.stdout, /Complexity: easy/);
+  assert.match(r.stdout, /Estimated cost: \$0\.01 to \$0\.03/);
+  assert.match(r.stdout, /node anjoman\.mjs ask/);
+
+  // Without the optional flags only the objective is sent.
+  before = seen.length;
+  await run(["develop", "What is the BTC price?"]);
+  assert.deepEqual(seen.slice(before)[0].body, { objective: "What is the BTC price?" });
+
+  // A plain ask does not develop first.
+  before = seen.length;
+  await run(["ask", "What is the BTC price?"]);
+  assert.equal(seen.slice(before).some((q) => q.url === "/develop"), false);
+
+  const json = await run(["develop", "What is the BTC price?", "--json"]);
+  assert.equal(JSON.parse(json.stdout).type, "prompt");
+});
+
+test("develop prints the one clarifying question and how to answer it, and needs an objective", async () => {
+  scenario = "clarify";
+  const r = await run(["develop", "Find me a flight"]);
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /Question: Which city\?/);
+  assert.match(r.stdout, /Answer to "Which city\?": <the user's answer>/);
+  assert.match(r.stdout, /Nothing was sent or charged/);
+  scenario = "complete";
+  assert.equal((await run(["develop"])).code, 2);
+  const bad = await run(["develop", "x"], { ANJOMAN_API_KEY: "anjoman_wrong_key" });
+  assert.equal(bad.code, 1);
+  assert.match(bad.stderr, /401 from \/develop/);
 });
 
 test("ask and miner need a question or an intent with params, and miner needs a miner", async () => {
