@@ -223,7 +223,10 @@ export class AnjomanApi {
       const message = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message || parsed.error || `status ${res.status}`;
       // Capped: the API passes the node's and the miners' own words on. The status is kept
       // on the error, since it says whether the account got far enough to charge anything.
-      throw Object.assign(new Error(`${res.status} from ${path}: ${String(message).slice(0, 1_000)}`), { status: res.status });
+      // The account answers 400 with this text when its paid call to the node dropped after the payment was
+      // signed (x402-payment.service.ts), so the miner may have been paid: counted as a 5xx, not a refusal.
+      const paidThenDropped = res.status === 400 && String(message).startsWith("Payment or engine call failed");
+      throw Object.assign(new Error(`${res.status} from ${path}: ${String(message).slice(0, 1_000)}`), { status: paidThenDropped ? 502 : res.status });
     }
     return { status: res.status, body: parsed };
   }

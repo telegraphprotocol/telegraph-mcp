@@ -959,6 +959,20 @@ test("an ask the account refused gives its hold back, so a bad miner id cannot e
   }
 });
 
+test("the account's 400 for a paid call that dropped keeps the hold and blocks a second miner payment", async () => {
+  const h = home();
+  const api = fakeApi([[400, { message: "Payment or engine call failed. Please try again." }]]);
+  try {
+    const key = new AnjomanApi("http://api.test", KEY, keyCfg(h));
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /Payment or engine call failed/);
+    assert.equal(new SpendLog(h).today(), 0.26, "the miner may have been paid, so the hold stays");
+    await assert.rejects(key.askMiner("377", { query: "BTC price" }), /already sent/);
+    assert.equal(api.calls.length, 1, "the repeat was not sent");
+  } finally {
+    api.restore();
+  }
+});
+
 test("a call that never left this machine can be sent again as soon as the network is back", async () => {
   const original = globalThis.fetch;
   let first = true;
