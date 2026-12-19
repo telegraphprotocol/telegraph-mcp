@@ -18,7 +18,7 @@ An agent should be able to see that a task needs outside intelligence and hand i
 - **New optional input `max_budget_usd`** on `telegraph_ask` (0.01 to 1000). Key mode: `AnjomanApi.budgetUsd/hold/askAuto` take the cap and send `min(user budget, cap)`; the hold follows it. Wallet mode: `capped(cfg, cap)` lowers `maxBudgetUsdc` before `routedAskBody`. It never raises the user's budget.
 - **Expert tools** (`telegraph_ask_miner`, `telegraph_find_intents`, `telegraph_intent`, `telegraph_find_miners`, `telegraph_ranking`): start with "Optional." No tool removed or renamed.
 - **Skill** (`skills/anjoman`, copied to `.agents/skills/anjoman`, version 0.6.0): new description (when outside intelligence is needed, without knowing any provider; when not), a "When to use it" section, "one self-contained request with only what the task needs" in place of "pass the request whole", "Make it the default" replaced by "Always-on rule (only if the user asks)". The `rule` text says the same, without "instead of searching the web".
-- **Listings text**: `package.json` description and keywords, `server.json` description (98 characters, the Registry allows 100), `manifest.json`, `skills.sh.json`, README top (the idea, MCP server vs skill), README tools row and default-rule example; step 3 asks a question without "Use Telegraph".
+- **Listings text**: `package.json` description and keywords, `server.json` description (96 characters, the Registry allows 100), `manifest.json`, `skills.sh.json`, README top (the idea, MCP server vs skill), README tools row and default-rule example; step 3 asks a question without "Use Telegraph".
 
 ## 3. Flow
 
