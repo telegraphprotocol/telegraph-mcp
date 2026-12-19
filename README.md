@@ -1,8 +1,13 @@
 # Telegraph MCP server
 
-> **Just want your agent to use Anjoman for outside intelligence?** Install the [`anjoman` skill](skills/anjoman/SKILL.md) instead: `npx skills add telegraphprotocol/telegraph-mcp --skill anjoman`, then set `ANJOMAN_API_KEY`. No MCP server or wallet: it asks the Telegraph network with a maximum budget per call and reports the cost and receipt. This MCP server is for direct specialist access.
+An agent carries its own context: who it is, its memory, goals and permissions. It should not also have to carry the outside world: which data providers, models and APIs exist, their keys, and how to combine them. Telegraph is one integration for that. When a task needs knowledge, data or a specialist check the agent does not have, it says what it needs in plain words; the Telegraph network picks providers (miners) ranked by measured performance and returns one answer with its status, cost and receipt. The agent does not need to know beforehand which provider can answer, new providers reach it without changing the integration, and it pays per answer.
 
-Gives any MCP agent (Claude Desktop, Claude Code, Cursor, Continue, Goose, OpenClaw, LangChain, ElizaOS, ...) the Telegraph network, on your own computer. Ask a question and the node's agent answers it from the best-ranked miners. Your Anjoman account pays for it with an API key: no wallet, gas or blockchain steps for you or your agent. You can pay from your own wallet instead: see [Advanced: your own wallet](#advanced-your-own-wallet).
+Two ways to add it:
+
+- **This MCP server**, for any MCP app (Claude Desktop, Claude Code, Cursor, VS Code, Continue, Goose, OpenClaw, LangChain, ElizaOS, ...). One tool, `telegraph_ask`, does the work; the others are optional (exact intents, one named miner, rankings, account, docs).
+- **The [`anjoman` skill](skills/anjoman/SKILL.md)**, for agents with skills and no MCP: `npx skills add telegraphprotocol/telegraph-mcp --skill anjoman`, then set `ANJOMAN_API_KEY`. The MCP server works without it.
+
+The server runs on your own computer, or hosted (see [Hosted](#hosted-streamable-http)). Your Anjoman account pays for it with an API key: no wallet, gas or blockchain steps for you or your agent. You can pay from your own wallet instead: see [Advanced: your own wallet](#advanced-your-own-wallet).
 
 ## Start in three steps
 
@@ -19,7 +24,7 @@ npx -y @telegraphprotocol/telegraph-protocol-mcp@latest setup --client claude-de
 
 (`cursor` and `claude-code` work in place of `claude-desktop`; for `claude-code` it prints the `claude mcp add` line to run. On Windows PowerShell, set the key with `$env:TELEGRAPH_API_KEY = "anjoman_your_key_here"`.) Then restart your agent app.
 
-**3. Ask it something:** "What is the BTC price? Use Telegraph." Every ask after that is paid from your account balance on its own. Ask the agent to run `telegraph_account` to see your balance and what the last asks cost.
+**3. Ask it something it cannot know on its own,** for example "What is the BTC price right now?". The agent should reach for Telegraph without being told; if it does not, add "Use Telegraph." Every ask after that is paid from your account balance on its own. Ask the agent to run `telegraph_account` to see your balance and what the last asks cost.
 
 ## Adding it to an app by hand
 
@@ -124,7 +129,7 @@ Treat the key like a password: it can spend your balance. Keep it in an agent's 
 
 | Tool | Cost | What it does |
 |---|---|---|
-| `telegraph_ask` | ~$0.01 per miner used | Ask a question: the node's agent asks the top live miners and writes one answer. With an exact intent and params: that intent's top live miner answers, and the next ones are asked for what it missed |
+| `telegraph_ask` | ~$0.01 per miner used | State what you need: the node's agent asks the top live miners and writes one answer. Optional `max_budget_usd` caps one ask (never above your own limit). With an exact intent and params: that intent's top live miner answers, and the next ones are asked for what it missed |
 | `telegraph_ask_miner` | the miner's price | Miner call: ask one miner you choose, or call one of its endpoints directly |
 | `telegraph_find_intents` | free | Search the 130+ intents (kinds of question) |
 | `telegraph_intent` | free | One intent's kind, params, answer fields and top miners |
@@ -159,10 +164,10 @@ claude mcp add --transport http telegraph https://<your-host>/mcp --header "Auth
 
 ## Make it your agent's default
 
-Telegraph's tools say what they are for, and `telegraph_ask` asks Claude Code to keep it loaded instead of behind tool search. Whether an agent reaches for it first is your call: add a line like this to your own `CLAUDE.md` or `AGENTS.md`:
+Telegraph's tools say when they help, and `telegraph_ask` asks Claude Code to keep it loaded instead of behind tool search, so an agent can find it without being told. If you want it to be the agent's first choice, that is your call: add a line like this to your own `CLAUDE.md` or `AGENTS.md`:
 
 ```text
-For live prices, FX, weather, web search, security checks or code review, use the Telegraph MCP tool telegraph_ask.
+When a task needs outside knowledge, data or a specialist check you cannot do or verify yourself, use the Telegraph MCP tool telegraph_ask.
 ```
 
 ## Test funds (testnet)

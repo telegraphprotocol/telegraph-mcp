@@ -83,17 +83,18 @@ export class AnjomanApi {
    * limit. Below one miner's price there is no budget to send, and the account
    * asks a single miner.
    */
-  budgetUsd(): number | undefined {
+  budgetUsd(capUsd?: number): number | undefined {
     const { maxAskUsd, maxBudgetUsdc } = this.limits;
     const cap = maxAskUsd > 0 ? Math.round(maxAskUsd * 1e6) : Infinity;
-    const uusdc = Math.min(maxBudgetUsdc, cap);
+    const agentCap = capUsd === undefined ? Infinity : Math.round(capUsd * 1e6); // the agent's cap for one ask
+    const uusdc = Math.min(maxBudgetUsdc, cap, agentCap);
     return uusdc >= 10_000 ? uusdc / 1e6 : undefined;
   }
 
   // What to put aside before an ask: the budget the account is held to, or one
   // miner's price when no budget is sent. The reply's real cost replaces it.
-  hold(): number {
-    return this.budgetUsd() ?? FLOOR_USD;
+  hold(capUsd?: number): number {
+    return this.budgetUsd(capUsd) ?? FLOOR_USD;
   }
 
   // What this server has counted today, and the limit it counts against.
@@ -125,14 +126,15 @@ export class AnjomanApi {
     // False where the route takes no idempotency key, so only this process knows
     // an earlier attempt may already have been charged.
     accountDedupes = true,
+    capUsd?: number,
   ): Promise<T> {
     const ask = requestKey(path, body);
     // A reply that arrived is an answer: the engine throws on anything it refused.
-    const { value, repeated } = await this.dedupe.run(ask, () => true, () => this.count(ask, costOf, run, accountDedupes));
+    const { value, repeated } = await this.dedupe.run(ask, () => true, () => this.count(ask, costOf, run, accountDedupes, capUsd));
     return repeated ? { ...value, repeated: true } : value;
   }
 
-  private async count<T extends object>(ask: string, costOf: (v: T) => number | undefined, run: (idempotencyKey: string) => Promise<T>, accountDedupes: boolean): Promise<T> {
+  private async count<T extends object>(ask: string, costOf: (v: T) => number | undefined, run: (idempotencyKey: string) => Promise<T>, accountDedupes: boolean, capUsd?: number): Promise<T> {
     const prior = this.unfinished.get(ask);
     // A routed ask carries its first key, so the account refuses the duplicate itself. A miner
     // call cannot, so retrying it here would pay a second time: it is refused instead.
@@ -146,7 +148,7 @@ export class AnjomanApi {
     }
     const idempotencyKey = this.askKey(ask);
     const l = this.limits;
-    const hold = this.hold();
+    const hold = this.hold(capUsd);
     // Checked and put aside in one step, so two servers sharing a home folder cannot both pass the day's limit.
     const { ok, today } = this.spent!.reserve(hold, l.dailyLimitUsd);
     if (!ok) {
@@ -233,8 +235,8 @@ export class AnjomanApi {
   // Auto-routed: a question alone goes to the node's own agent; an intent with params to its best-ranked live miner,
   // with the next ones asked for what it missed. Within the account's budget of 0.26 USDC per ask (only the miners
   // whose answers are used are billed). Paid on Solana it goes without the budget: one miner answers.
-  async askAuto(body: EngineBody): Promise<EngineResult> {
-    const budget = this.budgetUsd();
+  async askAuto(body: EngineBody, capUsd?: number): Promise<EngineResult> {
+    const budget = this.budgetUsd(capUsd);
     const full: EngineBody = { ...body, ...(budget === undefined ? {} : { maxBudgetUsd: budget }) };
     // The one route that takes a key: the account refuses a repeat of an ask it may
     // already have charged, instead of paying for it twice.
@@ -258,7 +260,7 @@ export class AnjomanApi {
         }
         throw e;
       }
-    });
+    }, true, capUsd);
   }
 
   // Miner call: one named miner, no routing and no fallback, at that miner's price.
