@@ -3,7 +3,7 @@
   "name": "io.github.telegraphprotocol/telegraph",
   "title": "Telegraph Protocol",
   "websiteUrl": "https://anjoman.ai",
-  "description": "Live prices, FX, weather, search, security and code review from ranked providers, paid per answer.",
+  "description": "Outside intelligence on demand for agents: live data, research and checks from ranked providers.",
   "repository": {
     "url": "https://github.com/telegraphprotocol/telegraph-mcp",
     "source": "github"
