@@ -1,0 +1,61 @@
+Base: `main` @ `807f931` (#28 and #29 merged). Release 2.4.4: publishes what is on main and not yet on npm. Version bump only, no code change.
+
+## 1. Problem
+
+npm `latest` is 2.4.3, published 18 Dec 12:47 UTC from `5696396` (the Anjoman skill's `develop` command). PR #28 (spending guards) merged after that, at `807f931`, so anyone installing today gets 2.4.3 without it:
+
+1. Two apps sharing one home folder can pass the daily limit together.
+2. A miner call whose answer was lost can be paid a second time.
+3. A refused ask keeps its $0.26 hold for the rest of the day.
+4. The backend's 400 after a dropped paid call is read as "not charged".
+
+The MCP Registry still lists 2.4.1 as latest (2.4.2 and 2.4.3 were never published there).
+
+## 2. Fix
+
+- `package.json`, `package-lock.json`, `manifest.json`, `server.json` (both fields): 2.4.3 → 2.4.4.
+- Nothing else. The code shipped is main @ `807f931` as reviewed and merged in #28 and #29.
+
+## 3. Flow
+
+```mermaid
+flowchart TD
+  subgraph Before
+    A1[main 807f931: spending guards merged] -.not published.-> A2[npm latest 2.4.3, no guards]
+    A3[MCP Registry latest 2.4.1]
+  end
+  subgraph After
+    B1[main + 2.4.4 bump] --> B2[npm latest 2.4.4]
+    B1 --> B3[GitHub release v2.4.4 with telegraph.mcpb]
+    B2 --> B4[MCP Registry 2.4.4]
+  end
+```
+
+## 4. Requirements
+
+1. The version is the same in `package.json`, `package-lock.json`, `manifest.json` and both `server.json` fields (the Registry checks `mcpName` and the version against npm).
+2. The published package contains main @ `807f931` and nothing else.
+3. Publish only after this PR is approved and merged, from merged main.
+
+## 5. Tests
+
+- The existing suite, unchanged: 90 tests (`npm test`), including the 13 from #28.
+- No new test: the PR changes only version strings.
+
+## 6. Tested at
+
+- Commit: this branch on `807f931`, macOS (Apple silicon), Node 20.
+- `npm test`: 90 pass, 0 fail.
+- `npm pack`, then installed the tarball in an empty folder and started it as an MCP client would (stdio, no key, a fresh `TELEGRAPH_HOME`): server reports `version: 2.4.4`, lists the 8 tools, and `telegraph_find_intents` "bitcoin price" answers from the beta 2 node (CRYPTO_PRICE_USD, 71 miners). Real network, free calls only.
+- `telegraph.mcpb` built from a clean copy of this branch with the steps in `PUBLISHING.md` §4 (see the PR for its size).
+- Not run: a paid ask from the tarball (#28's real-money run on 18 Dec covered the same code), Claude Desktop opening the .mcpb.
+
+## 7. Rollout
+
+1. Approve and merge this PR.
+2. From merged main: `npm ci && npm run build && npm publish --access public`.
+3. Tag `v2.4.4`, GitHub release with `telegraph.mcpb` (PUBLISHING.md §4).
+4. MCP Registry: `mcp-publisher publish` by a telegraphprotocol org member (PUBLISHING.md §2).
+5. Check from a clean machine: `npx -y @telegraphprotocol/telegraph-protocol-mcp@latest` reports 2.4.4; one paid ask with an Anjoman key; the Integrations page Claude Desktop card downloads the 2.4.4 .mcpb.
+
+No node, backend or contract change. Existing installs pick it up on their next `npx` start (the Integrations page spec is `@^2.1.0`).
