@@ -16,7 +16,7 @@ Anjoman gives you the Telegraph network through the user's Anjoman account. You 
 ## When to use it
 
 - The answer has to be current (prices, rates, news, status), comes from data you cannot reach, or needs a specialist check (security, sanctions, compliance, risk, code review, fact check).
-- You are unsure whether a provider exists: ask anyway. If none can answer, the reply says so and nothing is invented.
+- You are unsure whether a provider exists: ask anyway. The reply's **Miner** and **Status** show who answered and whether it is complete; when no specialist can answer, a general model may answer or the request is refused, so say which.
 - Not when you can already do it well yourself (writing, reasoning, editing code, common knowledge), and not for what the conversation or project already answers.
 
 ## Use it

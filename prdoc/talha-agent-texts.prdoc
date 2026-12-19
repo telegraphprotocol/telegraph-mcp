@@ -13,7 +13,7 @@ An agent should be able to see that a task needs outside intelligence and hand i
 
 ## 2. Fix
 
-- **Server instructions** (`src/tools.ts`): what Telegraph is for (outside intelligence on demand, no provider knowledge needed), when to use it, send only what the task needs, the other tools are optional. No tool list. 759 characters (was 862).
+- **Server instructions** (`src/tools.ts`): what Telegraph is for (outside intelligence on demand, no provider knowledge needed), when to use it, send only what the task needs, the other tools are optional. No tool list. 850 characters (was 862). It does not promise a "no provider" notice: it says the miner and fulfillment fields show who answered, and that a general model may answer when no specialist can.
 - **`telegraph_ask` description**: when to use it (knowledge not in context, must be current, a specialist should give or check it, even if the agent does not know a provider exists), when not to (what it can do reliably itself), how to write the request (objective, facts, constraints; multi-part in one ask; leave out history, credentials, personal data), cost, what comes back. Billing facts kept.
 - **New optional input `max_budget_usd`** on `telegraph_ask` (0.01 to 1000). Key mode: `AnjomanApi.budgetUsd/hold/askAuto` take the cap and send `min(user budget, cap)`; the hold follows it. Wallet mode: `capped(cfg, cap)` lowers `maxBudgetUsdc` before `routedAskBody`. It never raises the user's budget.
 - **Expert tools** (`telegraph_ask_miner`, `telegraph_find_intents`, `telegraph_intent`, `telegraph_find_miners`, `telegraph_ranking`): start with "Optional." No tool removed or renamed.
@@ -56,15 +56,15 @@ flowchart TD
 
 | | Before (`807f931`) | After |
 |---|---|---|
-| Server instructions | 862 chars | 759 chars |
-| Instructions + `telegraph_ask` (always loaded in Claude Code) | ~777 tokens | ~813 tokens |
-| Instructions + all 8 tools | ~2,321 tokens | ~2,362 tokens |
+| Server instructions | 862 chars | 850 chars |
+| Instructions + `telegraph_ask` (always loaded in Claude Code) | ~777 tokens | ~835 tokens |
+| Instructions + all 8 tools | ~2,321 tokens | ~2,385 tokens |
 
 ## 6. Tested at
 
 - This branch on `807f931`, macOS (Apple silicon), Node 20. `npm test`: 91 pass, 0 fail (90 before + 1).
 - Mocked: the account and node replies in the unit tests. Real: the size measurement starts the built server over stdio.
-- Own mistake on the way: the new `rule` text had unescaped backticks inside a template string, which broke the skill script (16 skill tests failed); escaped, all pass.
+- Own mistake on the way: the new `rule` text had unescaped backticks inside a template string, which broke the skill script (16 skill tests failed); escaped, all pass. /code-review then found the first draft promised "if none can answer, the answer says so", which is not true (a general model can answer); reworded in the instructions and the skill.
 - Not run: a paid ask with `max_budget_usd` against beta 2; whether agents actually choose Telegraph more often or more correctly. That is the comparison run (no Telegraph / MCP / MCP + skill) planned next; only its measured results go into listings.
 
 ## 7. Rollout
