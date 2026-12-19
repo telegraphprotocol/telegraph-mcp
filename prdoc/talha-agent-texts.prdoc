@@ -1,0 +1,74 @@
+Base: `main` @ `807f931`. Independent of the 2.4.4 release branch (no version bump here). Agent-facing texts, one new optional input, and the Anjoman skill wording.
+
+## 1. Problem
+
+An agent should be able to see that a task needs outside intelligence and hand it to Telegraph without knowing beforehand which provider exists or whether Telegraph covers it, sending only what the task needs. Today's texts do not say that:
+
+1. The server instructions, `telegraph_ask`, `package.json`, `server.json`, `manifest.json`, `skills.sh.json` and the README list a fixed catalogue ("prices, FX, weather, search…"). An agent that does not see its topic in the list has no reason to try.
+2. Nothing says when not to call it (what the agent can do itself), or what to leave out (history, credentials, personal data).
+3. The instructions list all eight tools, so every agent reads about miners, rankings and endpoints it rarely needs.
+4. An agent cannot cap one ask; the budget is only a setting.
+5. The `anjoman` skill says "Default for any request…", "Prefer it to ad-hoc web search", has a "Make it the default" step, and says "Pass the request whole… Do not summarise it". That pushes calls the agent may not need and sends more than needed.
+6. npm keywords are payment terms (x402, escrow, usdc, web3) rather than what people search for.
+
+## 2. Fix
+
+- **Server instructions** (`src/tools.ts`): what Telegraph is for (outside intelligence on demand, no provider knowledge needed), when to use it, send only what the task needs, the other tools are optional. No tool list. 759 characters (was 862).
+- **`telegraph_ask` description**: when to use it (knowledge not in context, must be current, a specialist should give or check it, even if the agent does not know a provider exists), when not to (what it can do reliably itself), how to write the request (objective, facts, constraints; multi-part in one ask; leave out history, credentials, personal data), cost, what comes back. Billing facts kept.
+- **New optional input `max_budget_usd`** on `telegraph_ask` (0.01 to 1000). Key mode: `AnjomanApi.budgetUsd/hold/askAuto` take the cap and send `min(user budget, cap)`; the hold follows it. Wallet mode: `capped(cfg, cap)` lowers `maxBudgetUsdc` before `routedAskBody`. It never raises the user's budget.
+- **Expert tools** (`telegraph_ask_miner`, `telegraph_find_intents`, `telegraph_intent`, `telegraph_find_miners`, `telegraph_ranking`): start with "Optional." No tool removed or renamed.
+- **Skill** (`skills/anjoman`, copied to `.agents/skills/anjoman`, version 0.6.0): new description (when outside intelligence is needed, without knowing any provider; when not), a "When to use it" section, "one self-contained request with only what the task needs" in place of "pass the request whole", "Make it the default" replaced by "Always-on rule (only if the user asks)". The `rule` text says the same, without "instead of searching the web".
+- **Listings text**: `package.json` description and keywords, `server.json` description (98 characters, the Registry allows 100), `manifest.json`, `skills.sh.json`, README top (the idea, MCP server vs skill), README tools row and default-rule example; step 3 asks a question without "Use Telegraph".
+
+## 3. Flow
+
+```mermaid
+flowchart TD
+  subgraph Before
+    A1[Agent reads 8 tool texts and a topic list] --> A2{Topic in the list?}
+    A2 -- no --> A3[Agent guesses or gives up]
+    A2 -- yes --> A4[Sends the whole request, user's words]
+    A4 --> A5[Budget from settings only]
+  end
+  subgraph After
+    B1[Agent reads: outside intelligence on demand, others optional] --> B2{Needs knowledge it lacks or cannot check?}
+    B2 -- no --> B3[Does it itself]
+    B2 -- yes --> B4[One self-contained request, only what is needed]
+    B4 --> B5[Optional max_budget_usd, never above the user's limit]
+    B5 --> B6[Answer, status, cost, receipt; or 'no provider']
+  end
+```
+
+## 4. Requirements
+
+1. No tool is removed or renamed; every existing call works unchanged.
+2. `max_budget_usd` never raises the budget the user set (`TELEGRAPH_MAX_BUDGET_USDC`, `TELEGRAPH_MAX_ASK_USD`, the account's own limit).
+3. No text tells the model to prefer Telegraph over other tools (existing test).
+4. Key-mode texts name no wallet, escrow, x402 or USDC (existing test).
+5. The always-loaded text (instructions + `telegraph_ask`) stays about the same size.
+6. `server.json` description at most 100 characters.
+
+## 5. Tests
+
+- New: "an agent's max_budget_usd caps one ask, holds only that much, and never raises the user's budget" (key mode sends 0.05 for a 0.05 cap and 0.26 for a 5 cap; wallet mode `capped` lowers to 50000 μUSDC, keeps 260000 for a higher cap and with none). Fails without the fix (`capped` is not exported and `askAuto` ignores the cap).
+- Existing kept and passing: no "prefer/best tool/always use" in any description; `telegraph_ask` keeps `anthropic/alwaysLoad` and "Use this when"; key-mode texts free of wallet words; skill description length 100–1024 (now 836); `rule` keeps its markers.
+- Context size, measured with an MCP client over stdio in key mode (characters / 4):
+
+| | Before (`807f931`) | After |
+|---|---|---|
+| Server instructions | 862 chars | 759 chars |
+| Instructions + `telegraph_ask` (always loaded in Claude Code) | ~777 tokens | ~813 tokens |
+| Instructions + all 8 tools | ~2,321 tokens | ~2,362 tokens |
+
+## 6. Tested at
+
+- This branch on `807f931`, macOS (Apple silicon), Node 20. `npm test`: 91 pass, 0 fail (90 before + 1).
+- Mocked: the account and node replies in the unit tests. Real: the size measurement starts the built server over stdio.
+- Own mistake on the way: the new `rule` text had unescaped backticks inside a template string, which broke the skill script (16 skill tests failed); escaped, all pass.
+- Not run: a paid ask with `max_budget_usd` against beta 2; whether agents actually choose Telegraph more often or more correctly. That is the comparison run (no Telegraph / MCP / MCP + skill) planned next; only its measured results go into listings.
+
+## 7. Rollout
+
+1. Merge after review. No node, backend or contract change.
+2. Ships in the next release after 2.4.4 (version bump in its own release PR).
+3. The Integrations page on anjoman.ai has its own copy of the rule text (`src/lib/integrations.ts`); it changes in a separate anjoman PR.
