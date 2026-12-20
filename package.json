@@ -1,6 +1,6 @@
 {
   "name": "@telegraphprotocol/telegraph-protocol-mcp",
-  "version": "2.4.3",
+  "version": "2.4.4",
   "description": "Live prices, FX, weather, web search, security checks and code review for AI agents, from Telegraph's ranked data providers. Local (stdio) or hosted (Streamable HTTP); pay per answer from an Anjoman account or a wallet.",
   "mcpName": "io.github.telegraphprotocol/telegraph",
   "main": "dist/index.js",
