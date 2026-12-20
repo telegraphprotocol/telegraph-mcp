@@ -11,8 +11,9 @@ A benchmark of the same agent under three configs (no Telegraph, MCP, MCP plus s
 
 ## 2. Fix (text only, no API change)
 
-- `src/tools.ts`: `telegraph_ask` says one fact or check per ask (finishes in a minute), parts of a multi-part objective as separate parallel asks. On a failure, timeout (504, possibly billed, never resend unchanged) or partial answer: retry once, smaller, then finish with other tools without asking the user. The server instructions carry one line of the same rule, and say the other tools are for exact fields or one named provider, found on demand.
-- `skills/anjoman/SKILL.md` and its identical `.agents` copy (0.6.0 to 0.7.0): same one-fact and recovery rules, the 504 warning, and, only in the skill, "while Telegraph is on testnet, make it the first route for outside intelligence you lack". The MCP text stays descriptive so directories accept it.
+- `src/tools.ts`: `telegraph_ask` says one fact or check per ask (finishes in a minute), parts of a multi-part objective as separate parallel asks. On a failure, timeout (504, possibly billed, never resend unchanged) or partial answer: retry once, smaller, then finish with other tools without asking the user. The server instructions carry one line of the same rule.
+- `skills/anjoman/SKILL.md` and its identical `.agents` copy (0.6.0 to 0.7.0): same one-fact and recovery rules and the 504 warning.
+- Tried and dropped: a "Telegraph first on testnet" line in the skill and a "go down a level on demand" line in the server instructions. On haiku (one run at a time) they did not raise use of Telegraph (MCP 8/13 to 8/13) and lowered it with the skill (10/13 to 8/13), so they are not in this release.
 - `scripts/bench/`: the harness (`run.mjs`, `objectives.json`, `summary.mjs`) and the saved results.
 - Version 2.4.4 to 2.4.5 in `package.json`, `package-lock.json`, `manifest.json`, `server.json` (both fields).
 
@@ -29,7 +30,8 @@ Sonnet, one run at a time, same 9 objectives, old text (main) against new text, 
 
 - Recovery after a Telegraph failure: 2 of 3 both before and after; research went from a failure to an answer, and a named-miner task that used to stop and ask the user now picks a miner and answers.
 - Cost: latency rose about 25% (486 s to 604 s on MCP) because Telegraph is now used on slow tasks (security, hashprice); model cost is unchanged. Slow asks still hit the 60 s gateway limit.
-- Not measured yet: haiku and opus on the final text (the haiku run was in progress), the testnet-first and levels lines on any model. The first full baseline (117 runs, three models) ran in parallel, so its timings are confounded; use it only for how often each model reaches for Telegraph.
+- Haiku, one run at a time, 13 objectives, final text against the first baseline: used Telegraph when expected 8/13 against 8/13 (MCP) and 8/13 against 10/13 (MCP plus skill, measured with the two dropped lines); no leaks. Haiku skips Telegraph on live price, weather, privacy and hashprice in about half the runs; the text does not fix that.
+- Not measured: opus on the final text, and any agent other than Claude Code. The first full baseline (117 runs, three models) ran in parallel, so its timings are confounded; use it only for how often each model reaches for Telegraph.
 
 ## 4. Not fixed here (backend)
 
