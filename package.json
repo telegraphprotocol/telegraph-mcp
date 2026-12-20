@@ -1,6 +1,6 @@
 {
   "name": "@telegraphprotocol/telegraph-protocol-mcp",
-  "version": "2.4.4",
+  "version": "2.4.5",
   "description": "One integration that gives AI agents outside intelligence on demand: live data, research, security and compliance checks and specialist answers from providers ranked by measured performance, paid per answer. Local (stdio) or hosted (Streamable HTTP).",
   "mcpName": "io.github.telegraphprotocol/telegraph",
   "main": "dist/index.js",
