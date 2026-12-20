@@ -150,8 +150,9 @@ So after a partial failure, fix the cause and rerun the workflow from the Action
 
 ### If a release is bad
 
-1. **Move `latest` back.** Run the **Roll back the latest tag** workflow with the last good version. It publishes and
-   deletes nothing; it only moves the tag. Users installing with `@latest` get the good version again.
+1. **Move `latest` back.** Run the **Release** workflow by hand on `main` with **rollback_to** set to the last good
+   version. It publishes and deletes nothing; it only moves the tag. It is part of `release.yml` because npm Trusted
+   Publishing trusts that one file. Users installing with `@latest` get the good version again.
 2. **Publish a corrective version.** Fix the problem, then release the next patch version as usual.
 3. **Never unpublish.** It breaks everyone who pinned that version. A version that must not be used gets
    `npm deprecate` with the reason.

@@ -8,6 +8,11 @@ on:
     branches: [main]
     paths: [package.json]
   workflow_dispatch:
+    inputs:
+      rollback_to:
+        description: Leave empty to release. Or an already published version (for example 2.4.3) to point npm latest back at; nothing is published then.
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -24,14 +29,19 @@ env:
 jobs:
   # Builds once, from this commit. Every later job publishes these exact files.
   build:
+    # Releases come only from reviewed code on main, also when started by hand.
+    if: github.ref == 'refs/heads/main' && inputs.rollback_to == ''
     runs-on: ubuntu-latest
     outputs:
+      release: ${{ steps.v.outputs.release }}
       version: ${{ steps.v.outputs.version }}
       prerelease: ${{ steps.v.outputs.prerelease }}
       mcpb_sha256: ${{ steps.sums.outputs.mcpb_sha256 }}
       tarball: ${{ steps.pack.outputs.tarball }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -44,6 +54,16 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           # A version with a dash (2.4.2-rc.1) is a prerelease: it goes to the next tag, never latest.
           case "$version" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;; *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;; esac
+          # A push that changed package.json but not the version (a dependency bump) is not a release:
+          # rebuilding would give a bundle that differs from the released one, and moving latest would
+          # undo a rollback. A run started by hand always releases (that is how a failed one is finished).
+          release=true
+          if [ "${{ github.event_name }}" = push ]; then
+            before=$(git show "${{ github.event.before }}:package.json" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).version)}catch{console.log("")}})')
+            [ "$before" = "$version" ] && release=false
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "version $version, release $release"
 
       - run: npm ci
       - run: npm test
@@ -132,6 +152,7 @@ jobs:
   # npm, through Trusted Publishing: OIDC, no token, provenance attached automatically.
   npm:
     needs: build
+    if: needs.build.outputs.release == 'true'
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -196,6 +217,7 @@ jobs:
 
   github_release:
     needs: [build, npm]
+    if: needs.build.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -252,7 +274,7 @@ jobs:
   # because the registry verifies ownership by reading mcpName from the published package.
   registry:
     needs: [build, npm]
-    if: needs.build.outputs.prerelease == 'false'
+    if: needs.build.outputs.release == 'true' && needs.build.outputs.prerelease == 'false'
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -313,10 +335,38 @@ jobs:
           done
           echo "the registry did not show $version"; exit 1
 
+  # Points npm latest back at a version known to work, until a corrective version is out.
+  # It lives in this file because npm Trusted Publishing trusts one workflow file. It publishes
+  # and deletes nothing.
+  rollback:
+    if: github.ref == 'refs/heads/main' && inputs.rollback_to != ''
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm install -g npm@12.2.3
+      - name: Move latest
+        env:
+          VERSION: ${{ inputs.rollback_to }}
+        run: |
+          npm view "$PACKAGE@$VERSION" version >/dev/null || { echo "$PACKAGE@$VERSION is not published"; exit 1; }
+          was=$(npm view "$PACKAGE" dist-tags.latest)
+          npm dist-tag add "$PACKAGE@$VERSION" latest
+          now=$(npm view "$PACKAGE" dist-tags.latest)
+          test "$now" = "$VERSION" || { echo "latest is $now, not $VERSION"; exit 1; }
+          echo "latest moved from $was to $now" >> "$GITHUB_STEP_SUMMARY"
+
   # One place to see what each channel did, and one issue when something failed.
   report:
     needs: [build, npm, github_release, registry]
-    if: always()
+    if: always() && needs.build.result != 'skipped' && needs.build.outputs.release != 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: read
