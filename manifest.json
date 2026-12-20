@@ -3,7 +3,7 @@
   "name": "telegraph",
   "display_name": "Telegraph",
   "version": "2.4.4",
-  "description": "Ask Telegraph's ranked miners for prices, FX, weather, search and specialist answers, paid from your Anjoman account through an API key.",
+  "description": "Gives your agent outside intelligence on demand: live data, research, security checks and specialist answers from ranked providers, paid from your Anjoman account.",
   "author": {
     "name": "Telegraph Protocol",
     "url": "https://telegraphprotocol.com"

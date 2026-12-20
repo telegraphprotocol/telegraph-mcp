@@ -8,7 +8,7 @@ import { loadConfig } from "../dist/config.js";
 import { saveWallet, readWalletKey, newKey, walletPath, walletUnreadable } from "../dist/wallet.js";
 import { Dedupe, SpendLog, requestKey } from "../dist/limits.js";
 import { AnjomanApi, costToCount } from "../dist/api.js";
-import { answer, capText, keyEngineAnswer, minerKey, routedAskBody } from "../dist/tools.js";
+import { answer, capText, capped, keyEngineAnswer, minerKey, routedAskBody } from "../dist/tools.js";
 import { Payer, billedOf } from "../dist/pay.js";
 
 const home = () => mkdtempSync(join(tmpdir(), "tg-mcp-"));
@@ -267,6 +267,24 @@ test("the default network is the new testnet diamond, and asks carry a budget of
   assert.equal(loadConfig({ TELEGRAPH_HOME: home(), TELEGRAPH_MAX_BUDGET_USDC: "0" }).maxBudgetUsdc, 0);
   assert.throws(() => loadConfig({ TELEGRAPH_HOME: home(), TELEGRAPH_MAX_BUDGET_USDC: "0.26" }), /whole number/);
   assert.throws(() => loadConfig({ TELEGRAPH_HOME: home(), TELEGRAPH_MAX_BUDGET_USDC: "-1" }));
+});
+
+test("an agent's max_budget_usd caps one ask, holds only that much, and never raises the user's budget", async () => {
+  const reply = { result: { result: { ok: true }, cost_usd: 0.01, fulfillment: { status: "complete" } }, receipt: {} };
+  const api = fakeApi([[200, reply], [200, reply]]);
+  try {
+    const cfg = keyCfg();
+    const acct = new AnjomanApi("http://api.test", KEY, cfg);
+    await acct.askAuto({ query: "BTC price" }, 0.05);
+    assert.equal(api.calls[0].body.maxBudgetUsd, 0.05, "the agent's lower cap is sent");
+    await acct.askAuto({ query: "ETH price" }, 5);
+    assert.equal(api.calls[1].body.maxBudgetUsd, 0.26, "a higher cap never raises the user's budget");
+  } finally {
+    api.restore();
+  }
+  assert.equal(capped({ maxBudgetUsdc: 260000 }, 0.05).maxBudgetUsdc, 50000, "wallet mode: the same cap");
+  assert.equal(capped({ maxBudgetUsdc: 260000 }, 5).maxBudgetUsdc, 260000);
+  assert.equal(capped({ maxBudgetUsdc: 260000 }).maxBudgetUsdc, 260000, "no cap: unchanged");
 });
 
 test("a routed ask sends max_budget_usdc, capped by the per-ask limit, and none when it is 0", () => {
