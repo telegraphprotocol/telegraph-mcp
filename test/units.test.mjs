@@ -991,6 +991,7 @@ test("a call that never left this machine can be sent again as soon as the netwo
   } finally {
     globalThis.fetch = original;
   }
+});
 
 test("the release version is the same in every file, and a release file out of step fails the check", async () => {
   const { spawnSync } = await import("node:child_process");
