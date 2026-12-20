@@ -1,0 +1,81 @@
+Base: `main` @ `807f931` (#28 merged). Releases are published from CI, from the merged version bump, with npm provenance, a checked Claude Desktop bundle and the MCP Registry entry. Nothing is published from anyone's computer any more.
+
+## 1. Problem
+
+1. **Releases are published by hand from a laptop.** npm 2.4.0 to 2.4.3 were published with a shared account token. None has npm provenance, so nobody can check which commit a version came from. 2.4.3 was cut before #28 merged, so the spend fixes on `main` are unpublished.
+2. **The MCP Registry is behind.** `io.github.telegraphprotocol/telegraph` shows 2.4.1. `PUBLISHING.md` tells people to run `mcp-publisher login github`, which cannot publish under an organisation namespace, so only someone who knows the workaround can update it.
+3. **The Claude Desktop bundle has no checksum.** `telegraph.mcpb` is uploaded by hand with `--clobber`, which can replace a released file, and nothing checks that the bundle starts.
+4. **Versions drift.** The version lives in `package.json`, `package-lock.json`, `server.json` (twice) and `manifest.json`, and nothing checks they agree.
+5. **No recovery path.** There is no written way to finish a half-done release or point `latest` back at a good version, and no Dependabot.
+
+## 2. Fix
+
+- **`.github/workflows/release.yml`** (new). It runs when a push to `main` changes the version in `package.json`, or when started by hand on `main`:
+  - `build`: version check, `npm ci`, tests, `npm audit` (fails on critical only), `npm pack`, installs the tarball in an empty folder and checks it reports the version and 8 tools over stdio, free-tool smoke test, builds `telegraph.mcpb` from runtime dependencies only, starts the server from inside the bundle, writes `SHA256SUMS`.
+  - `npm`: Trusted Publishing (OIDC, no token), `--provenance`, to `next` first, then waits for the attestation and moves `latest` (stable versions only). A version that is already on npm is skipped, never overwritten.
+  - `github_release`: creates `v<version>` with `telegraph.mcpb` and `SHA256SUMS`, attests the bundle, and checks that `releases/latest/download/telegraph.mcpb` (the Anjoman card's link) serves the same bytes. A release that already has the bundle is left alone.
+  - `registry`: downloads a pinned `mcp-publisher` (v1.8.34), verifies its sigstore signature, checks `server.json` names this server, `validate`, `login github-oidc`, `publish --skip-existing`, then checks the live entry points at this package with stdio and marks the key as secret. Stable versions only.
+  - `rollback`: started by hand with `rollback_to=<version>`, it moves npm `latest` to an already published version. It publishes and deletes nothing. It is in this file because npm trusts one workflow file.
+  - `report`: a row per channel on the run summary; on a failure, one issue `Release v<version> failed`.
+  - One `concurrency: release` group, no cancelling. Least-privilege `permissions` per job. Every action pinned by commit.
+- **`scripts/version.mjs`** (new): checks the six version fields agree and `mcpName`/`identifier` match; `--set <version>` writes them all.
+- **`.github/workflows/ci.yml`**: read-only token, actions pinned, runs the version check, new `audit` job (manifest validation, `npm audit`).
+- **`.github/dependabot.yml`** (new): npm weekly (minor and patch grouped) and GitHub Actions weekly.
+- **`package.json`**: `publishConfig` with public access and provenance. **`manifest.json`**: reformatted by `version.mjs`, no value changed. **`.mcpbignore`**: keeps docs, CI files and build output out of the bundle. **`glama.json`** (new): for the Glama claim.
+- **`PUBLISHING.md`** rewritten: how to release, verify, the one-time npm and GitHub setup, permissions, recovery, common failures, why the interactive registry login does not work for us. **`DISTRIBUTION.md`** (new): one identity for every listing and the state of each channel on 20 Dec.
+
+## 3. Flow
+
+```mermaid
+flowchart TD
+  subgraph Before
+    A1[Version bump merged] --> A2[Someone runs npm publish on a laptop with a shared token]
+    A2 --> A3[npm: no provenance]
+    A1 --> A4[Someone uploads telegraph.mcpb by hand, --clobber]
+    A1 --> A5[Registry: needs an owner who knows the workaround, so it stays on 2.4.1]
+  end
+  subgraph After
+    B1[Version bump merged to main] --> B2{Version changed?}
+    B2 -- no --> B0[Nothing published]
+    B2 -- yes --> B3[build: tests, pack, install check, bundle start check, SHA256SUMS]
+    B3 --> B4[npm: OIDC + provenance, next then latest, skip if published]
+    B4 --> B5[GitHub release: mcpb + SHA256SUMS + attestation, skip if present]
+    B4 --> B6[Registry: verified mcp-publisher, github-oidc, skip-existing]
+    B5 --> B7[report: summary, issue on failure]
+    B6 --> B7
+  end
+```
+
+## 4. Requirements
+
+- Publish only from reviewed code on `main`; the approved release PR is the approval to publish.
+- npm Trusted Publishing with provenance; no publish token stored anywhere.
+- Registry via `mcp-publisher login github-oidc` with a pinned, signature-verified binary.
+- `.mcpb` and SHA-256 checksums on the GitHub release.
+- Safe to rerun: never overwrite a published version; bounded waits; one release at a time; a failure notice; a rollback that publishes nothing.
+- Least-privilege permissions, pinned actions, Dependabot.
+- `PUBLISHING.md` fixed (interactive GitHub auth and the organisation namespace).
+
+## 5. Tests
+
+- `the release version is the same in every file, and a release file out of step fails the check` (new, `test/units.test.mjs`): fails if `version.mjs` misses a stale file or `--set` misses a place, or touches a dependency's version.
+- Full suite: 91 tests, 91 pass.
+
+## 6. Tested at
+
+- Commit `a2b44dd`, macOS (Apple silicon), Node 22, real build.
+- `npm test`: 91/91 pass. `node scripts/version.mjs`: prints 2.4.3.
+- Built the bundle as the workflow does (`npm prune --omit=dev`, `mcpb validate`, `mcpb pack` with 2.1.2) and ran the new "start the server from inside the bundle" step on it: `bundle starts: 2.4.3, 8 tools`; with the expected version changed to 9.9.9 it fails with `the bundle reports 2.4.3`.
+- All workflow and Dependabot files parse as YAML. Every pinned action commit exists on its repository; npm 12.2.3, `@anthropic-ai/mcpb` 2.1.2 and `mcp-publisher` v1.8.34 (with `.sigstore.json`) exist; v1.8.34 has `--skip-existing`. The registry API path and entry shape the check reads match the live entry.
+- /code-review on the branch: 4 findings (release ran again on a dependency bump; such a rerun moved `latest` back over a rollback; a separate rollback file could not use npm OIDC; a hand-started run was not limited to `main`), all fixed in `a2b44dd`.
+- **Not run:** the workflows themselves (they need the setup below), actionlint, a real publish.
+
+## 7. Rollout
+
+1. npm org owner: on the package's Trusted publishing settings, add GitHub Actions with `telegraphprotocol` / `telegraph-mcp` / `release.yml` / environment `release`, tick npm publish and npm dist-tag.
+2. GitHub admin: environment `release` limited to `main` (a required reviewer if wanted), a tag ruleset for `v*`, secret scanning with push protection, Dependabot alerts.
+3. Merge this PR. It does not change the version, so nothing is published.
+4. Merge the next release PR (2.4.4, #30). The workflow publishes it to npm, GitHub and the Registry. Watch the run.
+5. Once a release has worked: turn on "disallow tokens" on npm and revoke the old publish token.
+
+No node, backend or contract change. No smart-contract changes.
