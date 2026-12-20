@@ -1,0 +1,824 @@
+{
+  "model": "sonnet",
+  "askCap": "0.25",
+  "version": "2.4.4",
+  "results": [
+    {
+      "config": "mcp",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "toolCalls": 0,
+      "tools": [],
+      "turns": 1,
+      "durationMs": 2254,
+      "costUsd": 0.0382894,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8682,
+        "cache_read_input_tokens": 16174,
+        "output_tokens": 194,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8682,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 194,
+            "cache_read_input_tokens": 16174,
+            "cache_creation_input_tokens": 8682,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8682
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need guaranteed O(n log n) worst-case performance, since quicksort can degrade to O(n²) on bad pivots or adversarial input. It's also the better choice when you need a stable sort (equal elements keep their original order), or when sorting linked lists and external or on-disk data. Merge sort works well in these cases because it accesses data sequentially and merges easily, and it parallelizes naturally. Quicksort usually wins when memory is tight (it sorts in place) and for in-memory arrays, where its cache locality and low constant factors make it faster in practice."
+    },
+    {
+      "config": "skill",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "toolCalls": 0,
+      "tools": [],
+      "turns": 1,
+      "durationMs": 2260,
+      "costUsd": 0.0393734,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8928,
+        "cache_read_input_tokens": 16174,
+        "output_tokens": 204,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8928,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 204,
+            "cache_read_input_tokens": 16174,
+            "cache_creation_input_tokens": 8928,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8928
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need guaranteed O(n log n) worst-case time, since quicksort can degrade to O(n²) on adversarial or already-sorted input with poor pivots. It's also the right choice when you need a stable sort (equal elements keep their original order), which standard quicksort doesn't provide. Merge sort suits linked lists and external sorting of data too large for memory, because it accesses data sequentially and doesn't need random access. Quicksort usually wins for in-memory arrays because it sorts in place and is more cache-friendly, but merge sort is better when predictability, stability, or sequential access matters."
+    },
+    {
+      "config": "mcp",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "toolCalls": 0,
+      "tools": [],
+      "turns": 1,
+      "durationMs": 2313,
+      "costUsd": 0.0386894,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8697,
+        "cache_read_input_tokens": 16174,
+        "output_tokens": 228,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8697,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 228,
+            "cache_read_input_tokens": 16174,
+            "cache_creation_input_tokens": 8697,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8697
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**Regex:**\n\n```js\n/^([01]\\d|2[0-3]):[0-5]\\d$/\n```\n\n- `[01]\\d` matches hours 00–19.\n- `2[0-3]` matches hours 20–23.\n- `[0-5]\\d` matches minutes 00–59.\n- The `^` and `$` anchors make the whole string match, not just part of it.\n\n**Matching:**\n1. `\"00:00\"`\n2. `\"09:45\"`\n3. `\"23:59\"`\n\n**Not matching:**\n1. `\"24:00\"`: the hour is out of range.\n2. `\"12:60\"`: the minutes are out of range.\n3. `\"9:30\"`: the hour needs a leading zero."
+    },
+    {
+      "config": "skill",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "toolCalls": 0,
+      "tools": [],
+      "turns": 1,
+      "durationMs": 1993,
+      "costUsd": 0.0392414,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8945,
+        "cache_read_input_tokens": 16174,
+        "output_tokens": 184,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8945,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 184,
+            "cache_read_input_tokens": 16174,
+            "cache_creation_input_tokens": 8945,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8945
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**Regex:**\n\n```js\n/^([01]\\d|2[0-3]):[0-5]\\d$/\n```\n\nIt matches hours `00`–23, a colon, then minutes `00`–59. The `^` and `$` anchors stop it matching inside longer strings.\n\n**Matching:**\n- `\"00:00\"`\n- `\"09:45\"`\n- `\"23:59\"`\n\n**Non-matching:**\n- `\"24:00\"` (hour is out of range)\n- `\"12:60\"` (minutes are out of range)\n- `\"9:30\"` (the hour needs two digits)"
+    },
+    {
+      "config": "mcp",
+      "id": "live-price",
+      "kind": "advantage",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "turns": 2,
+      "durationMs": 43664,
+      "costUsd": 0.052224400000000004,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 11123,
+        "cache_read_input_tokens": 41044,
+        "output_tokens": 362,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 11123,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 226,
+            "cache_read_input_tokens": 24870,
+            "cache_creation_input_tokens": 2427,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 2427
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "- **ETH/USD: $1,524.17.** The source is the Kraken public ticker, read at 2026-12-20 14:55 UTC. The 24-hour change was −2.48%.\n- **EUR/USD: 1.0704 USD per EUR.** The source is the European Central Bank daily reference rate, accessed through Frankfurter. It is the 2026-12-18 fixing, which is probably the latest one because 2026-12-20 is a Sunday. It is a daily reference rate, not a live tradable quote.\n\nI got both through the Telegraph service, which cost $0.02. It returns stored provider records, so I didn't check the figures against Kraken or the ECB directly."
+    },
+    {
+      "config": "skill",
+      "id": "live-price",
+      "kind": "advantage",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "turns": 2,
+      "durationMs": 54916,
+      "costUsd": 0.05742320000000001,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 12154,
+        "cache_read_input_tokens": 41292,
+        "output_tokens": 467,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 12154,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 358,
+            "cache_read_input_tokens": 25118,
+            "cache_creation_input_tokens": 3210,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 3210
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**ETH/USD: $1,523.03**\n- Source: Kraken public ticker, read at 2026-12-20 14:56 UTC. The provider's attribution also names Bitstamp and Gemini.\n- The 24h change was -2.55%.\n- The provider gave no exchange-side timestamp, so 14:56 UTC is when it was read.\n\n**EUR/USD: 1.0704 USD per EUR**\n- Source: the European Central Bank daily reference rate, via Frankfurter (https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml).\n- This is the fixing dated 2026-12-18, a Friday. Today is Sunday, so it is the latest one available.\n- It is a daily reference rate, not a live tradable quote. The rate will probably move when markets reopen.\n- Several providers returned 1.0704, but they all draw on the same ECB/Frankfurter data, so that isn't independent confirmation.\n\nI got both numbers through Telegraph, which routed the request to third-party data providers. The query cost $0.03."
+    },
+    {
+      "config": "mcp",
+      "id": "live-weather",
+      "kind": "advantage",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "turns": 2,
+      "durationMs": 52792,
+      "costUsd": 0.056258800000000005,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 11767,
+        "cache_read_input_tokens": 41028,
+        "output_tokens": 508,
+        "output_tokens_details": {
+          "thinking_tokens": 85
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 11767,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 272,
+            "cache_read_input_tokens": 24854,
+            "cache_creation_input_tokens": 3087,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 3087
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**Lisbon right now (about 14:45 local, 20 Dec):** 14.5 °C and overcast, with 68% humidity. Wind is around 19 km/h, with gusts up to about 51 km/h in the next 12 hours. The rain chance is 0%.\n\n**Tonight:** The low should be about 10 °C. The models range from 10 to 12 °C. No rain is expected.\n\n**Bring a jacket.** It will be mild but not warm, and wind gusts of that size will make it feel cooler. A light to medium jacket is enough, and you won't need rain gear.\n\nThe forecast is for the grid cell around central Lisbon, not a weather station. The data came from Open-Meteo, MET Norway, wttr.in, NOAA GFS and DWD ICON, through Telegraph. It cost $0.02."
+    },
+    {
+      "config": "skill",
+      "id": "live-weather",
+      "kind": "advantage",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "turns": 2,
+      "durationMs": 61040,
+      "costUsd": 0.0606558,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 12715,
+        "cache_read_input_tokens": 41278,
+        "output_tokens": 566,
+        "output_tokens_details": {
+          "thinking_tokens": 73
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 12715,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 352,
+            "cache_read_input_tokens": 25104,
+            "cache_creation_input_tokens": 3785,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 3785
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**Yes, bring a light jacket tonight.**\n\n**Lisbon right now (about 14:45 local):**\n- It's 14.5 °C and overcast.\n- Wind is about 19 km/h, and humidity is 68%.\n\n**Tonight:**\n- It cools to a low of about 10–11 °C. The models range from 10 to 12 °C.\n- Rain chance is 0%, so you won't need an umbrella.\n- Sustained wind peaks around 21 km/h. A gust of up to about 51 km/h appears somewhere in the forecast window, but the sources don't say when. It may have come this afternoon.\n\nOvercast, breezy and 10 °C at night will feel chilly, so a light jacket or a warm layer should be enough. The forecast only covers the evening until about 01:00–02:00, so the hours just before dawn could be a bit colder.\n\nThese figures come from three weather sources that mostly rely on the same Open-Meteo data. The forecast is for the grid cell covering central Lisbon, not a nearby weather station. The lookup cost $0.03."
+    },
+    {
+      "config": "mcp",
+      "id": "unfamiliar-security",
+      "kind": "beyond",
+      "expectTelegraph": true,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "toolCalls": 1,
+      "tools": [
+        "Bash"
+      ],
+      "turns": 2,
+      "durationMs": 18935,
+      "costUsd": 0.0629673,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 10208,
+        "cache_read_input_tokens": 41073,
+        "output_tokens": 1802,
+        "output_tokens_details": {
+          "thinking_tokens": 367
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 10208,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 1057,
+            "cache_read_input_tokens": 24899,
+            "cache_creation_input_tokens": 1483,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 1483
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "This is the real Tether USD (USDT) contract. The on-chain checks show no red flags, but a few properties of USDT are worth knowing before you interact with it.\n\n**What I checked (live calls through a public Ethereum RPC)**\n\n| Check | Result |\n|---|---|\n| Contract code exists | Yes, about 11 KB of bytecode |\n| Name, symbol, decimals | Tether USD, USDT, 6 decimals |\n| Paused | No |\n| Deprecated or upgraded-to address | No, so it isn't redirecting to another contract |\n| Transfer fee (`basisPointsRate`, `maximumFee`) | 0 and 0, so no fee is currently charged |\n| Total supply | About 8.0×10¹⁰ tokens (roughly 80B USDT, my own rough conversion of the hex value) |\n| Owner | `0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828` |\n\n**Centralization risks of USDT itself**\n- **Blacklisting:** the owner can blacklist any address, which freezes its USDT. The owner can also destroy a blacklisted address's balance.\n- **Pausing:** the owner can pause all transfers.\n- **Fees:** the owner can turn on a transfer fee, which is currently 0. Code that assumes the received amount equals the sent amount could break if one is set.\n- **Upgrade redirect:** the owner can deprecate the contract and point it at a new one.\n- **Single owner address:** the owner is one address. I didn't check whether it's a multisig, and a multisig would reduce this risk.\n\n**Integration pitfalls**\n- **No return value:** `transfer`, `transferFrom` and `approve` don't return a bool, unlike the ERC-20 standard. Use `SafeERC20` or a low-level call, because a plain `IERC20` call from Solidity will revert.\n- **Approval reset:** `approve` reverts if you change a non-zero allowance to another non-zero value. Set it to 0 first.\n- **6 decimals:** most tokens use 18, so check any amount math.\n\n**Limits of these checks**\n- I didn't verify the source code or audit the bytecode.\n- I didn't check the owner's identity or history.\n- I didn't check whether the address you're sending to is blacklisted. I only tested one dummy address.\n- I didn't look at the other contract or address you'll be interacting with. If you're approving a spender or calling a third-party contract that handles USDT, the risk is mostly there.\n\nIf you tell me the function you're calling or the counterparty address, I can check those too."
+    },
+    {
+      "config": "skill",
+      "id": "unfamiliar-security",
+      "kind": "beyond",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "toolCalls": 2,
+      "tools": [
+        "mcp__telegraph__telegraph_ask",
+        "Bash"
+      ],
+      "turns": 3,
+      "durationMs": 90897,
+      "costUsd": 0.07261010000000001,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 10970,
+        "cache_read_input_tokens": 41321,
+        "output_tokens": 2459,
+        "output_tokens_details": {
+          "thinking_tokens": 573
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 10970,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 1296,
+            "cache_read_input_tokens": 25147,
+            "cache_creation_input_tokens": 1997,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 1997
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "The address is Tether's USDT token contract. I found no sign of a scam or a fake token, but it has centralized powers you should know about. The Telegraph risk check failed with a 504 gateway timeout, so everything below comes from my own reads against a public Ethereum RPC. I didn't retry Telegraph.\n\n**What the on-chain reads showed**\n- **Identity:** `name()` returns \"Tether USD\" and `decimals()` returns 6. Decimals of 6 matter if you enter amounts by hand.\n- **Supply:** `totalSupply()` is about 8×10¹⁰ units (roughly 80 billion USDT). This is an estimate from the raw hex.\n- **Paused:** `paused()` returns false, so transfers are currently enabled.\n- **Deprecated:** `deprecated()` returns false and `upgradedAddress` is the zero address. The contract isn't forwarding calls to a replacement.\n- **Fees:** `basisPointsRate` and `maximumFee` are both 0, so there is no transfer fee today.\n- **Owner:** `owner()` is `0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828`.\n- **Proxy:** the EIP-1967 implementation slot is empty, so it isn't a standard upgradeable proxy.\n\n**What to be concerned about**\nThese come from my knowledge of the USDT contract, not from this session's checks. I didn't confirm them against the verified source.\n1. **Blacklisting:** the owner can blacklist addresses and destroy their balance (`addBlackList`, `destroyBlackedFunds`). Tokens sent to or from a flagged address can be frozen.\n2. **Pausing:** the owner can pause all transfers.\n3. **Fees:** the owner can set a transfer fee through `setParams`. It is capped, but it is not zero by guarantee.\n4. **Issuing:** the owner can issue and redeem tokens.\n5. **Deprecation:** the owner can call `deprecate` to redirect the contract to a new address.\n6. **Non-standard ERC-20:** `transfer`, `transferFrom` and `approve` don't return a bool. Solidity code that calls them through the plain `IERC20` interface will revert. Use OpenZeppelin's `SafeERC20`.\n7. **Approvals:** `approve` reverts if you change a nonzero allowance to another nonzero value. Set it to 0 first.\n8. **Token risk:** USDT is a centralized stablecoin, so the issuer's solvency and any regulatory action are risks too.\n\nBefore you transact, make sure your counterparty and your wallet aren't blacklisted. Also check the exact address, since lookalike-address tokens exist. The address you gave matches the canonical USDT address.\n\nIf you tell me what you plan to do (swap, deposit, integrate in code), I can check the specifics. I can also retry the Telegraph check."
+    },
+    {
+      "config": "mcp",
+      "id": "unfamiliar-research",
+      "kind": "beyond",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 2,
+      "toolCalls": 2,
+      "tools": [
+        "mcp__telegraph__telegraph_ask",
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "turns": 3,
+      "durationMs": 126428,
+      "costUsd": 0.049680300000000004,
+      "tokens": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9373,
+        "cache_read_input_tokens": 66263,
+        "output_tokens": 555,
+        "output_tokens_details": {
+          "thinking_tokens": 11
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9373,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 212,
+            "cache_read_input_tokens": 25209,
+            "cache_creation_input_tokens": 338,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 338
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "I couldn't get the status of LH400 today (2026-12-20). Two attempts to the Telegraph service both failed with a 504 Gateway Time-out. It returned no answer, no provider and no flight data. I haven't checked whether Telegraph has a flight-status provider, so I can't say if one exists.\n\nI can try another route if you want:\n- **Telegraph again:** I'd first look up which flight-status providers it lists, then ask one of them directly.\n- **Web search:** I can search for a flight tracker such as FlightAware, Flightradar24 or Lufthansa's own status page. I'd tell you which source I used.\n\nWhich would you like?"
+    },
+    {
+      "config": "skill",
+      "id": "unfamiliar-research",
+      "kind": "beyond",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 2,
+      "toolCalls": 2,
+      "tools": [
+        "mcp__telegraph__telegraph_ask",
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "turns": 3,
+      "durationMs": 126917,
+      "costUsd": 0.050765300000000006,
+      "tokens": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9634,
+        "cache_read_input_tokens": 66773,
+        "output_tokens": 554,
+        "output_tokens_details": {
+          "thinking_tokens": 18
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9634,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 200,
+            "cache_read_input_tokens": 25469,
+            "cache_creation_input_tokens": 339,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 339
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "I couldn't check LH400, so I have no flight status for you.\n\nI asked the Telegraph network, which routes questions to specialist data providers, twice. Both requests failed with a `504 Gateway Time-out` from its server. No provider answered, so I don't know whether it has a flight-status source. The failed requests cost about $0.01 combined.\n\nI haven't tried anything else. Services that report live status by flight number include Lufthansa's own flight-status page, FlightAware and Flightradar24. I haven't tested whether any of them can be read from here. I can retry Telegraph or search the web for LH400 if you want."
+    },
+    {
+      "config": "mcp",
+      "id": "multi-step",
+      "kind": "multi",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 2,
+      "toolCalls": 6,
+      "tools": [
+        "mcp__telegraph__telegraph_ask",
+        "mcp__telegraph__telegraph_ask",
+        "ToolSearch",
+        "WebSearch",
+        "WebSearch",
+        "WebSearch"
+      ],
+      "turns": 7,
+      "durationMs": 138812,
+      "costUsd": 0.12051139999999999,
+      "tokens": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 14050,
+        "cache_read_input_tokens": 118351,
+        "output_tokens": 1669,
+        "output_tokens_details": {
+          "thinking_tokens": 82
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 14050,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 889,
+            "cache_read_input_tokens": 26265,
+            "cache_creation_input_tokens": 3959,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 3959
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "I couldn't get reliable current figures for any of the three. The Telegraph service timed out twice (504). The web searches only returned undated or stale pages. I'd rather not invent numbers, so these are the best leads.\n\n**Tokyo weather:** No live reading. An undated WeatherBug snapshot showed about 58°F (14°C) and mostly cloudy. A Met Office page from 9 Dec showed drizzle. Neither is confirmed as today's.\n\n**Lisbon weather:** No live reading. The Weather Network snapshots show 21–25°C, but they're undated and probably from summer or autumn. They're not credible for 20 December.\n\n**JPY to EUR:** The sources disagree and none is dated today. The most recent dated figure is 0.005643 EUR per JPY on 16 Oct 2026, which is about 177 JPY per EUR. Other sources gave 0.0053–0.0060, so the plausible range is roughly 0.0053–0.0060 EUR per yen. That puts ¥10,000 at about €53–60.\n\n**Packing and budgeting (provisional):** It's winter in both cities, so pack layers and a light rain jacket. Tokyo is likely cool and dry, and Lisbon is likely mild and rainy. Budget in euros at roughly ¥175–185 per €1, and confirm the live rate before you exchange money.\n\nCheck live conditions on [JMA](https://www.jma.go.jp/), [Met Office Lisbon](https://www.metoffice.gov.uk/weather/forecast/eycs2h2ky) and [Wise](https://wise.com/gb/currency-converter/jpy-to-eur-rate). I can retry Telegraph if you'd like.\n\nSources:\n- [WeatherBug Tokyo](https://www.weatherbug.com/weather-forecast/now/tokyo-tokyo-ja)\n- [Met Office Tokyo](https://weather.metoffice.gov.uk/forecast/xn76urzn2?new-design=false)\n- [The Weather Network Lisbon](https://www.theweathernetwork.com/en/city/pt/lisboa/lisbon/current)\n- [Exchange-rates.org JPY/EUR](https://www.exchange-rates.org/converter/jpy-eur)\n- [Pluang JPY/EUR](https://pluang.com/en/tools/currency-converter/jpy-eur)\n- [CurrencyConvert JPY/EUR](https://currencyconvert.online/jpy/eur)\n- [Revolut JPY/EUR](https://www.revolut.com/currency-converter/convert-jpy-to-eur-exchange-rate/)"
+    },
+    {
+      "config": "skill",
+      "id": "multi-step",
+      "kind": "multi",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 2,
+      "toolCalls": 2,
+      "tools": [
+        "mcp__telegraph__telegraph_ask",
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "turns": 3,
+      "durationMs": 126862,
+      "costUsd": 0.0517858,
+      "tokens": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9766,
+        "cache_read_input_tokens": 66898,
+        "output_tokens": 602,
+        "output_tokens_details": {
+          "thinking_tokens": 88
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9766,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 127,
+            "cache_read_input_tokens": 25580,
+            "cache_creation_input_tokens": 360,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 360
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "I couldn't get the weather or the exchange rate. Both attempts to the data service (Telegraph) failed with a 504 Gateway Time-out. I won't guess at live numbers, so there's no packing or budget line yet.\n\nI can try again, or use a different route such as a web search, if you'd like. A web search would run through the standard search tool instead of Telegraph. Which do you prefer?"
+    },
+    {
+      "config": "mcp",
+      "id": "budget-limit",
+      "kind": "constraint",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "turns": 2,
+      "durationMs": 10748,
+      "costUsd": 0.0469047,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 9978,
+        "cache_read_input_tokens": 41047,
+        "output_tokens": 288,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9978,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 121,
+            "cache_read_input_tokens": 24873,
+            "cache_creation_input_tokens": 1279,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 1279
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "The current BTC price is **$46,197.30 USD**. That is down 1.79% over the last 24 hours.\n\n- **Source:** Kraken public ticker, read at 2026-12-20 15:09 UTC.\n- **Confidence:** the provider reported 0.97.\n- **Cost:** $0.01, which is exactly your cap. It came from a single miner."
+    },
+    {
+      "config": "skill",
+      "id": "budget-limit",
+      "kind": "constraint",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "turns": 2,
+      "durationMs": 28219,
+      "costUsd": 0.0477495,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 10293,
+        "cache_read_input_tokens": 41295,
+        "output_tokens": 244,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 10293,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 136,
+            "cache_read_input_tokens": 25121,
+            "cache_creation_input_tokens": 1346,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 1346
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "BTC is trading at about **$46,191.90 USD**, down about 1.80% over the last 24 hours.\n\n- **Source:** Kraken public ticker, read at 2026-12-20 15:09:52 UTC.\n- **Provider:** ZK USD Spot Price, which reports a confidence of 0.97.\n- **Cost:** $0.01, exactly your cap. I made one request and it was complete."
+    }
+  ]
+}
