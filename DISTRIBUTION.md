@@ -11,7 +11,7 @@ Where Telegraph MCP and the Anjoman skill are published, how each listing is kep
 | Repository | `https://github.com/telegraphprotocol/telegraph-mcp` |
 | Website | `https://anjoman.ai` |
 | Title | Telegraph Protocol |
-| Description | Live prices, FX, weather, search, security and code review from ranked providers, paid per answer. |
+| Description | the `description` in `server.json` |
 | Install | `npx -y @telegraphprotocol/telegraph-protocol-mcp@latest` |
 | Transport | stdio today; Streamable HTTP once a hosted address exists |
 | Authentication | an Anjoman API key (`TELEGRAPH_API_KEY`), or a local wallet |
@@ -21,17 +21,17 @@ every listing.
 
 ## Channels
 
-Checked 17 December 2026.
+Checked 20 December 2026.
 
 | Channel | Listing | How it updates | State |
 |---|---|---|---|
-| **npm** | [package](https://www.npmjs.com/package/@telegraphprotocol/telegraph-protocol-mcp) | release workflow, OIDC | `latest` 2.4.1, 1,278 downloads in 30 days. Provenance starts with the first automated release |
-| **MCP Registry** | `io.github.telegraphprotocol/telegraph` | release workflow, OIDC | **stale: 1.0.0, pointing at the old unscoped package.** The first automated stable release replaces it |
-| **GitHub release** | [releases](https://github.com/telegraphprotocol/telegraph-mcp/releases) | release workflow | v2.4.1 with `telegraph.mcpb`. Checksums and attestation start with the first automated release |
+| **npm** | [package](https://www.npmjs.com/package/@telegraphprotocol/telegraph-protocol-mcp) | release workflow, OIDC | `latest` 2.4.3, no provenance. Provenance starts with the first automated release |
+| **MCP Registry** | `io.github.telegraphprotocol/telegraph` | release workflow, OIDC | **stale: 2.4.1** (also an old 1.0.0). The first automated stable release brings it up to date |
+| **GitHub release** | [releases](https://github.com/telegraphprotocol/telegraph-mcp/releases) | release workflow | v2.4.3 with `telegraph.mcpb`. Checksums and attestation start with the first automated release |
 | **Claude Desktop** | the card on [Anjoman Integrations](https://anjoman.ai/dashboard/integrations) | downloads `releases/latest/download/telegraph.mcpb` | works; a stable release checks that link serves the bundle it built |
-| **Anjoman Integrations** | 11 cards plus the skill | the anjoman repository | every card runs `@latest` |
+| **Anjoman Integrations** | 11 cards plus the skill | the anjoman repository | the cards install `@^2.1.0`, which resolves to the newest published version |
 | **GitHub MCP registry / VS Code gallery / PulseMCP** | — | they read the official registry | nothing to submit. They follow once the registry entry is current. PulseMCP has submissions closed |
-| **Glama** | [glama.ai](https://glama.ai/mcp/servers) | `glama.json` in the repository, then claim the server | `glama.json` added; **not yet claimed** |
+| **Glama** | [glama.ai](https://glama.ai/mcp/servers) | `glama.json` in the repository, then claim the server | listed as official with A licence, A quality, B maintenance; **not yet claimed**, and its short description is out of date |
 | **Docker MCP Catalog** | — | pull request to `docker/mcp-registry` with `servers/<name>/server.yaml` | **not submitted.** We already ship a Dockerfile |
 | **Cline marketplace** | — | an issue on `cline/mcp-marketplace` with a 400×400 logo | **not submitted** |
 | **mcpservers.org** | — | a form; free with review, or paid for a faster one | **not submitted** |
@@ -39,7 +39,8 @@ Checked 17 December 2026.
 | **Cursor directory** | — | unknown | **not checked** |
 | **mcp.so** | — | paid submission ($69) | not planned unless the team wants it |
 | **Claude and ChatGPT directories** | — | remote servers only | parked: needs the hosted server, and they do not allow money transfers |
-| **skills.sh** (Anjoman skill) | [repo page](https://skills.sh/telegraphprotocol/telegraph-mcp) | listed from installs made with the skills CLI | no submission step; `skills.sh.json` groups it |
+| **skills.sh** (Anjoman skill) | [repo page](https://skills.sh/telegraphprotocol/telegraph-mcp) | listed from installs made with the skills CLI | no submission step; `skills.sh.json` groups it. Still shows the removed `telegraph` skill |
+| **LobeHub** | [listing](https://lobehub.com/mcp/telegraphprotocol-telegraph-mcp) | its own publish flow, or a claim | **out of date:** named `@telegraph/mcp-server`, with the old wallet settings |
 | **ClawHub** (Anjoman skill) | — | `clawhub skill publish` | **not published.** `submissions/openclaw/README.md` is the playbook |
 
 ## Rules for any new listing
@@ -53,9 +54,9 @@ Checked 17 December 2026.
 
 ## Open
 
-- The registry entry is still 1.0.0 until the first automated stable release.
+- The registry entry stays on 2.4.1 until the first automated stable release.
 - Glama needs the claim flow run by a maintainer.
-- The repository has no description, topics or homepage. Several directories rank on those, and it has 2 stars.
+- The repository has no description, topics or homepage. Several directories rank on those, and it has 5 stars.
 - The old unscoped npm package `telegraph-protocol-mcp` (1.0.0, a different owner) still appears in search. It should be
   deprecated so nobody installs it by mistake.
 - `submissions/openclaw/README.md` still describes the removed `telegraph` skill.

@@ -97,6 +97,23 @@ jobs:
           npx --yes "@anthropic-ai/mcpb@${MCPB_VERSION}" pack . telegraph.mcpb
           cp telegraph.mcpb artifacts/
 
+      - name: Start the server from inside the bundle
+        run: |
+          # What Claude Desktop runs after installing the bundle: its own files, nothing from this checkout.
+          work=$(mktemp -d) && cd "$work" && unzip -q "$GITHUB_WORKSPACE/telegraph.mcpb"
+          entry=$(node -p 'require("./manifest.json").server.entry_point')
+          init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+          printf '%s\n%s\n%s\n' "$init" '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            | TELEGRAPH_API_KEY="anjoman_$(printf 'o%.0s' $(seq 40))" node "$entry" 2>/dev/null \
+            | node -e '
+            const lines = require("fs").readFileSync(0, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+            const info = lines.find((m) => m.result?.serverInfo)?.result.serverInfo;
+            const tools = lines.find((m) => m.result?.tools)?.result.tools ?? [];
+            if (info?.version !== process.argv[1]) throw new Error(`the bundle reports ${info?.version}, not ${process.argv[1]}`);
+            if (tools.length !== 8) throw new Error(`the bundle lists ${tools.length} tools, expected 8`);
+            console.log(`bundle starts: ${info.version}, ${tools.length} tools`);
+          ' "${{ steps.v.outputs.version }}"
+
       - name: Checksums
         id: sums
         run: |
@@ -288,6 +305,8 @@ jobs:
               const p = (s.packages ?? [])[0] ?? {};
               if (p.identifier !== process.argv[2]) throw new Error(`the entry points at ${p.identifier}`);
               if (p.transport?.type !== "stdio") throw new Error(`transport is ${p.transport?.type}`);
+              const key = (p.environmentVariables ?? []).find((e) => e.name === "TELEGRAPH_API_KEY");
+              if (!key?.isSecret) throw new Error("the entry does not mark TELEGRAPH_API_KEY as a secret");
               console.log(`registry serves ${s.name} ${s.version} -> ${p.identifier}@${p.version} (${p.transport.type})`);
             ' "$version" "$PACKAGE" && exit 0
             echo "not visible yet ($i/20)"; sleep 15

@@ -160,7 +160,7 @@ So after a partial failure, fix the cause and rerun the workflow from the Action
 
 | What you see | What it means | What to do |
 |---|---|---|
-| npm job: `Unable to authenticate` or a 404 on publish | the trusted publisher config does not match: the workflow filename, repository, or environment is different, or it expired after 2 days | re-make the configuration exactly as above and rerun |
+| npm job: `Unable to authenticate` or a 404 on publish | the trusted publisher config does not match: the workflow filename, repository, or environment is different | re-make the configuration exactly as above and rerun |
 | npm job: publish works but `no provenance attestation` | the publish did not come from this workflow | check `id-token: write` is on the job and the runner is GitHub-hosted |
 | npm job: `latest did not move` | the **npm dist-tag** permission is not ticked | tick it and rerun; the publish itself is already done and will be skipped |
 | registry job: `You do not have permission to publish this server` | the OIDC namespace does not match the server name | the repository owner must be `telegraphprotocol`, which gives `io.github.telegraphprotocol/*` |
