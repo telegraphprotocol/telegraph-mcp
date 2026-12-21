@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -710,12 +710,15 @@ test("install gives the app the API key, and leaves the other servers alone", as
     const file = join(fakeHome, ".cursor", "mcp.json");
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify({ mcpServers: { other: { command: "x" } } }) + "\n");
+    writeFileSync(`${file}.bak`, "{}\n");
+    for (const f of [file, `${file}.bak`]) chmodSync(f, 0o644);
 
     process.env.TELEGRAPH_API_KEY = KEY;
     assert.equal(await runCli(["install", "cursor", "--yes"]), 0);
     const keyed = JSON.parse(readFileSync(file, "utf8"));
     assert.equal(keyed.mcpServers.telegraph.env.TELEGRAPH_API_KEY, KEY, "without the key the app cannot pay for anything");
     assert.deepEqual(keyed.mcpServers.other, { command: "x" }, "another server in the file is kept");
+    for (const f of [file, `${file}.bak`]) assert.equal(statSync(f).mode & 0o777, 0o600, `${f} can hold a key, so only its owner reads it`);
 
     delete process.env.TELEGRAPH_API_KEY;
     assert.equal(await runCli(["install", "cursor", "--yes"]), 0);

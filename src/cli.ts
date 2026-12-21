@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -254,6 +254,8 @@ async function install(io: Io, cfg: Config, which?: string): Promise<number> {
   mkdirSync(dirname(file), { recursive: true });
   const text = existsSync(file) ? readFileSync(file, "utf8") : "";
   if (text) copyFileSync(file, `${file}.bak`);
+  // writeFileSync's mode only counts for a new file, and either of these can hold an API key.
+  for (const f of [file, `${file}.bak`]) if (existsSync(f)) chmodSync(f, 0o600);
   const doc = text ? JSON.parse(text) : {};
   doc.mcpServers = { ...doc.mcpServers, telegraph: cfg.apiKey ? { ...SERVER, env: { TELEGRAPH_API_KEY: cfg.apiKey } } : SERVER };
   writeFileSync(file, JSON.stringify(doc, null, 2) + "\n", { mode: 0o600 });
