@@ -21,13 +21,13 @@ every listing.
 
 ## Channels
 
-Checked 20 December 2026.
+npm, the registry and the GitHub release were checked on 21 December 2026, the rest on 20 December.
 
 | Channel | Listing | How it updates | State |
 |---|---|---|---|
-| **npm** | [package](https://www.npmjs.com/package/@telegraphprotocol/telegraph-protocol-mcp) | release workflow, OIDC | `latest` 2.4.3, no provenance. Provenance starts with the first automated release |
-| **MCP Registry** | `io.github.telegraphprotocol/telegraph` | release workflow, OIDC | **stale: 2.4.1** (also an old 1.0.0). The first automated stable release brings it up to date |
-| **GitHub release** | [releases](https://github.com/telegraphprotocol/telegraph-mcp/releases) | release workflow | v2.4.3 with `telegraph.mcpb`. Checksums and attestation start with the first automated release |
+| **npm** | [package](https://www.npmjs.com/package/@telegraphprotocol/telegraph-protocol-mcp) | release workflow, OIDC | `latest` 2.4.4, no provenance. Provenance starts with the first automated release |
+| **MCP Registry** | `io.github.telegraphprotocol/telegraph` | release workflow, OIDC | 2.4.4, published by hand (also 2.4.1 and an old 1.0.0) |
+| **GitHub release** | [releases](https://github.com/telegraphprotocol/telegraph-mcp/releases) | release workflow | v2.4.4 with `telegraph.mcpb`. Checksums and attestation start with the first automated release |
 | **Claude Desktop** | the card on [Anjoman Integrations](https://anjoman.ai/dashboard/integrations) | downloads `releases/latest/download/telegraph.mcpb` | works; a stable release checks that link serves the bundle it built |
 | **Anjoman Integrations** | 11 cards plus the skill | the anjoman repository | the cards install `@^2.1.0`, which resolves to the newest published version |
 | **GitHub MCP registry / VS Code gallery / PulseMCP** | — | they read the official registry | nothing to submit. They follow once the registry entry is current. PulseMCP has submissions closed |
@@ -54,9 +54,7 @@ Checked 20 December 2026.
 
 ## Open
 
-- The registry entry stays on 2.4.1 until the first automated stable release.
 - Glama needs the claim flow run by a maintainer.
 - The repository has no description, topics or homepage. Several directories rank on those, and it has 5 stars.
 - The old unscoped npm package `telegraph-protocol-mcp` (1.0.0, a different owner) still appears in search. It should be
   deprecated so nobody installs it by mistake.
-- `submissions/openclaw/README.md` still describes the removed `telegraph` skill.

@@ -17,7 +17,7 @@ clawhub login
 clawhub skill publish skills/anjoman \
   --slug anjoman \
   --name "Anjoman" \
-  --version 0.4.0 \
+  --version 0.7.0 \
   --changelog "One ask path with a maximum budget per request" \
   --dry-run
 ```

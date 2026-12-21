@@ -110,7 +110,8 @@ Then:
 - tick **npm publish**. New configurations allow only staged publishing by default, and the release job publishes
   directly;
 - tick **npm dist-tag**, which the job needs to move `latest`. Publish permission does not include it;
-- **run a release within 2 days.** A new configuration that never publishes expires;
+- **run a release within 2 days.** A new configuration that never publishes expires, and a run that finds the version
+  already on npm publishes nothing;
 - once a release has worked, turn on **Require two-factor authentication and disallow tokens** and delete any publish
   token that still exists.
 
@@ -143,7 +144,7 @@ The workflow is safe to run again. Every channel asks first whether it already h
 
 - **npm:** if the version is published, it is left alone. A published version is never overwritten or unpublished.
 - **GitHub release:** if the release already carries `telegraph.mcpb`, nothing is replaced.
-- **MCP Registry:** `mcp-publisher publish --skip-existing`.
+- **MCP Registry:** if the version is there, it is left alone.
 
 So after a partial failure, fix the cause and rerun the workflow from the Actions tab. Channels already done report
 `skipped`, and only what failed is retried.
@@ -168,9 +169,10 @@ So after a partial failure, fix the cause and rerun the workflow from the Action
 | registry job: the entry never shows the version | npm was not serving the package yet when the registry checked | rerun; npm is already published and will be skipped |
 | the audit step fails | a **critical** advisory in a shipped dependency | `npm audit fix`, or raise it with the dependency; see the note below |
 
-**Interactive registry login does not work for us.** `mcp-publisher login github` cannot publish under an organisation
-namespace, whatever your role. Publishing is done by the workflow with `login github-oidc`. For a one-off from a
-terminal, an organisation **owner** can use `mcp-publisher login github --token <PAT>` with a PAT carrying `read:org`.
+**Your own registry login does not work.** `telegraphprotocol` is a GitHub user account, not an organisation, so
+`mcp-publisher login github` gives the `io.github.telegraphprotocol/*` namespace only to that account; anyone else gets a
+403. Publishing is done by the workflow with `login github-oidc`. For a one-off from a terminal, whoever holds the
+`telegraphprotocol` account signs in with it.
 
 ### Dependency advisories
 

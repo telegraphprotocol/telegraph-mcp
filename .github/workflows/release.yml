@@ -236,6 +236,8 @@ jobs:
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
+          # No checkout in this job, so gh has to be told which repository it works on.
+          GH_REPO: ${{ github.repository }}
         run: |
           tag="v${{ needs.build.outputs.version }}"
           flags=()
@@ -260,8 +262,9 @@ jobs:
         with:
           subject-path: artifacts/telegraph.mcpb
 
+      # Only a bundle this run uploaded: two builds of the same code are never byte-identical.
       - name: The link Anjoman uses serves this bundle
-        if: needs.build.outputs.prerelease == 'false'
+        if: needs.build.outputs.prerelease == 'false' && steps.release.outputs.state == 'published'
         run: |
           # Anjoman's Claude Desktop card downloads releases/latest/download/telegraph.mcpb.
           url=https://github.com/${{ github.repository }}/releases/latest/download/telegraph.mcpb
@@ -300,7 +303,7 @@ jobs:
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$archive"
           tar xzf "$archive" mcp-publisher
 
-      - name: Publish the server entry
+      - name: Publish the server entry, unless this version is already there
         id: publish
         run: |
           # The OIDC token may publish anything under io.github.telegraphprotocol/*, so the
@@ -308,10 +311,17 @@ jobs:
           grep -q '"name": "io.github.telegraphprotocol/telegraph"' server.json \
             || { echo "server.json does not name io.github.telegraphprotocol/telegraph"; exit 1; }
           ./mcp-publisher validate
-          # github-oidc, because an interactive login cannot publish under an organisation namespace.
+          # Not publish --skip-existing: it wants the stored entry identical to server.json, and the
+          # registry drops "isRequired": false, so every rerun would fail.
+          version="${{ needs.build.outputs.version }}"
+          if curl -fsS -o /dev/null "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.telegraphprotocol%2Ftelegraph/versions/$version"; then
+            echo "$version is already in the registry; leaving it alone."
+            echo "state=skipped" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # github-oidc: the repository itself is the identity, so nobody has to sign in as telegraphprotocol.
           ./mcp-publisher login github-oidc
-          # --skip-existing makes a rerun after a partial failure safe.
-          ./mcp-publisher publish --skip-existing
+          ./mcp-publisher publish
           echo "state=published" >> "$GITHUB_OUTPUT"
 
       - name: Check the registry entry
@@ -375,6 +385,8 @@ jobs:
       - name: Summary and failure notice
         env:
           GH_TOKEN: ${{ github.token }}
+          # No checkout in this job, so gh has to be told which repository it works on.
+          GH_REPO: ${{ github.repository }}
         run: |
           # The build job may have failed before it could read the version.
           version="${{ needs.build.outputs.version || github.sha }}"
