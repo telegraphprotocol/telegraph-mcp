@@ -728,6 +728,7 @@ test("install gives the app the API key, and leaves the other servers alone", as
 
     // A typo in the app's file: the message names the file, and quotes nothing from it (it can hold a key).
     writeFileSync(file, `{"env": ${KEY}}`);
+    const goodBak = readFileSync(`${file}.bak`, "utf8");
     const realWrite = process.stdout.write;
     let said = "";
     process.stdout.write = (s) => ((said += s), true);
@@ -738,6 +739,7 @@ test("install gives the app the API key, and leaves the other servers alone", as
     }
     assert.ok(said.includes(`${file} is not valid JSON`), said);
     assert.ok(!said.includes(KEY.slice(0, 8)), "the file's contents are not printed");
+    assert.equal(readFileSync(`${file}.bak`, "utf8"), goodBak, "a broken file does not replace the good backup");
 
     process.env.TELEGRAPH_API_KEY = KEY;
     writeFileSync(file, "{}\n");

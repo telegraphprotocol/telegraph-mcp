@@ -253,6 +253,15 @@ async function install(io: Io, cfg: Config, which?: string): Promise<number> {
   if (!(await io.confirm(`Add Telegraph to ${file}? (the old file is kept as .bak${holdsKey})`, true))) return 1;
   mkdirSync(dirname(file), { recursive: true });
   const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  // Read before the backup: a broken file must not replace a good .bak.
+  let doc;
+  try {
+    doc = text ? JSON.parse(text) : {};
+  } catch (e: any) {
+    // Only the position is passed on: the parser's own message quotes the file, which can hold a key.
+    const at = /line \d+ column \d+/.exec(e.message)?.[0];
+    throw new Error(`${file} is not valid JSON${at ? ` (${at})` : ""}. Fix it, then run this again.`);
+  }
   if (text) {
     rmSync(`${file}.bak`, { force: true }); // a read-only one, copied from a read-only config, cannot be copied over
     copyFileSync(file, `${file}.bak`);
@@ -267,14 +276,6 @@ async function install(io: Io, cfg: Config, which?: string): Promise<number> {
     } catch (e: any) {
       if (cfg.apiKey) throw new Error(`Other users can read ${f}, and its permissions could not be changed (${e.code}). Your API key was not written. Make yourself the file's owner, then run this again.`);
     }
-  }
-  let doc;
-  try {
-    doc = text ? JSON.parse(text) : {};
-  } catch (e: any) {
-    // Only the position is passed on: the parser's own message quotes the file, which can hold a key.
-    const at = /line \d+ column \d+/.exec(e.message)?.[0];
-    throw new Error(`${file} is not valid JSON${at ? ` (${at})` : ""}. Fix it, then run this again.`);
   }
   doc.mcpServers = { ...doc.mcpServers, telegraph: cfg.apiKey ? { ...SERVER, env: { TELEGRAPH_API_KEY: cfg.apiKey } } : SERVER };
   writeFileSync(file, JSON.stringify(doc, null, 2) + "\n", { mode: 0o600 });
