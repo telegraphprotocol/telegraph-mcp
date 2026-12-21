@@ -1,4 +1,4 @@
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -255,7 +255,16 @@ async function install(io: Io, cfg: Config, which?: string): Promise<number> {
   const text = existsSync(file) ? readFileSync(file, "utf8") : "";
   if (text) copyFileSync(file, `${file}.bak`);
   // writeFileSync's mode only counts for a new file, and either of these can hold an API key.
-  for (const f of [file, `${file}.bak`]) if (existsSync(f)) chmodSync(f, 0o600);
+  // Permissions are only taken away, so a file locked against writing stays locked.
+  for (const f of [file, `${file}.bak`]) {
+    const mode = existsSync(f) ? statSync(f).mode : 0;
+    if (!(mode & 0o077)) continue;
+    try {
+      chmodSync(f, mode & 0o600);
+    } catch (e: any) {
+      if (cfg.apiKey) throw new Error(`Other users can read ${f}, and its permissions could not be changed (${e.code}). Your API key was not written. Make yourself the file's owner, then run this again.`);
+    }
+  }
   const doc = text ? JSON.parse(text) : {};
   doc.mcpServers = { ...doc.mcpServers, telegraph: cfg.apiKey ? { ...SERVER, env: { TELEGRAPH_API_KEY: cfg.apiKey } } : SERVER };
   writeFileSync(file, JSON.stringify(doc, null, 2) + "\n", { mode: 0o600 });

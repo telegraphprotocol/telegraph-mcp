@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import fs, { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -701,6 +702,7 @@ test("install gives the app the API key, and leaves the other servers alone", as
   const { runCli } = await import("../dist/cli.js");
   const fakeHome = mkdtempSync(join(tmpdir(), "tg-apps-"));
   const saved = { ...process.env };
+  const realChmod = fs.chmodSync;
   try {
     process.env.HOME = fakeHome;
     process.env.USERPROFILE = fakeHome;
@@ -723,7 +725,25 @@ test("install gives the app the API key, and leaves the other servers alone", as
     delete process.env.TELEGRAPH_API_KEY;
     assert.equal(await runCli(["install", "cursor", "--yes"]), 0);
     assert.equal(JSON.parse(readFileSync(file, "utf8")).mcpServers.telegraph.env, undefined, "wallet mode writes no key");
+
+    process.env.TELEGRAPH_API_KEY = KEY;
+    writeFileSync(file, "{}\n");
+    chmodSync(file, 0o444);
+    assert.equal(await runCli(["install", "cursor", "--yes"]), 1, "a file locked against writing is not unlocked");
+    assert.equal(readFileSync(file, "utf8"), "{}\n");
+
+    // Another user's file that we may write: only its owner can change the mode.
+    for (const f of [file, `${file}.bak`]) chmodSync(f, 0o666);
+    fs.chmodSync = () => { throw Object.assign(new Error("EPERM"), { code: "EPERM" }); };
+    syncBuiltinESMExports();
+    assert.equal(await runCli(["install", "cursor", "--yes"]), 1, "no key goes into a file others can read");
+    assert.equal(readFileSync(file, "utf8"), "{}\n");
+    delete process.env.TELEGRAPH_API_KEY;
+    assert.equal(await runCli(["install", "cursor", "--yes"]), 0, "without a key there is nothing to protect");
+    assert.ok(JSON.parse(readFileSync(file, "utf8")).mcpServers.telegraph);
   } finally {
+    fs.chmodSync = realChmod;
+    syncBuiltinESMExports();
     process.env = saved;
   }
 });
