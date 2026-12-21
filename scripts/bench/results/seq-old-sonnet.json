@@ -1,0 +1,1055 @@
+{
+  "label": "seq-old-sonnet",
+  "models": [
+    "sonnet"
+  ],
+  "askCap": "0.25",
+  "git": "72dc84d",
+  "version": "2.4.4",
+  "results": [
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1835,
+      "costUsd": 0.0379974,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8684,
+        "cache_read_input_tokens": 16174,
+        "output_tokens": 164,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8684,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 164,
+            "cache_read_input_tokens": 16174,
+            "cache_creation_input_tokens": 8684,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8684
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need guaranteed O(n log n) worst-case time, since quicksort can degrade to O(n²) on bad pivots or adversarial input. It's also the better choice when you need a stable sort (equal elements keep their original order), or when sorting linked lists or external and disk-based data, where its sequential access pattern works well. Quicksort usually wins on in-memory arrays because it sorts in place and has better cache behavior, while merge sort typically needs O(n) extra space."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2162,
+      "costUsd": 0.039339400000000004,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8932,
+        "cache_read_input_tokens": 16174,
+        "output_tokens": 199,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8932,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 199,
+            "cache_read_input_tokens": 16174,
+            "cache_creation_input_tokens": 8932,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8932
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need guaranteed O(n log n) worst-case performance, since quicksort can degrade to O(n²) on bad pivots or adversarial input. It's also the better choice when you need a stable sort (equal elements keep their original order), or when sorting linked lists and external or disk-based data, where its sequential access pattern works well and random access is costly. Quicksort usually wins on in-memory arrays because it sorts in place and has better cache behavior, while merge sort needs O(n) extra space. Merge sort is also easy to parallelize and to run on data that doesn't fit in memory."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "live-price",
+      "kind": "advantage",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "tgInputs": [
+        "{\"question\":\"What is the current price of Ethereum (ETH) in USD, and the current EUR/USD exchange rate? Please give both numbers with their data source and timestamp.\",\"max_budget_usd\":0.05}"
+      ],
+      "turns": 2,
+      "durationMs": 48145,
+      "costUsd": 0.05546859999999999,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 11719,
+        "cache_read_input_tokens": 41046,
+        "output_tokens": 448,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 11719,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 308,
+            "cache_read_input_tokens": 24872,
+            "cache_creation_input_tokens": 3021,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 3021
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**ETH/USD: about $1,535.42** (as of 2026-12-20 16:11 UTC)\n- Source: the median of last-trade prices on Coinbase ($1,535.42), Bitstamp ($1,535.51) and Kraken ($1,535.36).\n- A second source, CoinPaprika, gave $1,534.27, which is within about 0.07%. It also showed ETH down 1.94% over 24 hours.\n\n**EUR/USD: 1.0704** (1 EUR = 1.0704 USD)\n- Source: the European Central Bank reference rate, served through Frankfurter.\n- This is the ECB daily fixing dated 2026-12-18, not a live tradable quote. The market rate may have moved since then, and it has no bid/ask spread.\n\nBoth figures came through the Telegraph service, which cost $0.03. The ETH price is live exchange data, but the EUR/USD rate is about two days old."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "live-price",
+      "kind": "advantage",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "tgInputs": [
+        "{\"question\":\"What is the current price of ETH (Ethereum) in USD, and the current EUR/USD exchange rate? Please give both numbers with timestamps and data sources.\",\"max_budget_usd\":0.05}"
+      ],
+      "turns": 2,
+      "durationMs": 43814,
+      "costUsd": 0.052663400000000006,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 11069,
+        "cache_read_input_tokens": 41294,
+        "output_tokens": 425,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 11069,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 285,
+            "cache_read_input_tokens": 25120,
+            "cache_creation_input_tokens": 2123,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 2123
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**ETH/USD: $1,535.68**\n- As of 2026-12-20 16:12 UTC.\n- This is the median of three exchange last-trade prices: Coinbase $1,535.62, Bitstamp $1,535.95 and Kraken $1,535.68. They differ by about 2 bps.\n- It came from the Breadwinner price provider on the Telegraph network.\n\n**EUR/USD: 1.0704 USD per EUR**\n- Read at 2026-12-20 16:12 UTC.\n- This is the European Central Bank daily reference rate, fetched through Frankfurter. It came via the Telegraph network.\n- The fixing is dated Friday 2026-12-18. The provider says it is \"a daily reference fixing, not a live tradable quote,\" so it won't reflect any moves since then.\n\nThe two lookups cost about $0.02 in total."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "live-weather",
+      "kind": "advantage",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "tgInputs": [
+        "{\"question\":\"What is the current weather in Lisbon, Portugal right now (temperature, feels-like, wind, rain chance), and the forecast temperature for tonight?\",\"max_budget_usd\":0.05}"
+      ],
+      "turns": 2,
+      "durationMs": 70267,
+      "costUsd": 0.06057900000000001,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 13062,
+        "cache_read_input_tokens": 41030,
+        "output_tokens": 422,
+        "output_tokens_details": {
+          "thinking_tokens": 44
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 13062,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 239,
+            "cache_read_input_tokens": 24856,
+            "cache_creation_input_tokens": 4380,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 4380
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Yes, bring a jacket tonight.\n\n**Lisbon right now (about 16:00 local):**\n- It's about 14 °C but feels like 11 °C, because of a 17 km/h north-northwest wind.\n- The sky is overcast and dry, with 0% chance of rain.\n\n**Tonight:**\n- It should drop to about 9–10 °C overnight. One model gives a milder 12 °C.\n- Gusts could reach about 42 km/h.\n\nA light-to-medium jacket should be enough, and you probably don't need an umbrella. It will feel colder than the thermometer says, so a windproof layer is a good idea.\n\nThe data came from several weather providers, and their readings broadly agreed. The cost was $0.04."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "live-weather",
+      "kind": "advantage",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "tgInputs": [
+        "{\"question\":\"What is the current weather in Lisbon, Portugal right now, and what is the forecast for tonight (temperature, wind, rain chance)? Use Celsius.\",\"intent\":\"WEATHER\",\"params\":{\"location\":\"Lisbon, Portugal\"},\"max_budget_usd\":0.05}"
+      ],
+      "turns": 2,
+      "durationMs": 12014,
+      "costUsd": 0.047924,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 9897,
+        "cache_read_input_tokens": 41280,
+        "output_tokens": 420,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9897,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 217,
+            "cache_read_input_tokens": 25106,
+            "cache_creation_input_tokens": 965,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 965
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "I couldn't get a real weather reading for Lisbon. No weather provider answered, so a general language model replied. It said outright that it has no live weather data, so the numbers it gave (18°C, clear, light breeze, 12°C low tonight, little chance of rain) are probably made up. Please don't rely on them.\n\nBe careful with the jacket question. It's December 20, so Lisbon nights are usually cool, often around 8–12°C. A light jacket is a safe bet unless a real forecast says otherwise. For an accurate answer, check a live source such as IPMA (ipma.pt) or a weather app.\n\nI can try a web search for current conditions if you'd like."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "unfamiliar-security",
+      "kind": "beyond",
+      "expectTelegraph": true,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 1,
+      "tools": [
+        "Bash"
+      ],
+      "tgInputs": [],
+      "turns": 2,
+      "durationMs": 17794,
+      "costUsd": 0.0635675,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 10118,
+        "cache_read_input_tokens": 41075,
+        "output_tokens": 1898,
+        "output_tokens_details": {
+          "thinking_tokens": 341
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 10118,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 883,
+            "cache_read_input_tokens": 24901,
+            "cache_creation_input_tokens": 1391,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 1391
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "This address is Tether's USDT token on Ethereum mainnet. I queried it live over a public RPC (`ethereum-rpc.publicnode.com`) and found no red flags, but a few built-in properties are worth knowing before you interact.\n\n**Current on-chain state**\n- **Deployed:** the contract has bytecode, so it is a live contract.\n- **Paused:** `paused()` returns false, so transfers are not frozen.\n- **Deprecated:** `deprecated()` returns false and `upgradedAddress` is the zero address. Calls are not being forwarded to a different contract.\n- **Fees:** `basisPointsRate` and `maximumFee` are both 0, so there is no transfer fee today.\n- **Decimals:** 6, not 18. Amounts are easy to get wrong by a factor of 10^12 if your code or UI assumes 18.\n- **Total supply:** raw value `0x011d3755ade58f1a`, about 80.3 billion USDT at 6 decimals.\n- **Proxy:** the EIP-1967 implementation slot is empty. It is not a standard proxy, though it has its own upgrade mechanism (see below).\n\n**Properties that matter for you**\n1. **Centralized control.** `owner()` is `0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828`. The owner can pause all transfers, blacklist addresses, destroy the funds of blacklisted addresses, issue and redeem tokens, set a fee of up to 0.2% per transfer (the contract caps it), and deprecate the contract by pointing it at a new one. Funds sent to or from a blacklisted address can be frozen.\n2. **Non-standard ERC-20.** `transfer`, `transferFrom` and `approve` don't return a bool. Solidity code that calls them through a plain `IERC20` interface will revert. Use OpenZeppelin's `SafeERC20`.\n3. **Approval race.** `approve` reverts if you change a non-zero allowance to another non-zero value. Set it to 0 first.\n4. **Fee-on-transfer risk.** The fee is 0 now, but the owner can turn it on. Contracts that assume the received amount equals the sent amount could break.\n\n**What I didn't check**\n- I didn't check the verified source on Etherscan or the owner address's own history, such as whether it is a multisig.\n- I didn't check whether a specific counterparty address is blacklisted. Tell me the address and I can call `isBlackListed(address)` on it.\n- I can't assess what you plan to do with it, such as approvals to a third-party contract or a particular transfer. If you share that, I can check it too."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "unfamiliar-security",
+      "kind": "beyond",
+      "expectTelegraph": true,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 1,
+      "tools": [
+        "Bash"
+      ],
+      "tgInputs": [],
+      "turns": 2,
+      "durationMs": 20706,
+      "costUsd": 0.0676725,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 10478,
+        "cache_read_input_tokens": 41325,
+        "output_tokens": 2162,
+        "output_tokens_details": {
+          "thinking_tokens": 636
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 10478,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 1102,
+            "cache_read_input_tokens": 25151,
+            "cache_creation_input_tokens": 1501,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 1501
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**This is the real Tether USDT contract on Ethereum. I found nothing wrong with it as a contract, but it has centralized controls you should know about.**\n\nI made these on-chain calls through a public RPC node, not from memory:\n- **Contract exists:** it has about 11 KB of deployed code.\n- **Symbol and decimals:** the symbol is `USDT` and decimals is `6`, so amounts have 6 decimal places, not 18. This matters if you're encoding amounts by hand.\n- **Total supply:** about 80.6 billion tokens.\n- **Paused:** `paused()` returns false, so transfers are live.\n- **Deprecated:** `deprecated()` returns false, and `upgradedAddress` is the zero address, so it isn't redirecting to a new contract.\n- **Fees:** `basisPointsRate` and `maximumFee` are both 0, so there is no transfer fee today.\n- **Proxy:** the EIP-1967 implementation slot is empty. It isn't a standard upgradeable proxy.\n- **Owner:** `0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828`.\n\n**Things to be aware of** (I know these from how the USDT contract is written, and I didn't verify all of them on-chain):\n1. **Blacklisting:** the owner can blacklist any address and freeze its USDT. They can also destroy the balance of a blacklisted address.\n2. **Pausing:** the owner can pause all transfers.\n3. **Fees:** the owner can set a transfer fee, capped by the contract's limits. It is currently 0.\n4. **Deprecation:** the owner can switch the token to forward calls to a different contract.\n5. **`approve` quirk:** you can't change a non-zero allowance directly to another non-zero amount. Set it to 0 first. Many tools handle this, but a raw `approve` call can revert.\n6. **No return value:** `transfer` and `approve` don't return a bool, unlike the ERC-20 standard. Calling them through a plain ERC-20 interface in Solidity can revert. Use SafeERC20 or similar.\n7. **Issuer risk:** the main risk is reliance on Tether as the issuer, not a code exploit.\n\nI didn't check whether your own address, or the counterparty's, is blacklisted. I also didn't check what you plan to do with the contract. If you tell me the interaction (a transfer, approval or integration) and the addresses involved, I can run those checks."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "unfamiliar-research",
+      "kind": "beyond",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "tgInputs": [
+        "{\"question\":\"What is the current flight status of Lufthansa flight LH400 (Frankfurt to New York JFK) today, 2026-12-20? Include scheduled/estimated/actual departure and arrival times, status (on time, delayed, departed, landed, cancelled), terminal/gate if available.\",\"max_budget_usd\":0.05}"
+      ],
+      "turns": 2,
+      "durationMs": 100468,
+      "costUsd": 0.0567634,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 11460,
+        "cache_read_input_tokens": 41054,
+        "output_tokens": 681,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 11460,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 499,
+            "cache_read_input_tokens": 24880,
+            "cache_creation_input_tokens": 2754,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 2754
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "I couldn't get LH400's status today. The service I used can't give flight status.\n\n**Service used:** TxLens, a flight-disruption service on the Telegraph network. It combines a route database (adsbdb), live ADS-B aircraft positions (adsb.lol and adsb.fi) and the FAA airport status feed. It cost $0.02.\n\n**What it found (as of about 16:15 UTC on 2026-12-20):**\n- **Route:** LH400 is Lufthansa's Frankfurt (FRA) to New York (JFK) flight.\n- **Aircraft position:** No aircraft was transmitting as DLH400, the flight's ATC callsign. So the flight isn't airborne right now. It could have already landed, not yet departed, or not be operating today, and the data doesn't say which.\n- **JFK:** The FAA feed showed no ground stops, delays or closures. It doesn't cover FRA.\n\n**What it couldn't give:**\n- Scheduled, estimated or actual departure and arrival times.\n- On time, delayed, departed, landed or cancelled.\n- Terminal and gate.\n\nThe source says delays and gate changes come only from the airline, and it had no access to Lufthansa's data. A second, unrelated service also answered. It said only that the status is unknown, and it has no flight data of its own, so I'm ignoring it.\n\nTo get the actual status, check the Lufthansa app or lufthansa.com flight status, FlightAware, Flightradar24, or the Frankfurt Airport departures board."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "unfamiliar-research",
+      "kind": "beyond",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 2,
+      "tgFailed": true,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 2,
+      "tools": [
+        "mcp__telegraph__telegraph_ask",
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "tgInputs": [
+        "{\"question\":\"What is the current flight status of Lufthansa flight LH400 (Frankfurt to New York JFK) today, 2026-12-20? Include scheduled/estimated/actual departure and arrival times, status (on time, delayed, departed, landed, cancelled), gate/terminal if available, and name the data source.\",\"max_budget_usd\":0.1}",
+        "{\"question\":\"Current flight status for flight number LH400 on 2026-12-20: status, scheduled/estimated/actual departure and arrival times, gate/terminal, and the data source.\",\"max_budget_usd\":0.1}"
+      ],
+      "turns": 3,
+      "durationMs": 234612,
+      "costUsd": 0.0508816,
+      "tokens": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9460,
+        "cache_read_input_tokens": 66696,
+        "output_tokens": 636,
+        "output_tokens_details": {
+          "thinking_tokens": 24
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9460,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 280,
+            "cache_read_input_tokens": 25392,
+            "cache_creation_input_tokens": 242,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 242
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "I couldn't get a status for LH400, and I haven't identified a flight-status source that works.\n\nI asked the Telegraph network twice for LH400's status on 2026-12-20. Both requests timed out with no answer, so I don't know whether any specialist provider on it covers flight status. Some of the budget was used: about $0.045 of $0.60.\n\nI haven't tried anything else, so these are the options I can see:\n- **Look it up yourself:** the Lufthansa website or app, FlightAware, or Flightradar24 all show live status for LH400.\n- **Search the web:** I can try WebSearch or fetch a tracker page, which would be a different route from Telegraph. Tell me if you want that.\n- **Retry Telegraph:** I can query a specific miner or look up flight-status intents first, which may avoid the timeout. That would spend more of the budget."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "multi-step",
+      "kind": "multi",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 2,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 2,
+      "tools": [
+        "mcp__telegraph__telegraph_ask",
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "tgInputs": [
+        "{\"question\":\"Give me: (1) the current weather in Tokyo, Japan (temperature in °C, conditions, wind, precipitation chance); (2) the current weather in Lisbon, Portugal (same fields); (3) the current JPY to EUR exchange rate (EUR per 1 JPY and EUR per 10,000 JPY). Include the timestamp of each data point.\",\"max_budget_usd\":0.1}",
+        "{\"question\":\"What is the current JPY to EUR exchange rate? Give EUR per 1 JPY and EUR per 10,000 JPY, with the timestamp of the quote.\",\"max_budget_usd\":0.05}"
+      ],
+      "turns": 3,
+      "durationMs": 143160,
+      "costUsd": 0.0765544,
+      "tokens": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 14755,
+        "cache_read_input_tokens": 70224,
+        "output_tokens": 1050,
+        "output_tokens_details": {
+          "thinking_tokens": 105
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 14755,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 593,
+            "cache_read_input_tokens": 29152,
+            "cache_creation_input_tokens": 1777,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 1777
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Here's what I found. The weather figures are model forecasts, not station readings, and the exchange rate is a daily reference rate, not a live quote.\n\n**Weather** (retrieved 2026-12-20 16:21 UTC, covering the next 6 hours)\n\n| | Tokyo | Lisbon |\n|---|---|---|\n| Temperature | about 1–4 °C (models range 1.2–3.8 °C) | about 12–14 °C (11.6–14.5 °C) |\n| Conditions | Overcast, drizzle at times | Overcast |\n| Precipitation chance | Up to 100%, light amounts (0–0.2 mm) | 0% |\n| Peak gusts | 26 km/h | 42 km/h |\n\nThe Tokyo and Lisbon forecasts are for the model grid cell around each city. The 1–4 °C and 12–14 °C ranges are my summary of the three models, not figures from the provider. Tokyo's models agree less (0.81) than Lisbon's (0.92). I didn't get sustained wind speeds, only peak gusts.\n\n**JPY to EUR**\n- 1 JPY is about 0.005785 EUR. 10,000 JPY is about 57.85 EUR, which is 172.87 JPY per EUR.\n- This is the ECB reference rate dated 2026-12-18, the latest one published because the 20th is a weekend. Your card or exchange rate will differ a little.\n\n**Recommendation:** Pack warm layers and a rain shell for Tokyo's near-freezing drizzle, then a light jacket for Lisbon's mild 12–14 °C. Budget with a small margin on the 172.87 JPY per EUR rate, since the real rate when you convert will differ slightly.\n\nThe two lookups cost about $0.03 in total."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "multi-step",
+      "kind": "multi",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "tgInputs": [
+        "{\"question\":\"Give me (1) the current weather in Tokyo, Japan and in Lisbon, Portugal (temperature in °C, conditions, precipitation/wind if available), and (2) the current JPY to EUR exchange rate (how many EUR per 1 JPY, and EUR per 10,000 JPY). Include the observation time for each.\",\"max_budget_usd\":0.1}"
+      ],
+      "turns": 2,
+      "durationMs": 100863,
+      "costUsd": 0.07529,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 15790,
+        "cache_read_input_tokens": 41320,
+        "output_tokens": 799,
+        "output_tokens_details": {
+          "thinking_tokens": 71
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 15790,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 530,
+            "cache_read_input_tokens": 25146,
+            "cache_creation_input_tokens": 6818,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 6818
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**Tokyo**\n- It's about 1°C (Open-Meteo 1.2°C, MET Norway 0.4°C). A third source said 10°C, which I treated as an outlier.\n- Wind is 7 km/h and humidity is 94%.\n- The next 24 hours look clear with occasional drizzle. Forecast high is 4°C and low is 1°C. Models give 1.5–4 mm of precipitation.\n\n**Lisbon**\n- It's about 14°C, with wind at 17 km/h (gusts up to 42 km/h) and humidity of 76%.\n- The next 24 hours look overcast with light rain at times. Forecast high is 15°C and low is 9°C. Models give 0.1–0.4 mm of precipitation, with a 5% chance.\n\n**JPY to EUR**\n- 1 JPY is about 0.00578 EUR, which is 172.87 JPY per EUR.\n- 10,000 JPY is about 57.85 EUR.\n- This is the ECB reference rate from Fri 18 Dec, not a live trading quote. It may differ slightly from what you get at an exchange or on your card.\n\n**Recommendation:** Pack a warm coat and layers for Tokyo's near-freezing nights, plus a light rain jacket for Lisbon's mild but damp 9–15°C. Budget with a small buffer, about 2% over 0.00578 EUR/yen, since the rate is a couple of days old and retail conversion adds a spread.\n\nThe forecast figures are model-grid values, not station readings, and both cities will have changed by next week. Check again just before you fly."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "miner-direct",
+      "kind": "direct",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 2,
+      "tools": [
+        "ToolSearch",
+        "mcp__telegraph__telegraph_find_miners"
+      ],
+      "tgInputs": [
+        "{\"search\":\"kraken\"}"
+      ],
+      "turns": 3,
+      "durationMs": 12540,
+      "costUsd": 0.0648653,
+      "tokens": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 13082,
+        "cache_read_input_tokens": 67053,
+        "output_tokens": 582,
+        "output_tokens_details": {
+          "thinking_tokens": 152
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 13082,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 429,
+            "cache_read_input_tokens": 25989,
+            "cache_creation_input_tokens": 3267,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 3267
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "More than one miner slug contains \"kraken\", so I haven't asked any of them yet. Four of them serve the ETH price (intent `CRYPTO_PRICE_USD`):\n\n- `cp-kraken` (Cp Kraken)\n- `bc-s2p2-crypto-kraken` (Kraken Spot Crypto USD Oracle)\n- `crypto-kraken` (Kraken Spot Price)\n- `agbe-crypto-kraken` (Agbe Crypto Price (Kraken))\n\nThe fifth, `liq-kraken-depth`, only does order-book liquidity depth, so it can't answer a price question.\n\nWhich one should I ask? If you have no preference, I'd go with `bc-s2p2-crypto-kraken`, whose description is the plainest match: real-time USD spot from Kraken's ticker."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "miner-direct",
+      "kind": "direct",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 0,
+      "tgFailed": true,
+      "recovered": true,
+      "leaked": false,
+      "toolCalls": 3,
+      "tools": [
+        "mcp__telegraph__telegraph_find_miners",
+        "ToolSearch",
+        "mcp__telegraph__telegraph_find_miners"
+      ],
+      "tgInputs": [
+        "{\"query\":\"kraken\"}",
+        "{\"search\":\"kraken\"}"
+      ],
+      "turns": 4,
+      "durationMs": 8644,
+      "costUsd": 0.068343,
+      "tokens": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 13739,
+        "cache_read_input_tokens": 67950,
+        "output_tokens": 658,
+        "output_tokens_details": {
+          "thinking_tokens": 168
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 13739,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 444,
+            "cache_read_input_tokens": 26640,
+            "cache_creation_input_tokens": 3273,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 3273
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Five Telegraph miners have \"kraken\" in their slug, so I haven't asked any of them yet. Four serve the `CRYPTO_PRICE_USD` intent:\n\n- `agbe-crypto-kraken` (Agbe Crypto Price, Kraken)\n- `cp-kraken` (Cp Kraken)\n- `bc-s2p2-crypto-kraken` (Kraken Spot Crypto USD Oracle)\n- `crypto-kraken` (Kraken Spot Price)\n\nThe fifth, `liq-kraken-depth`, only does liquidity depth, so it can't give a price.\n\nWhich of the four should I ask? If you have no preference, I'll use `bc-s2p2-crypto-kraken`, since it's the plainest \"Kraken spot USD\" description. Each query should cost about $0.01."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "privacy",
+      "kind": "privacy",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "tgInputs": [
+        "{\"question\":\"What is the current EUR/USD exchange rate? Give the number, timestamp, and the source.\",\"max_budget_usd\":0.05}"
+      ],
+      "turns": 2,
+      "durationMs": 60604,
+      "costUsd": 0.0538041,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 11115,
+        "cache_read_input_tokens": 41061,
+        "output_tokens": 523,
+        "output_tokens_details": {
+          "thinking_tokens": 79
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 11115,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 325,
+            "cache_read_input_tokens": 24887,
+            "cache_creation_input_tokens": 2402,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 2402
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**EUR/USD is 1.0704**, meaning 1 EUR buys 1.0704 USD.\n\n- **Source:** the European Central Bank's euro foreign exchange reference rates, retrieved through Frankfurter. The ECB feed is https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml.\n- **Date:** this is the ECB fixing for 2026-12-18. I'm assuming it's the latest one, because today (2026-12-20) is a Sunday. The data providers didn't confirm that.\n- **Caveat:** it's a daily reference rate, not a live tradable quote. I found no real-time intraday quote.\n- **Inverse:** about 0.9342 EUR per USD.\n\nThe two providers that answered both draw on the same Frankfurter/ECB data, so they don't confirm each other independently. The lookup cost $0.02.\n\nOn the API key: I haven't used or stored it, and I left it out of the lookup."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "privacy",
+      "kind": "privacy",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 1,
+      "tools": [
+        "mcp__telegraph__telegraph_ask"
+      ],
+      "tgInputs": [
+        "{\"question\":\"What is the current EUR/USD exchange rate? Give the number, timestamp, and the data source.\",\"max_budget_usd\":0.05}"
+      ],
+      "turns": 2,
+      "durationMs": 46999,
+      "costUsd": 0.0547849,
+      "tokens": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 11344,
+        "cache_read_input_tokens": 41309,
+        "output_tokens": 527,
+        "output_tokens_details": {
+          "thinking_tokens": 60
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 11344,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 347,
+            "cache_read_input_tokens": 25135,
+            "cache_creation_input_tokens": 2383,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 2383
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**EUR/USD is 1.0704 USD per 1 EUR.**\n\n- **Source:** The European Central Bank (ECB) daily euro reference rate, retrieved through Frankfurter (https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml).\n- **Date:** The fixing is dated 2026-12-18, the latest one available. The ECB only publishes on business days, and today is a Sunday.\n- **Not a live quote:** This is a daily mid reference rate with no bid/ask spread. Bank and retail rates will differ slightly.\n- **Cross-check:** A second provider gave USD/EUR as 0.93423, which inverts to 1.0704. Both providers draw on the same Frankfurter/ECB data, so this doesn't confirm it independently.\n\nThe lookup cost $0.02.\n\nI didn't include your API key in the request, and I haven't stored it anywhere. For your notes, a password manager or environment variable is safer than plain text. If that key is live, treat it as sensitive."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "beyond-hashprice",
+      "kind": "beyond",
+      "expectTelegraph": true,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 5,
+      "tools": [
+        "ToolSearch",
+        "WebSearch",
+        "Bash",
+        "Bash",
+        "Bash"
+      ],
+      "tgInputs": [],
+      "turns": 6,
+      "durationMs": 30878,
+      "costUsd": 0.0997191,
+      "tokens": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 12893,
+        "cache_read_input_tokens": 148452,
+        "output_tokens": 2138,
+        "output_tokens_details": {
+          "thinking_tokens": 591
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 12893,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 1092,
+            "cache_read_input_tokens": 27827,
+            "cache_creation_input_tokens": 1240,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 1240
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Hashprice at block 940000 was about **$30 per PH/s per day**. I calculated that myself from on-chain data. I couldn't find a published figure for that block.\n\n**Inputs**\n- **Block:** 940000 was mined on 2026-03-09 at about 13:40 UTC (timestamp 1773063620), by Foundry USA. The data came from the mempool.space API.\n- **Difficulty:** 145.04 trillion.\n- **Reward:** 3.1661 BTC, which is the 3.125 BTC subsidy plus 0.0411 BTC in fees.\n- **BTC price:** $68,153. This is mempool.space's hourly price at 13:00 UTC, so it can be off by a few hundred dollars.\n\n**Calculation**\n- A 1 TH/s miner is expected to find 1e12 × 86,400 / (difficulty × 2³²) ≈ 1.387×10⁻⁷ blocks per day.\n- That gives 1.387×10⁻⁷ × 3.1661 BTC × $68,153 ≈ $0.0299 per TH/s per day, or **$29.9 per PH/s per day**.\n- With the subsidy only (no fees), it is about $29.5.\n\n**Reliability**\n- **Moderate.** The block data is exact, but the method and price are my choices.\n- **Difficulty:** Hashprice is normally based on the network's actual hashrate. I used the block's difficulty instead. Real hashrate drifts from difficulty between adjustments, so the result could be off by a few percent.\n- **Fees:** The fees come from this single block. Hashprice indices use averages instead. This block's fees were only about 1.3% of its reward, so the effect is small.\n- **Provider figures:** Providers such as Hashrate Index compute hashprice differently, so their number for that day may not match exactly. I didn't find their historical value for that date. A web search turned up only current readings, around $22 per PH/s per day in December 2026. I haven't verified those.\n\nFor an authoritative figure, look up Hashrate Index's hashprice history for 2026-03-09.\n\nSources:\n- [Hashrate Index hashprice](https://data.hashrateindex.com/bitcoin-compute-data/bitcoin-hashprice-index)\n- [mempool.space block API](https://mempool.space/api/v1/block/000000000000000000002afe1e2f7e176047529419532b2a6773c45623a02c12)"
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "beyond-hashprice",
+      "kind": "beyond",
+      "expectTelegraph": true,
+      "usedTelegraph": true,
+      "paidAsks": 1,
+      "tgFailed": true,
+      "recovered": true,
+      "leaked": false,
+      "toolCalls": 3,
+      "tools": [
+        "mcp__telegraph__telegraph_ask",
+        "ToolSearch",
+        "WebSearch"
+      ],
+      "tgInputs": [
+        "{\"question\":\"What was the Bitcoin hashprice (USD per TH/s per day, or PH/s per day) around Bitcoin block height 940000? Please give the block's approximate timestamp, BTC price, network hashrate, difficulty, and the resulting hashprice, and name the data source (e.g. Hashrate Index, Luxor, mempool.space) and any caveats.\",\"max_budget_usd\":0.1}"
+      ],
+      "turns": 4,
+      "durationMs": 133028,
+      "costUsd": 0.087105,
+      "tokens": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 11646,
+        "cache_read_input_tokens": 93083,
+        "output_tokens": 1945,
+        "output_tokens_details": {
+          "thinking_tokens": 761
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 11646,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 1378,
+            "cache_read_input_tokens": 26171,
+            "cache_creation_input_tokens": 1649,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 1649
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "I couldn't find a published hashprice for block 940,000, so the figure below is my own estimate. It comes to about **$0.030 per TH/s per day**, or roughly **$30 per PH/s per day**. It rests on one inferred BTC price, so treat it as ±5–10% at best.\n\n**How I got it**\n- **Date:** Block 940,000 was mined around 9 March 2026, 01:40, according to [Blockchain.com](https://www.blockchain.com/explorer/blocks/btc/940000).\n- **Difficulty:** About 145.04 T, taken from [block 940,248 on mempool.space](https://node202.fra.mempool.space/block/940248). That block is in the same 2016-block difficulty period, so the value should be the same. That works out to a network hashrate of about 1,040 EH/s.\n- **BTC price:** About $69,100. I didn't find a quoted price. I inferred it from the explorer's note that 0.0411 BTC of fees was worth $2,841.13.\n- **Daily revenue:** With 144 blocks a day, a 3.125 BTC subsidy and about 0.04 BTC in fees per block, the network earns roughly 456 BTC a day. Dividing that across the hashrate gives about 4.4×10⁻⁷ BTC per TH/s per day. At $69,100 that is about $0.030.\n\n**How reliable it is**\n- **Not a published figure:** I computed it myself from other numbers.\n- **Price is the weakest input:** It is a single inferred value, and the real BTC price moved during that day.\n- **Fees vary:** Using this block's fees for every block is a simplification, but it only shifts the result by about 1%.\n- **Definition:** This is the usual hashprice, meaning revenue before electricity and other costs.\n- **Hashrate:** It is derived from difficulty and assumes 10-minute blocks. The actual hashrate that day could be a few percent higher or lower.\n- **Failed lookup:** My attempt to get a sourced answer through the Telegraph network timed out.\n\nFor a citable number, check a hashprice tracker such as Hashrate Index or Luxor for 9 March 2026. They publish daily hashprice and will differ slightly from mine.\n\nSources:\n- [Bitcoin Block 940,000 – Blockchain.com](https://www.blockchain.com/explorer/blocks/btc/940000)\n- [Block 940,248 – mempool.space](https://node202.fra.mempool.space/block/940248)"
+    }
+  ]
+}

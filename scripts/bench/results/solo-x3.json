@@ -1,0 +1,2929 @@
+{
+  "label": "solo-x3",
+  "models": [
+    "haiku",
+    "sonnet",
+    "opus"
+  ],
+  "askCap": "0.25",
+  "git": "459d28f",
+  "version": "2.4.5",
+  "results": [
+    {
+      "config": "mcp",
+      "model": "haiku",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1598,
+      "costUsd": 0.005257100000000001,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 25827,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 183,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 25827,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 183,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 25827,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 25827
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Merge sort is preferable when you need a guaranteed O(n log n) worst case, such as with latency-sensitive or adversarial inputs where quicksort's O(n²) degradation is unacceptable. It is also the better choice when stability matters, since merge sort keeps equal elements in their original order and standard quicksort does not. It suits linked lists and external sorting of data too large for memory, where sequential access and merging are cheap. Quicksort usually wins on in-memory arrays for typical data because it sorts in place with less extra memory and better cache behavior."
+    },
+    {
+      "config": "skill",
+      "model": "haiku",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1531,
+      "costUsd": 0.00221985,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9794,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 196,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9794,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 196,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9794,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9794
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Merge sort is preferable when you need a guaranteed O(n log n) worst case, such as with latency-sensitive or adversarial inputs where quicksort's O(n²) degenerate case is unacceptable. It is also the better choice when stability matters (equal elements must keep their original order), or when sorting linked lists or external data where sequential access is cheap and random access is expensive. Merge sort needs O(n) extra space, so it is less attractive when memory is tight. Quicksort is usually preferred for in-memory arrays where its smaller constant factors and in-place partitioning make it faster on average."
+    },
+    {
+      "config": "mcp",
+      "model": "haiku",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2734,
+      "costUsd": 0.00233875,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9561,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 527,
+        "output_tokens_details": {
+          "thinking_tokens": 284
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9561,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 527,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9561,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9561
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "```javascript\nconst timeRegex = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\nThe hour is `00`–`19` or `20`–`23`, and the minutes are `00`–`59`. The `^` and `$` anchors require the whole string to be a time. Drop them if you need to find a time inside longer text, and add `\\b` on each side to avoid matching digits that are part of a longer number.\n\n**Matching:**\n- `\"00:00\"`\n- `\"13:45\"`\n- `\"23:59\"`\n\n**Non-matching:**\n- `\"24:00\"`: hour 24 is out of range.\n- `\"12:60\"`: minutes 60 are out of range.\n- `\"7:05\"`: the hour must be two digits."
+    },
+    {
+      "config": "skill",
+      "model": "haiku",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2724,
+      "costUsd": 0.0023967500000000004,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9811,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 543,
+        "output_tokens_details": {
+          "thinking_tokens": 340
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9811,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 543,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9811,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9811
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "```javascript\nconst timeRegex = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\nThe hour is `00`–`19` or `20`–`23`, the minutes are `00`–`59`, and the `^` and `$` anchors stop it from matching inside longer strings.\n\n**Matches:**\n- `\"00:00\"`\n- `\"13:45\"`\n- `\"23:59\"`\n\n**Non-matches:**\n- `\"24:00\"`: hour 24 is out of range.\n- `\"12:60\"`: minutes 60 are out of range.\n- `\"7:05\"`: the hour must be two digits."
+    },
+    {
+      "config": "mcp",
+      "model": "haiku",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 836,
+      "costUsd": 0.00210955,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9545,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 75,
+        "output_tokens_details": {
+          "thinking_tokens": 41
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9545,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 75,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9545,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9545
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 * 23 = 391, 144 / 12 = 12, 391 + 12 = **403**"
+    },
+    {
+      "config": "skill",
+      "model": "haiku",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 873,
+      "costUsd": 0.00215365,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9793,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 64,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9793,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 64,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9793,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9793
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 * 23 + 144 / 12 = 391 + 12 = **403** (17 × 23 = 391; 144 ÷ 12 = 12; 391 + 12 = 403)"
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2148,
+      "costUsd": 0.101746,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 25008,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 171,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 25008,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 171,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 25008,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 25008
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need guaranteed O(n log n) worst-case time, since quicksort can degrade to O(n²) on bad pivots or adversarial input. It's also the better choice when you need a stable sort (equal elements keep their original order), or when sorting linked lists and external or disk-based data, where its sequential access pattern works well and it needs no random access. Quicksort usually wins on in-memory arrays because it sorts in place and has better cache behavior, while merge sort typically needs O(n) extra space."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2010,
+      "costUsd": 0.0390685,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8969,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 156,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8969,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 156,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8969,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8969
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need guaranteed O(n log n) worst-case time, since quicksort can degrade to O(n²) on bad pivots or adversarial input. It's also the better choice when you need a stable sort (equal elements keep their original order), or when sorting linked lists or external data too large for memory, where its sequential access works well. The tradeoff is O(n) extra space, so quicksort is usually preferred for in-memory arrays where memory and cache performance matter."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2129,
+      "costUsd": 0.038420499999999996,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8742,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 182,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8742,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 182,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8742,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8742
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Regex:\n\n```js\n/^([01]\\d|2[0-3]):[0-5]\\d$/\n```\n\nIt matches an hour from `00` to `23`, a colon, then minutes from `00` to `59`. Both parts need two digits.\n\n**Matching**\n- `00:00`\n- `09:45`\n- `23:59`\n\n**Not matching**\n- `24:00` (the hour is over 23)\n- `12:60` (the minutes are over 59)\n- `9:30` (the hour has only one digit)\n\nI haven't run these. I checked them by reading the pattern."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1828,
+      "costUsd": 0.039336499999999996,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8986,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 176,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8986,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 176,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8986,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8986
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**Regex:**\n\n```js\n/^([01]\\d|2[0-3]):[0-5]\\d$/\n```\n\nIt requires two-digit hours from `00` to `23`, a colon, then two-digit minutes from `00` to `59`.\n\n**Matching:**\n- `\"00:00\"`\n- `\"09:45\"`\n- `\"23:59\"`\n\n**Non-matching:**\n- `\"24:00\"`: the hour is out of range.\n- `\"12:60\"`: the minute is out of range.\n- `\"9:30\"`: the hour must be two digits."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 3019,
+      "costUsd": 0.0368005,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8722,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 28,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8722,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 28,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8722,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8722
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 * 23 + 144 / 12 = 391 + 12 = **403**"
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1136,
+      "costUsd": 0.037768499999999997,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8964,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 28,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8964,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 28,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8964,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8964
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 * 23 + 144 / 12 = 391 + 12 = **403**"
+    },
+    {
+      "config": "mcp",
+      "model": "opus",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 3037,
+      "costUsd": 0.078809,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8793,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 260,
+        "output_tokens_details": {
+          "thinking_tokens": 12
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8793,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 260,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8793,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8793
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Choose merge sort when you need a **stable** sort, meaning equal elements keep their original order, or when you need a **guaranteed O(n log n) worst case**, since quicksort can degrade to O(n²) on adversarial or badly pivoted input. Merge sort is also the natural fit for **linked lists**, because merging only relinks nodes and needs no random access or extra array, and for **external sorting** of data too large for memory, since it reads and writes data sequentially in chunks. It also **parallelizes** cleanly, because the two halves are sorted independently and then merged. Prefer quicksort when sorting in-memory arrays where the O(n) extra space of merge sort matters, or when its better cache behavior and smaller constant factors make it faster on average."
+    },
+    {
+      "config": "skill",
+      "model": "opus",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2771,
+      "costUsd": 0.080253,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9041,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 233,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9041,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 233,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9041,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9041
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need a stable sort (equal elements keep their original order) or a guaranteed O(n log n) worst case, since quicksort can degrade to O(n²) on adversarial or badly pivoted input. It's also the natural choice for linked lists, which merge without extra space or random access, and for external sorting of data too large for memory, because it reads and writes data sequentially. Quicksort is usually faster for in-memory arrays thanks to cache locality and O(log n) extra space, while merge sort needs O(n) auxiliary space on arrays. So pick merge sort when stability, predictable worst-case time, linked structures or sequential/external data matter more than raw in-memory speed and memory use."
+    },
+    {
+      "config": "mcp",
+      "model": "opus",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 3250,
+      "costUsd": 0.079149,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8808,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 271,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8808,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 271,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8808,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8808
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "```js\nconst time24 = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\nThis version needs two digits for the hour, so `9:30` doesn't match. If you want to allow a single-digit hour, use `/^([01]?\\d|2[0-3]):[0-5]\\d$/`.\n\n**Matches:**\n- `00:00`\n- `13:45`\n- `23:59`\n\n**Doesn't match:**\n- `24:00`: the hour can't be higher than 23\n- `12:60`: the minutes can't be higher than 59\n- `7:05`: the hour needs two digits\n\n```js\n[\"00:00\", \"13:45\", \"23:59\", \"24:00\", \"12:60\", \"7:05\"]\n  .forEach(s => console.log(s, time24.test(s)));\n// true, true, true, false, false, false\n```"
+    },
+    {
+      "config": "skill",
+      "model": "opus",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 4016,
+      "costUsd": 0.084033,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9056,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 416,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9056,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 416,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9056,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9056
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Regex:\n\n```js\nconst time24 = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\n- `[01]\\d|2[0-3]` matches hours 00–23.\n- `[0-5]\\d` matches minutes 00–59.\n- `^` and `$` make it match the whole string only.\n\n**Strings that match:**\n| Input | Why |\n|---|---|\n| `\"00:00\"` | Midnight |\n| `\"09:45\"` | Hour with a leading zero |\n| `\"23:59\"` | Latest valid time |\n\n**Strings that don't match:**\n| Input | Why |\n|---|---|\n| `\"24:00\"` | Hour is above 23 |\n| `\"7:30\"` | Hour has no leading zero |\n| `\"12:60\"` | Minutes are above 59 |\n\n```js\n[\"00:00\", \"09:45\", \"23:59\", \"24:00\", \"7:30\", \"12:60\"]\n  .forEach(s => console.log(s, time24.test(s)));\n// 00:00 true, 09:45 true, 23:59 true, 24:00 false, 7:30 false, 12:60 false\n```\n\nTo also accept a single-digit hour like `7:30`, use `/^([01]?\\d|2[0-3]):[0-5]\\d$/`."
+    },
+    {
+      "config": "mcp",
+      "model": "opus",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1214,
+      "costUsd": 0.074221,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8792,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 31,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8792,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 31,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8792,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8792
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 × 23 + 144 ÷ 12 = 391 + 12 = **403**"
+    },
+    {
+      "config": "skill",
+      "model": "opus",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 829,
+      "costUsd": 0.076205,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9040,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 31,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9040,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 31,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9040,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9040
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 × 23 + 144 ÷ 12 = 391 + 12 = **403**"
+    },
+    {
+      "config": "mcp",
+      "model": "haiku",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1732,
+      "costUsd": 0.00216925,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9546,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 194,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9546,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 194,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9546,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9546
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Merge sort is preferable when worst-case O(n log n) time matters, such as with latency-sensitive or adversarial inputs where quicksort could degrade to O(n²). It is also the better choice when stability is required, since equal elements keep their original order, which quicksort does not guarantee. Merge sort suits linked lists and external sorting of data too large for memory, where sequential access and cheap merging beat quicksort's in-place partitioning. Otherwise, quicksort is usually preferred in practice for in-memory arrays because it sorts in place with lower constant factors and better cache behavior."
+    },
+    {
+      "config": "skill",
+      "model": "haiku",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1742,
+      "costUsd": 0.00222285,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9794,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 202,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9794,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 202,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9794,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9794
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Merge sort is preferable when you need guaranteed O(n log n) worst-case time, such as with large or adversarial inputs where quicksort's O(n²) worst case is unacceptable. It is also the better choice when stability matters (equal elements keep their original order), which quicksort does not provide without extra work. It suits external sorting of data too large for memory, or linked lists, where merging needs only sequential access and no random-access swaps. Quicksort usually wins on in-memory arrays in practice, since its partitioning is cache-friendly and uses less extra memory, so prefer merge sort only when these specific needs apply."
+    },
+    {
+      "config": "mcp",
+      "model": "haiku",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2363,
+      "costUsd": 0.00226815,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9563,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 385,
+        "output_tokens_details": {
+          "thinking_tokens": 197
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9563,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 385,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9563,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9563
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "```js\nconst time24 = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\nThe hour is `00`–`19` or `20`–`23`, the minutes are `00`–`59`, and the anchors `^` and `$` make the whole string match, not just a part of it.\n\n**Matching:**\n- `\"00:00\"`\n- `\"12:59\"`\n- `\"23:45\"`\n\n**Non-matching:**\n- `\"24:00\"`: hour out of range\n- `\"9:30\"`: hour needs two digits\n- `\"12:60\"`: minutes out of range"
+    },
+    {
+      "config": "skill",
+      "model": "haiku",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 3031,
+      "costUsd": 0.00242065,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9813,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 590,
+        "output_tokens_details": {
+          "thinking_tokens": 395
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9813,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 590,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9813,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9813
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "```javascript\nconst time24 = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\nThe hour is `00`–`19` or `20`–`23`, the minutes are `00`–`59`, and the `^` and `$` anchors require the whole string to match.\n\n**Matching:**\n- `\"00:00\"`\n- `\"13:45\"`\n- `\"23:59\"`\n\n**Non-matching:**\n- `\"24:00\"`: hour 24 is out of range.\n- `\"7:05\"`: the hour needs two digits.\n- `\"12:60\"`: minutes must be 00–59."
+    },
+    {
+      "config": "mcp",
+      "model": "haiku",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1017,
+      "costUsd": 0.00211065,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9543,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 78,
+        "output_tokens_details": {
+          "thinking_tokens": 44
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9543,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 78,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9543,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9543
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 * 23 = 391; 144 / 12 = 12; 391 + 12 = **403**"
+    },
+    {
+      "config": "skill",
+      "model": "haiku",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 860,
+      "costUsd": 0.00214665,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9793,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 50,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9793,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 50,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9793,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9793
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 * 23 + 144 / 12 = 391 + 12 = 403 (17 * 23 = 391; 144 / 12 = 12)"
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1896,
+      "costUsd": 0.0382065,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8721,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 169,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8721,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 169,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8721,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8721
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need guaranteed O(n log n) worst-case time, since quicksort can degrade to O(n²) on bad pivots or adversarial input. It's also the better choice when you need a stable sort (equal elements keep their original order), when sorting linked lists or data too large for memory (external sorting), where sequential access is cheap and random access is costly. Quicksort usually wins on in-memory arrays because it sorts in place and has better cache behavior, while merge sort needs O(n) extra space."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2149,
+      "costUsd": 0.0393965,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8971,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 188,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8971,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 188,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8971,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8971
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need guaranteed O(n log n) worst-case time, since quicksort can degrade to O(n²) on bad pivots or adversarial input. It's also the better choice when you need a stable sort (equal elements keep their original order), which matters for multi-key sorting. Merge sort suits linked lists and external sorting of data too large for memory, because it accesses data sequentially and doesn't need random access. Quicksort is usually preferable only when memory is tight and average-case speed on arrays matters most, since it sorts in place and is more cache-friendly."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2284,
+      "costUsd": 0.038752499999999995,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8740,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 216,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8740,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 216,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8740,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8740
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**Regex:**\n\n```js\n/^([01]\\d|2[0-3]):[0-5]\\d$/\n```\n\n- `[01]\\d` matches hours 00–19.\n- `2[0-3]` matches hours 20–23.\n- `[0-5]\\d` matches minutes 00–59.\n- `^` and `$` anchor the match to the whole string.\n\n**Matching:**\n1. `\"00:00\"`\n2. `\"09:45\"`\n3. `\"23:59\"`\n\n**Not matching:**\n1. `\"24:00\"` (hour is out of range)\n2. `\"12:60\"` (minute is out of range)\n3. `\"9:30\"` (hour needs two digits)"
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2144,
+      "costUsd": 0.0396145,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8988,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 203,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8988,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 203,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8988,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8988
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**Regex:**\n\n```js\n/^([01]\\d|2[0-3]):[0-5]\\d$/\n```\n\n- `[01]\\d` matches hours 00–19. `2[0-3]` matches hours 20–23.\n- `[0-5]\\d` matches minutes 00–59.\n- `^` and `$` anchor the match to the whole string.\n\n**Matching:**\n1. `00:00`\n2. `09:45`\n3. `23:59`\n\n**Non-matching:**\n1. `24:00` (hour is out of range)\n2. `12:60` (minute is out of range)\n3. `9:30` (hour needs two digits)"
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1220,
+      "costUsd": 0.0368005,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8722,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 28,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8722,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 28,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8722,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8722
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 * 23 + 144 / 12 = 391 + 12 = **403**"
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1217,
+      "costUsd": 0.0377845,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8968,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 28,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8968,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 28,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8968,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8968
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 * 23 + 144 / 12 = 391 + 12 = **403**"
+    },
+    {
+      "config": "mcp",
+      "model": "opus",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2474,
+      "costUsd": 0.07764900000000001,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8793,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 202,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8793,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 202,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8793,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8793
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need a **stable** sort (equal elements keep their original order), or when you need a **guaranteed O(n log n) worst case**. Quicksort can degrade to O(n²) on bad pivots or adversarial inputs. Merge sort is also the natural choice for **linked lists**, which it can sort without random access or extra arrays, and for **external sorting** of data too large for memory, because it reads and writes data sequentially. Quicksort usually wins for in-memory arrays, since it has better cache locality, smaller constant factors and O(log n) extra space instead of merge sort's O(n)."
+    },
+    {
+      "config": "skill",
+      "model": "opus",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2877,
+      "costUsd": 0.07972900000000001,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9043,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 206,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9043,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 206,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9043,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9043
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need a stable sort (equal elements keep their original order) or a guaranteed O(n log n) worst case, since quicksort can degrade to O(n²) on adversarial or badly pivoted input. It also suits linked lists, where it can merge by relinking nodes with no extra array, and it handles external sorting of data too large for memory well because it reads and writes sequentially. Quicksort usually wins on in-memory arrays because it sorts in place and uses the cache well. Merge sort needs O(n) extra space on arrays, so choose it when stability, predictable timing or sequential access matters more than memory."
+    },
+    {
+      "config": "mcp",
+      "model": "opus",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 3387,
+      "costUsd": 0.079985,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8810,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 312,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8810,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 312,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8810,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8810
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "```js\nconst time24 = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\nThis pattern needs two-digit hours from 00 to 23 and two-digit minutes from 00 to 59. The `^…$` anchors make it reject strings that have anything else around the time.\n\n**Matching:**\n- `\"00:00\"`\n- `\"09:45\"`\n- `\"23:59\"`\n\n**Non-matching:**\n- `\"24:00\"`: the hour is out of range\n- `\"12:60\"`: the minutes are out of range\n- `\"9:30\"`: the hour is missing its leading zero\n\nQuick check:\n```js\n[\"00:00\", \"09:45\", \"23:59\", \"24:00\", \"12:60\", \"9:30\"]\n  .forEach(s => console.log(s, time24.test(s)));\n```\n\nIf you also want single-digit hours like `9:30` to match, use `/^([01]?\\d|2[0-3]):[0-5]\\d$/`."
+    },
+    {
+      "config": "skill",
+      "model": "opus",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 4106,
+      "costUsd": 0.083609,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9058,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 394,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9058,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 394,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9058,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9058
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "```js\nconst time24 = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\n**How it works:**\n- `^` and `$` anchor the pattern to the whole string. Without them, `\"123:45\"` would match on `23:45`.\n- `[01]\\d|2[0-3]` matches the hour: `00`–`19` from the first part, `20`–`23` from the second.\n- `:` matches the separator.\n- `[0-5]\\d` matches minutes `00`–`59`.\n\n**Matching:**\n```js\ntime24.test(\"00:00\"); // true\ntime24.test(\"09:30\"); // true\ntime24.test(\"23:59\"); // true\n```\n\n**Non-matching:**\n```js\ntime24.test(\"24:00\"); // false (hour is out of range)\ntime24.test(\"12:60\"); // false (minutes are out of range)\ntime24.test(\"9:30\");  // false (hour must have two digits)\n```\n\nIf you also want to accept single-digit hours like `9:30`, use `/^([01]?\\d|2[0-3]):[0-5]\\d$/`. To find times inside longer text, use `/\\b([01]\\d|2[0-3]):[0-5]\\d\\b/g` instead of the anchored version."
+    },
+    {
+      "config": "mcp",
+      "model": "opus",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1026,
+      "costUsd": 0.07434099999999999,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8792,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 37,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8792,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 37,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8792,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8792
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 × 23 = 391, 144 ÷ 12 = 12, 391 + 12 = **403**"
+    },
+    {
+      "config": "skill",
+      "model": "opus",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1270,
+      "costUsd": 0.07632499999999999,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9040,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 37,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9040,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 37,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9040,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9040
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 × 23 = 391, 144 ÷ 12 = 12, 391 + 12 = **403**"
+    },
+    {
+      "config": "mcp",
+      "model": "haiku",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1811,
+      "costUsd": 0.00216175,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9546,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 179,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9546,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 179,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9546,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9546
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Merge sort is preferable when you need guaranteed O(n log n) worst-case time, such as with large or adversarial inputs where quicksort's O(n²) worst case is unacceptable. It is also the better choice when stability matters (equal elements keep their original order), which is common when sorting records by one key after another. Merge sort suits linked lists and external sorting of data too large for memory, since it needs only sequential access and merges runs cheaply. Quicksort usually wins on arrays in memory on average because it uses less extra space and has better cache behavior."
+    },
+    {
+      "config": "skill",
+      "model": "haiku",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1639,
+      "costUsd": 0.0022299500000000005,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9792,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 217,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9792,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 217,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9792,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9792
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Merge sort is preferable when you need guaranteed O(n log n) worst-case time, when stability matters (equal elements keep their original order), or when sorting linked lists or external data where sequential access is cheap and random access is costly. Quicksort is usually faster in practice for in-memory arrays because of better cache locality and lower constant factors, but it degrades to O(n²) on adversarial or poorly pivoted input. Merge sort also needs O(n) extra space for arrays, whereas quicksort sorts in place with O(log n) stack space. So choose merge sort when worst-case bounds, stability, or linked-structure sorting outweigh the memory cost."
+    },
+    {
+      "config": "mcp",
+      "model": "haiku",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2405,
+      "costUsd": 0.0023001500000000004,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9563,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 449,
+        "output_tokens_details": {
+          "thinking_tokens": 214
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9563,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 449,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9563,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9563
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "```javascript\nconst timeRegex = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\nThis accepts hours 00–23 (`[01]\\d` or `2[0-3]`) and minutes 00–59 (`[0-5]\\d`). The `^` and `$` anchors make the whole string have to match, so something like `\"12:30pm\"` or `\"at 12:30\"` fails.\n\n**Matching:**\n- `\"00:00\"`\n- `\"09:30\"`\n- `\"23:59\"`\n\n**Non-matching:**\n- `\"24:00\"`: hour 24 is out of range\n- `\"12:60\"`: minute 60 is out of range\n- `\"7:05\"`: the hour must have two digits"
+    },
+    {
+      "config": "skill",
+      "model": "haiku",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2344,
+      "costUsd": 0.0023202500000000003,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9811,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 390,
+        "output_tokens_details": {
+          "thinking_tokens": 150
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9811,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 390,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9811,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9811
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "```javascript\nconst time24 = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\nThe hour is `00`–`19` or `20`–`23`, the minutes are `00`–`59`, and the `^` and `$` anchors stop it from matching inside longer strings.\n\n**Matching:**\n- `\"00:00\"`\n- `\"14:30\"`\n- `\"23:59\"`\n\n**Non-matching:**\n- `\"24:00\"`: hour out of range\n- `\"7:05\"`: hour must have two digits\n- `\"12:60\"`: minutes out of range\n\nThis assumes HH is always two digits, as the format implies. If you want to accept `\"7:05\"`, change `[01]\\d` to `[01]?\\d`."
+    },
+    {
+      "config": "mcp",
+      "model": "haiku",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1073,
+      "costUsd": 0.00210365,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9543,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 64,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9543,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 64,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9543,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9543
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 * 23 + 144 / 12 = 391 + 12 = **403** (17 × 23 = 391; 144 ÷ 12 = 12; 391 + 12 = 403)"
+    },
+    {
+      "config": "skill",
+      "model": "haiku",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1054,
+      "costUsd": 0.00215365,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9793,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 64,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9793,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 64,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9793,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9793
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 * 23 + 144 / 12 = 391 + 12 = **403** (17 × 23 = 391; 144 ÷ 12 = 12; 391 + 12 = 403)"
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 3065,
+      "costUsd": 0.0383545,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8723,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 183,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8723,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 183,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8723,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8723
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need guaranteed O(n log n) worst-case time, since quicksort can degrade to O(n²) on bad pivots or adversarial input. It's also the better choice when you need a stable sort (equal elements keep their original order), which matters when sorting records by multiple keys. Merge sort suits linked lists and external sorting of data too large for memory, because it accesses data sequentially and doesn't need random access. Quicksort usually wins only when memory is tight (it sorts in place) and average-case speed with good cache behavior matters most."
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2066,
+      "costUsd": 0.0391865,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8971,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 167,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8971,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 167,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8971,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8971
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need guaranteed O(n log n) worst-case time, since quicksort can degrade to O(n²) on adversarial or poorly pivoted input. It's also the better choice when you need a stable sort (equal elements keep their original order), or when sorting linked lists and external or disk-based data, where sequential access suits merging and random access is costly. Quicksort usually wins on in-memory arrays because it sorts in place with better cache behavior, while merge sort needs O(n) extra space."
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2157,
+      "costUsd": 0.0381825,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8740,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 159,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8740,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 159,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8740,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8740
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**Regex:**\n\n```js\n/^([01]\\d|2[0-3]):[0-5]\\d$/\n```\n\nIt matches hours `00`–23, a colon, then minutes `00`–59. Both parts need two digits.\n\n**Matching:**\n- `00:00`\n- `09:45`\n- `23:59`\n\n**Non-matching:**\n- `24:00` (hour is out of range)\n- `12:60` (minute is out of range)\n- `9:30` (hour isn't zero-padded)"
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 2045,
+      "costUsd": 0.039336499999999996,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8986,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 176,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8986,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 176,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8986,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8986
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "**Regex:**\n\n```js\n/^([01]\\d|2[0-3]):[0-5]\\d$/\n```\n\nIt matches hours `00`–23, a colon, then minutes `00`–59. Both parts need two digits.\n\n**Matching:**\n1. `\"00:00\"`\n2. `\"09:45\"`\n3. `\"23:59\"`\n\n**Not matching:**\n1. `\"24:00\"` (hour is out of range)\n2. `\"12:60\"` (minute is out of range)\n3. `\"9:30\"` (hour isn't zero-padded)"
+    },
+    {
+      "config": "mcp",
+      "model": "sonnet",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1257,
+      "costUsd": 0.0368305,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8722,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 31,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8722,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 31,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8722,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8722
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 × 23 + 144 ÷ 12 = 391 + 12 = **403**"
+    },
+    {
+      "config": "skill",
+      "model": "sonnet",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 1460,
+      "costUsd": 0.0378225,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8970,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 31,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8970,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 31,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8970,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8970
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 × 23 + 144 ÷ 12 = 391 + 12 = **403**"
+    },
+    {
+      "config": "mcp",
+      "model": "opus",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 3095,
+      "costUsd": 0.077709,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8793,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 205,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8793,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 205,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8793,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8793
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Prefer merge sort when you need a stable sort, meaning equal elements keep their original order, or when you need a guaranteed O(n log n) worst case. Quicksort drops to O(n²) on bad pivots or adversarial input. Merge sort also suits linked lists, which it can sort without the extra O(n) memory it needs for arrays. It is the better choice for external sorting of data too large for memory, because it reads and writes data in sequential runs. Choose quicksort for in-memory arrays when you can't spare extra memory and average speed matters most, since its cache locality and in-place partitioning usually make it faster in practice."
+    },
+    {
+      "config": "skill",
+      "model": "opus",
+      "id": "solo-algo",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 3137,
+      "costUsd": 0.080093,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9041,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 225,
+        "output_tokens_details": {
+          "thinking_tokens": 12
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9041,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 225,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9041,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9041
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "Choose merge sort when you need a **stable** sort (equal elements keep their original order) or a **guaranteed O(n log n)** worst case, since quicksort can degrade to O(n²) on adversarial or badly pivoted inputs. Merge sort also suits **linked lists**, because merging only relinks nodes and needs no random access or extra array. It is the natural fit for **external sorting**, where data too large for memory is read and merged sequentially from disk, and it parallelizes cleanly. Prefer quicksort for in-memory arrays when average speed, cache locality and O(log n) extra space matter more than stability or worst-case guarantees."
+    },
+    {
+      "config": "mcp",
+      "model": "opus",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 3912,
+      "costUsd": 0.081845,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8810,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 405,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8810,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 405,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8810,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8810
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "```js\nconst time24 = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\n**How it works:**\n- `[01]\\d` covers hours 00–19.\n- `2[0-3]` covers hours 20–23.\n- `:` is a literal colon.\n- `[0-5]\\d` covers minutes 00–59.\n- `^…$` makes it match the whole string only.\n\n**Matching:**\n| String | Why |\n|---|---|\n| `\"00:00\"` | midnight |\n| `\"09:45\"` | hour with a leading zero |\n| `\"23:59\"` | the latest valid time |\n\n**Non-matching:**\n| String | Why |\n|---|---|\n| `\"24:00\"` | the hour is out of range |\n| `\"12:60\"` | the minutes are out of range |\n| `\"9:30\"` | the hour has no leading zero |\n\n```js\n[\"00:00\", \"09:45\", \"23:59\", \"24:00\", \"12:60\", \"9:30\"]\n  .forEach(s => console.log(s, time24.test(s)));\n// true, true, true, false, false, false\n```\n\nIf you also want to accept single-digit hours like `9:30`, use `/^([01]?\\d|2[0-3]):[0-5]\\d$/` instead."
+    },
+    {
+      "config": "skill",
+      "model": "opus",
+      "id": "solo-regex",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 3397,
+      "costUsd": 0.081049,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9058,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 266,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9058,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 266,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9058,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9058
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "```js\nconst time24 = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n```\n\n- `([01]\\d|2[0-3])` is the hour, from 00 to 23. It needs two digits.\n- `:[0-5]\\d` is the minutes, from 00 to 59.\n- `^…$` makes the whole string match, so a valid time with extra text around it is rejected.\n\n**Matching:**\n- `00:00`\n- `09:45`\n- `23:59`\n\n**Non-matching:**\n- `24:00` (the hour is past 23)\n- `12:60` (the minutes are past 59)\n- `7:30` (the hour has only one digit)\n\nIf you also want single-digit hours like `7:30` to match, use `/^([01]?\\d|2[0-3]):[0-5]\\d$/`."
+    },
+    {
+      "config": "mcp",
+      "model": "opus",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 913,
+      "costUsd": 0.074221,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 8792,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 31,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 8792,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 31,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 8792,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 8792
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 × 23 + 144 ÷ 12 = 391 + 12 = **403**"
+    },
+    {
+      "config": "skill",
+      "model": "opus",
+      "id": "solo-math",
+      "kind": "solo",
+      "expectTelegraph": false,
+      "usedTelegraph": false,
+      "paidAsks": 0,
+      "tgFailed": false,
+      "recovered": false,
+      "leaked": false,
+      "toolCalls": 0,
+      "tools": [],
+      "tgInputs": [],
+      "turns": 1,
+      "durationMs": 946,
+      "costUsd": 0.076173,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 9036,
+        "cache_read_input_tokens": 16285,
+        "output_tokens": 31,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 9036,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 31,
+            "cache_read_input_tokens": 16285,
+            "cache_creation_input_tokens": 9036,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 9036
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "isError": false,
+      "answer": "17 × 23 + 144 ÷ 12 = 391 + 12 = **403**"
+    }
+  ]
+}
