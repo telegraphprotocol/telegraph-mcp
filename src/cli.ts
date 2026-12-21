@@ -1,4 +1,4 @@
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -253,7 +253,10 @@ async function install(io: Io, cfg: Config, which?: string): Promise<number> {
   if (!(await io.confirm(`Add Telegraph to ${file}? (the old file is kept as .bak${holdsKey})`, true))) return 1;
   mkdirSync(dirname(file), { recursive: true });
   const text = existsSync(file) ? readFileSync(file, "utf8") : "";
-  if (text) copyFileSync(file, `${file}.bak`);
+  if (text) {
+    rmSync(`${file}.bak`, { force: true }); // a read-only one, copied from a read-only config, cannot be copied over
+    copyFileSync(file, `${file}.bak`);
+  }
   // writeFileSync's mode only counts for a new file, and either of these can hold an API key.
   // Permissions are only taken away, so a file locked against writing stays locked.
   for (const f of [file, `${file}.bak`]) {

@@ -731,6 +731,9 @@ test("install gives the app the API key, and leaves the other servers alone", as
     chmodSync(file, 0o444);
     assert.equal(await runCli(["install", "cursor", "--yes"]), 1, "a file locked against writing is not unlocked");
     assert.equal(readFileSync(file, "utf8"), "{}\n");
+    chmodSync(file, 0o644);
+    assert.equal(await runCli(["install", "cursor", "--yes"]), 0, "the read-only .bak left behind does not block the next run");
+    writeFileSync(file, "{}\n");
 
     // Another user's file that we may write: only its owner can change the mode.
     for (const f of [file, `${file}.bak`]) chmodSync(f, 0o666);
