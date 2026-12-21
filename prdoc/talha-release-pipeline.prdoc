@@ -77,11 +77,11 @@ flowchart TD
 
 ## 7. Rollout
 
-1. npm org owner: on the package's Trusted publishing settings, add GitHub Actions with `telegraphprotocol` / `telegraph-mcp` / `release.yml` / environment `release`, tick npm publish and npm dist-tag.
-2. GitHub admin: environment `release` limited to `main` (a required reviewer if wanted), a tag ruleset for `v*`, secret scanning with push protection, Dependabot alerts.
-3. Merge this PR. It does not change the version, so nothing is published.
-4. Before anything else is merged, start the Release workflow by hand on `main`. 2.4.4 is already on npm, GitHub and the Registry, so every channel should say `skipped` and nothing is published. It proves the build, the npm login and the report. Whoever starts it watches the run.
-5. Within 2 days of step 1 (an unused npm setup expires), merge the next version as a prerelease, for example `2.4.5-rc.1`. It goes to npm `next` and a GitHub pre-release; `latest` and the Registry do not move. Then release the stable version. If a run stops halfway, fix the cause and rerun: the npm job moves `latest` on the rerun.
+1. GitHub admin: environment `release` limited to `main` (a required reviewer if wanted), a tag ruleset for `v*`, secret scanning with push protection, Dependabot alerts.
+2. Merge this PR. It does not change the version, so nothing is published.
+3. Before anything else is merged, start the Release workflow by hand on `main`. 2.4.4 is already on npm, GitHub and the Registry, so every channel should say `skipped` and nothing is published. It proves the build, the skips and the report, not the npm or registry login. Whoever starts it watches the run.
+4. npm org owner: on the package's Trusted publishing settings, add GitHub Actions with `telegraphprotocol` / `telegraph-mcp` / `release.yml` / environment `release`, tick npm publish and npm dist-tag.
+5. Within 2 days of step 4 (an unused npm setup expires), merge the next version as a prerelease, for example `2.4.5-rc.1`. It tests the npm login for real, on `next`, and makes a GitHub pre-release; `latest` and the Registry do not move. Then release the stable version, which is the first real test of the registry login. If a run stops halfway, fix the cause and rerun: the npm job moves `latest` on the rerun.
 6. Once a stable release has worked: turn on "disallow tokens" on npm and revoke the old publish token.
 
 No node, backend or contract change. No smart-contract changes.
