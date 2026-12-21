@@ -4,7 +4,7 @@
   "groupings": [
     {
       "title": "Anjoman",
-      "description": "Make Anjoman your agent's default for outside intelligence: live data, research, security and compliance checks. One script and one API key; the Telegraph network asks its ranked miners and returns one answer with its cost and receipt, within a maximum budget per call.",
+      "description": "Outside intelligence on demand for your agent: live data, research, security and compliance checks from specialists ranked by measured performance, without knowing any provider. One script and one API key; one answer with its cost and receipt, within a budget per request.",
       "skills": [
         "anjoman"
       ]
