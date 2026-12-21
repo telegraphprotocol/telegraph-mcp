@@ -726,6 +726,19 @@ test("install gives the app the API key, and leaves the other servers alone", as
     assert.equal(await runCli(["install", "cursor", "--yes"]), 0);
     assert.equal(JSON.parse(readFileSync(file, "utf8")).mcpServers.telegraph.env, undefined, "wallet mode writes no key");
 
+    // A typo in the app's file: the message names the file, and quotes nothing from it (it can hold a key).
+    writeFileSync(file, `{"env": ${KEY}}`);
+    const realWrite = process.stdout.write;
+    let said = "";
+    process.stdout.write = (s) => ((said += s), true);
+    try {
+      assert.equal(await runCli(["install", "cursor", "--yes"]), 1);
+    } finally {
+      process.stdout.write = realWrite;
+    }
+    assert.ok(said.includes(`${file} is not valid JSON`), said);
+    assert.ok(!said.includes(KEY.slice(0, 8)), "the file's contents are not printed");
+
     process.env.TELEGRAPH_API_KEY = KEY;
     writeFileSync(file, "{}\n");
     chmodSync(file, 0o444);

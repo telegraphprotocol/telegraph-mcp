@@ -268,7 +268,14 @@ async function install(io: Io, cfg: Config, which?: string): Promise<number> {
       if (cfg.apiKey) throw new Error(`Other users can read ${f}, and its permissions could not be changed (${e.code}). Your API key was not written. Make yourself the file's owner, then run this again.`);
     }
   }
-  const doc = text ? JSON.parse(text) : {};
+  let doc;
+  try {
+    doc = text ? JSON.parse(text) : {};
+  } catch (e: any) {
+    // Only the position is passed on: the parser's own message quotes the file, which can hold a key.
+    const at = /line \d+ column \d+/.exec(e.message)?.[0];
+    throw new Error(`${file} is not valid JSON${at ? ` (${at})` : ""}. Fix it, then run this again.`);
+  }
   doc.mcpServers = { ...doc.mcpServers, telegraph: cfg.apiKey ? { ...SERVER, env: { TELEGRAPH_API_KEY: cfg.apiKey } } : SERVER };
   writeFileSync(file, JSON.stringify(doc, null, 2) + "\n", { mode: 0o600 });
   io.say(`Added${cfg.apiKey ? ", with your API key" : ""}. Restart ${app} to load it.`);
