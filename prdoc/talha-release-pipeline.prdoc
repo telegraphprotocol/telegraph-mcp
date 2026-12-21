@@ -17,11 +17,13 @@ Base: `main` @ `d9e04a0` (#34 merged). Releases are published from CI, from the 
   - `registry`: downloads a pinned `mcp-publisher` (v1.8.34), verifies its sigstore signature, checks `server.json` names this server, `validate`, leaves the entry alone if the version is already there, otherwise `login github-oidc` and `publish`, then checks the live entry points at this package with stdio and marks the key as secret. Stable versions only.
   - `rollback`: started by hand with `rollback_to=<version>`, it moves npm `latest` to an already published version. It publishes and deletes nothing. It is in this file because npm trusts one workflow file.
   - `report`: a row per channel on the run summary; on a failure, one issue `Release v<version> failed`.
-  - One `concurrency: release` group, no cancelling. Least-privilege `permissions` per job. Every action pinned by commit.
+  - One `concurrency: release` group: no cancelling, and `queue: max` keeps every waiting run. Least-privilege `permissions` per job. Every action pinned by commit.
 - **`scripts/version.mjs`** (new): checks the six version fields agree and `mcpName`/`identifier` match; `--set <version>` writes them all.
 - **`.github/workflows/ci.yml`**: read-only token, actions pinned, runs the version check, new `audit` job (manifest validation, `npm audit`).
+- **`package-lock.json`**: refreshed within the existing ranges. This moves the payment libraries (`@x402/*` 2.11.0 to 2.34.0), the MCP SDK (1.29.0 to 1.32.2) and `viem` (2.48.11 to 2.58.14) in the Claude Desktop bundle and the Docker image. npm users already get these versions or newer ones.
+- **`scripts/smoke.mjs`**: a tool that returns an error now fails the check.
 - **`.github/dependabot.yml`** (new): npm weekly (minor and patch grouped) and GitHub Actions weekly.
-- **`package.json`**: `publishConfig` with public access and provenance. **`manifest.json`**: reformatted by `version.mjs`, no value changed. **`.mcpbignore`**: keeps docs, CI files and build output out of the bundle. **`glama.json`** (new): for the Glama claim.
+- **`package.json`**: `publishConfig` with public access; provenance is a flag in the workflow, so a hand publish still works until the npm setup is done. **`manifest.json`**: reformatted by `version.mjs`, no value changed. **`.mcpbignore`**: keeps docs, CI files and build output out of the bundle. **`glama.json`** (new): for the Glama claim.
 - **`PUBLISHING.md`** rewritten: how to release, verify, the one-time npm and GitHub setup, permissions, recovery, common failures, why only the `telegraphprotocol` login can publish to the registry by hand. **`DISTRIBUTION.md`** (new): one identity for every listing and the state of each channel on 20 and 21 Dec.
 - **`submissions/openclaw/README.md`** rewritten for the `anjoman` skill: it described the `telegraph` skill, which was removed. Not part of the pipeline; `DISTRIBUTION.md` and `PUBLISHING.md` link to it.
 
@@ -59,7 +61,7 @@ flowchart TD
 
 ## 5. Tests
 
-- `the release version is the same in every file, and a release file out of step fails the check` (new, `test/units.test.mjs`): fails if `version.mjs` misses a stale file or `--set` misses a place, or touches a dependency's version.
+- `the release version is the same in every file, and a release file out of step fails the check` (new, `test/units.test.mjs`): fails if `version.mjs` misses a stale file or `--set` misses a place.
 - Full suite: 92 tests, 92 pass.
 
 ## 6. Tested at
@@ -73,11 +75,12 @@ flowchart TD
 - All workflow and Dependabot files parse as YAML. Every pinned action commit exists on its repository; npm 12.2.3, `@anthropic-ai/mcpb` 2.1.2 and `mcp-publisher` v1.8.34 (with `.sigstore.json`) exist. The registry API path and entry shape the check reads match the live entry.
 - /code-review on the branch: 4 findings (release ran again on a dependency bump; such a rerun moved `latest` back over a rollback; a separate rollback file could not use npm OIDC; a hand-started run was not limited to `main`), all fixed in `a2b44dd`.
 - Review by Talha Sajid (21 Dec): missing `GH_REPO`, the registry state label and the undescribed OpenClaw change, all fixed.
-- **Not run:** the release workflow on GitHub (it needs the setup below), actionlint, a real publish.
+- Second review, fixes in `e6d64d3`: the full suite passes again (92/92). The two steps that move `latest` were run against a fake `npm`: an old answer is waited out, and one that never changes fails after 24 tries. The free-tool check exits 0 against beta 2 and 1 against a dead address (it used to exit 0 there too). `queue: max` and the tag rule follow GitHub's docs; neither was tried on GitHub.
+- **Not run:** a paid ask with the refreshed payment libraries, the release workflow on GitHub (it needs the setup below), actionlint, a real publish.
 
 ## 7. Rollout
 
-1. GitHub admin: environment `release` limited to `main` (a required reviewer if wanted), a tag ruleset for `v*`, secret scanning with push protection, Dependabot alerts.
+1. GitHub admin: environment `release` limited to `main` (a required reviewer if wanted), a tag ruleset for `v*` that restricts updating and deleting (not creating: the release job creates the tag), secret scanning with push protection, Dependabot alerts.
 2. Merge this PR. It does not change the version, so nothing is published.
 3. Before anything else is merged, start the Release workflow by hand on `main`. 2.4.4 is already on npm, GitHub and the Registry, so every channel should say `skipped` and nothing is published. It proves the build, the skips and the report, not the npm or registry login. Whoever starts it watches the run.
 4. npm org owner: on the package's Trusted publishing settings, add GitHub Actions with `telegraphprotocol` / `telegraph-mcp` / `release.yml` / environment `release`, tick npm publish and npm dist-tag.
