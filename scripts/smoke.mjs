@@ -14,6 +14,7 @@ const show = async (name, args = {}) => {
   const r = await client.callTool({ name, arguments: args });
   const text = r.content.map((c) => c.text).join("\n");
   console.log(`\n== ${name} ${JSON.stringify(args)} (${Date.now() - t} ms)${r.isError ? " ERROR" : ""}\n${text.slice(0, 1500)}`);
+  if (r.isError) process.exitCode = 1;
   return r;
 };
 

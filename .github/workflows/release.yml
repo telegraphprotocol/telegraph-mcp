@@ -20,6 +20,8 @@ permissions:
 concurrency:
   group: release
   cancel-in-progress: false
+  # Every waiting run is kept: by default a newer one cancels it, and a release would be lost.
+  queue: max
 
 env:
   PACKAGE: "@telegraphprotocol/telegraph-protocol-mcp"
@@ -213,7 +215,12 @@ jobs:
         run: |
           version="${{ needs.build.outputs.version }}"
           npm dist-tag add "$PACKAGE@$version" latest
-          test "$(npm view "$PACKAGE" dist-tags.latest)" = "$version" || { echo "latest did not move to $version"; exit 1; }
+          # npm may serve the old answer from its cache for 5 minutes.
+          for i in $(seq 1 24); do
+            [ "$(npm view "$PACKAGE" dist-tags.latest)" = "$version" ] && exit 0
+            echo "latest is not $version yet ($i/24)"; sleep 15
+          done
+          echo "latest did not move to $version"; exit 1
 
   github_release:
     needs: [build, npm]
@@ -369,9 +376,15 @@ jobs:
           npm view "$PACKAGE@$VERSION" version >/dev/null || { echo "$PACKAGE@$VERSION is not published"; exit 1; }
           was=$(npm view "$PACKAGE" dist-tags.latest)
           npm dist-tag add "$PACKAGE@$VERSION" latest
-          now=$(npm view "$PACKAGE" dist-tags.latest)
-          test "$now" = "$VERSION" || { echo "latest is $now, not $VERSION"; exit 1; }
-          echo "latest moved from $was to $now" >> "$GITHUB_STEP_SUMMARY"
+          # npm may serve the old answer from its cache for 5 minutes.
+          for i in $(seq 1 24); do
+            if [ "$(npm view "$PACKAGE" dist-tags.latest)" = "$VERSION" ]; then
+              echo "latest moved from $was to $VERSION" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "latest is not $VERSION yet ($i/24)"; sleep 15
+          done
+          echo "latest did not move to $VERSION"; exit 1
 
   # One place to see what each channel did, and one issue when something failed.
   report:

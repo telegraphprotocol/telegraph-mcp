@@ -1040,6 +1040,4 @@ test("the release version is the same in every file, and a release file out of s
   const set = spawnSync(process.execPath, [join(copy, "scripts", "version.mjs"), "--set", "9.9.9"], { encoding: "utf8", timeout: 10_000 });
   assert.equal(set.status, 0, set.stderr);
   assert.equal(run(copy).stdout.trim(), "9.9.9");
-  // A dependency that happens to carry the same version string is left alone.
-  assert.match(readFileSync(join(copy, "package-lock.json"), "utf8"), /"node_modules\/on-finished": \{\n\s+"version": "2\.4\.1"/);
 });

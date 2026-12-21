@@ -36,7 +36,7 @@ Nothing is published from anyone's own computer, and no publish token is used.
    - packs the npm tarball, checks it carries `dist/`, `guides/` and `mcpName`;
    - installs that tarball in an empty folder, starts it as an MCP client would and checks it reports the right version
      and all 8 tools;
-   - calls the free tools against the public node;
+   - calls the free tools against the public node, and stops if one returns an error (so a node outage stops it too);
    - builds `telegraph.mcpb` from runtime dependencies only, and writes `SHA256SUMS`;
    - publishes **that exact build** to each channel.
 
@@ -121,8 +121,8 @@ A configuration cannot be edited. To change a field, delete it and make it again
 
 - An environment named **`release`**, limited to the `main` branch, with a required reviewer if you want a second pair of
   eyes before anything is published. The npm and registry jobs both run in it.
-- A tag ruleset matching `v*` that restricts creating, updating and deleting those tags, so a release tag cannot be
-  moved by hand.
+- A tag ruleset matching `v*` that restricts updating and deleting those tags, so a release tag cannot be moved by hand.
+  Leave **Restrict creations** off: the release job creates the tag, and that rule would block it.
 - Immutable releases, secret scanning with push protection, and Dependabot alerts.
 - A repository description, topics and homepage. Several directories rank on them.
 
@@ -153,9 +153,23 @@ So after a partial failure, fix the cause and rerun the workflow from the Action
 
 1. **Move `latest` back.** Run the **Release** workflow by hand on `main` with **rollback_to** set to the last good
    version. It publishes and deletes nothing; it only moves the tag. It is part of `release.yml` because npm Trusted
-   Publishing trusts that one file. Users installing with `@latest` get the good version again.
-2. **Publish a corrective version.** Fix the problem, then release the next patch version as usual.
-3. **Never unpublish.** It breaks everyone who pinned that version. A version that must not be used gets
+   Publishing trusts that one file. Users installing with `@latest` get the good version again. Until the corrected
+   version is merged, do not start the workflow with **rollback_to** empty: it moves `latest` forward to the bad version.
+2. **Move the Claude Desktop download back.** Its link serves the latest GitHub release:
+
+   ```bash
+   gh release edit v<good version> --latest -R telegraphprotocol/telegraph-mcp
+   ```
+
+3. **Mark the registry version deprecated**, signed in as the `telegraphprotocol` GitHub account:
+
+   ```bash
+   mcp-publisher login github
+   mcp-publisher status --status deprecated io.github.telegraphprotocol/telegraph <bad version>
+   ```
+
+4. **Publish a corrective version.** Fix the problem, then release the next patch version as usual.
+5. **Never unpublish.** It breaks everyone who pinned that version. A version that must not be used gets
    `npm deprecate` with the reason.
 
 ### Common failures
