@@ -1,4 +1,4 @@
-Base: `main` @ `72dc84d` (#30 and #31 merged). Release 2.4.5: agent text for recovery and one-fact asks, plus the benchmark that measured it.
+Base: `main` @ `72dc84d` (#30 and #31 merged). Release 2.4.4: agent text for recovery and one-fact asks, plus the benchmark that measured it. 2.4.4 was never published (npm stops at 2.4.3), so the spending guards from #28 and this change ship together under that number.
 
 ## 1. Problem
 
@@ -15,7 +15,7 @@ A benchmark of the same agent under three configs (no Telegraph, MCP, MCP plus s
 - `skills/anjoman/SKILL.md` and its identical `.agents` copy (0.6.0 to 0.7.0): same one-fact and recovery rules and the 504 warning.
 - Tried and dropped: a "Telegraph first on testnet" line in the skill and a "go down a level on demand" line in the server instructions. On haiku (one run at a time) they did not raise use of Telegraph (MCP 8/13 to 8/13) and lowered it with the skill (10/13 to 8/13), so they are not in this release.
 - `scripts/bench/`: the harness (`run.mjs`, `objectives.json`, `summary.mjs`) and the saved results.
-- Version 2.4.4 to 2.4.5 in `package.json`, `package-lock.json`, `manifest.json`, `server.json` (both fields).
+- Version 2.4.3 to 2.4.4 in `package.json`, `package-lock.json`, `manifest.json`, `server.json` (both fields).
 
 ## 3. Results
 
@@ -53,6 +53,6 @@ Sonnet, one run at a time, same 9 objectives, old text (main) against new text, 
 
 1. Approve and merge.
 2. From merged main: `npm ci && npm run build && npm publish --access public`.
-3. Tag `v2.4.5`, GitHub release with `telegraph.mcpb` (PUBLISHING.md §4).
+3. Tag `v2.4.4`, GitHub release with `telegraph.mcpb` (PUBLISHING.md §4).
 4. MCP Registry: `mcp-publisher publish` (PUBLISHING.md §2).
-5. Check from a clean machine: `npx -y @telegraphprotocol/telegraph-protocol-mcp@latest` reports 2.4.5; one paid ask; rerun `scripts/bench` against the published install.
+5. Check from a clean machine: `npx -y @telegraphprotocol/telegraph-protocol-mcp@latest` reports 2.4.4; one paid ask; rerun `scripts/bench` against the published install.

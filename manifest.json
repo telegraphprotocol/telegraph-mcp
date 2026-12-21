@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "telegraph",
   "display_name": "Telegraph",
-  "version": "2.4.5",
+  "version": "2.4.4",
   "description": "Gives your agent outside intelligence on demand: live data, research, security checks and specialist answers from ranked providers, paid from your Anjoman account.",
   "author": {
     "name": "Telegraph Protocol",
