@@ -1,0 +1,50 @@
+Base: `main` @ `d9e04a0` (2.4.4). Makes the repo a Gemini CLI extension so the Gemini CLI gallery can list it. No code change.
+
+## 1. Problem
+
+Gemini CLI users cannot install Telegraph as an extension, and the Gemini CLI gallery (geminicli.com/extensions) does not list it. The gallery indexes public repos that have `gemini-extension.json` at the root and the `gemini-cli-extension` topic; this repo has neither.
+
+## 2. Fix
+
+- `gemini-extension.json` (new, repo root): extension `telegraph`, version 2.4.4. It runs `npx -y @telegraphprotocol/telegraph-protocol-mcp@latest` and asks for the Anjoman API key as a sensitive setting (`TELEGRAPH_API_KEY`, kept in the system keychain), passed to the server as `TELEGRAPH_API_KEY`. Same shape as the Firecrawl and Context7 extensions.
+- `README.md`: one row in "Adding it to an app by hand" with the install command. It also says that Gemini loads every skill in `skills/`, so the extension brings the `anjoman` skill too; that skill needs its own key, and `/skills disable anjoman` turns it off.
+
+## 3. Flow
+
+```mermaid
+flowchart TD
+  subgraph Before
+    A1[Gemini CLI user] -.no extension.-> A2[adds the server by hand in settings.json]
+    A3[Gemini CLI gallery] -.no manifest, no topic.-> A4[Telegraph not listed]
+  end
+  subgraph After
+    B1[gemini extensions install github.com/telegraphprotocol/telegraph-mcp] --> B2[asks for the Anjoman API key]
+    B2 --> B3[starts the npm package with TELEGRAPH_API_KEY]
+    B1 --> B4[also loads the anjoman skill from skills/]
+    B5[repo topic gemini-cli-extension, set by an admin] --> B6[daily crawler lists Telegraph in the gallery]
+  end
+```
+
+## 4. Requirements
+
+1. `gemini-extension.json` sits at the repo root (the gallery reads only the root).
+2. The key is a sensitive setting; only `TELEGRAPH_API_KEY` reaches the server (Gemini passes no other variables from the user's shell).
+3. `version` in `gemini-extension.json` matches `package.json`. Once #32 merges, `scripts/version.mjs` and its CI check should include this file.
+
+## 5. Tests
+
+- No new test: one JSON manifest and one README line, no code.
+- The existing suite is unchanged: `npm test` 91 pass, 0 fail.
+
+## 6. Tested at
+
+- Commit: this branch on `d9e04a0`, macOS (Apple silicon), Node 20. `npm ci && npm test`: 91 pass, 0 fail.
+- `gemini-extension.json` parses as JSON, and its fields match Gemini CLI's `docs/extensions/reference.md` (name, version, description, mcpServers, settings with `envVar` and `sensitive`).
+- Not run: installing the extension in Gemini CLI (not installed on this machine); the gallery listing (needs the topic and the daily crawl).
+
+## 7. Rollout
+
+1. Review and merge this PR.
+2. A repo admin adds the topic `gemini-cli-extension` (repo page, About, the gear icon).
+3. Within 24 to 48 hours the gallery lists it. Check: `gh api 'search/code?q=repo:telegraphprotocol/telegraph-mcp+filename:gemini-extension.json' --jq .total_count` returns 1.
+4. Release with the next version: bump `version` here too (or through `scripts/version.mjs` once #32 has it).
