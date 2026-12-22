@@ -77,9 +77,15 @@ Keep `version` in `manifest.json` the same as in `package.json`.
 
 ---
 
+## 5. Gemini CLI gallery
+
+[`gemini-extension.json`](./gemini-extension.json) makes the repo a Gemini CLI extension (`gemini extensions install https://github.com/telegraphprotocol/telegraph-mcp`); it runs the npm package and asks for the Anjoman API key. The [gallery](https://geminicli.com/extensions/browse/) lists it once the repo has the `gemini-cli-extension` topic (repo admin, About section); its crawler runs daily. Keep `version` in it the same as in `package.json`.
+
+---
+
 ## Release checklist
 
-1. Bump `version` in **both** `package.json` and `server.json`.
+1. Bump `version` in `package.json`, `server.json`, `manifest.json` and `gemini-extension.json`.
 2. `npm run build` and smoke-test (`npm run inspect`).
 3. `npm publish --access public`.
 4. `mcp-publisher publish`.
