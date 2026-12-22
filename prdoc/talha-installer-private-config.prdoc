@@ -1,0 +1,65 @@
+Base: `main` @ `d9e04a0` (2.4.4).
+
+## Problem
+
+`install cursor` and `install claude-desktop` can write the user's Anjoman API key into the app's config file. In 2.4.4:
+
+1. **The key can stay readable by other users of the computer.** `writeFileSync`'s `0600` applies only to a new file, so an existing `644` config stays `644`, and so does its `.bak`.
+2. **A broken config overwrites the good `.bak`**, because the file is copied before it is parsed.
+3. **The error for a broken config does not name the file, and can print the start of the API key**: the JSON parser's message quotes the text around the mistake.
+4. **A read-only config leaves a read-only `.bak`** that the next run cannot copy over, so install keeps failing after the config is unlocked.
+
+## Fix
+
+All in `install()` (`src/cli.ts`):
+
+- The config and `.bak` lose group and other permissions before the key is written. Permissions are only removed, so a read-only config is still refused.
+- If they cannot be changed (another user owns the file), a key is not written and the message says why. An install without a key still works.
+- The config is parsed before the backup, so a broken file changes nothing.
+- The parse error names the file (with line and column when Node gives them) and quotes nothing from it.
+- The old `.bak` is removed before the new copy.
+
+## Requirements
+
+Completed: the four problems above.
+Pending: none. A keyless reinstall still removes a saved key, as before and on purpose.
+
+## Flow
+
+```mermaid
+flowchart TD
+  subgraph Before
+    A1[install] --> A2[Copy config to .bak]
+    A2 -- .bak is read-only --> A6[Stop: EACCES, on every rerun]
+    A2 --> A3{Config is valid JSON?}
+    A3 -- no --> A4[Good .bak already replaced; parser message may quote the key]
+    A3 -- yes --> A5[Write key; a 644 config stays 644]
+  end
+  subgraph After
+    B1[install] --> B2{Config is valid JSON?}
+    B2 -- no --> B3[Name the file, quote nothing, change nothing]
+    B2 -- yes --> B4[Remove old .bak, copy config]
+    B4 --> B5{Others' permissions removed?}
+    B5 -- no, and there is a key --> B6[Stop: key not written]
+    B5 -- yes, or no key --> B7[Write config; a read-only one is still refused]
+  end
+```
+
+## Tests
+
+- `npm test`: 91 tests, 91 pass.
+- The test `install gives the app the API key, and leaves the other servers alone` now also covers: `644` config and `.bak` become `600`; a broken config is named, not quoted, and the good `.bak` is kept; a read-only config is refused; the next run after unlocking it works; when `chmod` fails, no key is written and a keyless install works.
+- With `main`'s `src/cli.ts` in place, the new test fails (90 of 91 pass). Each later case was also seen failing before its fix.
+
+## Tested at
+
+`b28764d`, macOS 26.0.1 (arm64), Node v24.11.0.
+
+- Real runs of the built CLI in throwaway home folders with a made-up key: read-only config, leftover read-only `.bak`, symlinked config (the real file becomes `600`), broken JSON.
+- **Mocked:** the file owned by another user (`chmodSync` throws `EPERM`; a real one needs admin rights).
+- **Own mistake:** one manual probe ran with an empty `HOME` and wrote its made-up-key files into the worktree. They were removed and the probe rerun.
+- **Not run:** Windows, Linux and Node 20/22 (CI covers Linux with 20 and 22), and the app itself on this branch.
+
+## Rollout
+
+No version bump, so users get this with the next release after 2.4.4. No flag, argument, dependency or API change. A config or `.bak` that others could read becomes owner-only on the next install. A `.bak` that is a symlink is now replaced by a regular file. Merges cleanly with #32. Rollback: revert. No smart-contract changes.

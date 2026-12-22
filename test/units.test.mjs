@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import fs, { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -701,6 +702,7 @@ test("install gives the app the API key, and leaves the other servers alone", as
   const { runCli } = await import("../dist/cli.js");
   const fakeHome = mkdtempSync(join(tmpdir(), "tg-apps-"));
   const saved = { ...process.env };
+  const realChmod = fs.chmodSync;
   try {
     process.env.HOME = fakeHome;
     process.env.USERPROFILE = fakeHome;
@@ -710,17 +712,56 @@ test("install gives the app the API key, and leaves the other servers alone", as
     const file = join(fakeHome, ".cursor", "mcp.json");
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify({ mcpServers: { other: { command: "x" } } }) + "\n");
+    writeFileSync(`${file}.bak`, "{}\n");
+    for (const f of [file, `${file}.bak`]) chmodSync(f, 0o644);
 
     process.env.TELEGRAPH_API_KEY = KEY;
     assert.equal(await runCli(["install", "cursor", "--yes"]), 0);
     const keyed = JSON.parse(readFileSync(file, "utf8"));
     assert.equal(keyed.mcpServers.telegraph.env.TELEGRAPH_API_KEY, KEY, "without the key the app cannot pay for anything");
     assert.deepEqual(keyed.mcpServers.other, { command: "x" }, "another server in the file is kept");
+    for (const f of [file, `${file}.bak`]) assert.equal(statSync(f).mode & 0o777, 0o600, `${f} can hold a key, so only its owner reads it`);
 
     delete process.env.TELEGRAPH_API_KEY;
     assert.equal(await runCli(["install", "cursor", "--yes"]), 0);
     assert.equal(JSON.parse(readFileSync(file, "utf8")).mcpServers.telegraph.env, undefined, "wallet mode writes no key");
+
+    // A typo in the app's file: the message names the file, and quotes nothing from it (it can hold a key).
+    writeFileSync(file, `{"env": ${KEY}}`);
+    const goodBak = readFileSync(`${file}.bak`, "utf8");
+    const realWrite = process.stdout.write;
+    let said = "";
+    process.stdout.write = (s) => ((said += s), true);
+    try {
+      assert.equal(await runCli(["install", "cursor", "--yes"]), 1);
+    } finally {
+      process.stdout.write = realWrite;
+    }
+    assert.ok(said.includes(`${file} is not valid JSON`), said);
+    assert.ok(!said.includes(KEY.slice(0, 8)), "the file's contents are not printed");
+    assert.equal(readFileSync(`${file}.bak`, "utf8"), goodBak, "a broken file does not replace the good backup");
+
+    process.env.TELEGRAPH_API_KEY = KEY;
+    writeFileSync(file, "{}\n");
+    chmodSync(file, 0o444);
+    assert.equal(await runCli(["install", "cursor", "--yes"]), 1, "a file locked against writing is not unlocked");
+    assert.equal(readFileSync(file, "utf8"), "{}\n");
+    chmodSync(file, 0o644);
+    assert.equal(await runCli(["install", "cursor", "--yes"]), 0, "the read-only .bak left behind does not block the next run");
+    writeFileSync(file, "{}\n");
+
+    // Another user's file that we may write: only its owner can change the mode.
+    for (const f of [file, `${file}.bak`]) chmodSync(f, 0o666);
+    fs.chmodSync = () => { throw Object.assign(new Error("EPERM"), { code: "EPERM" }); };
+    syncBuiltinESMExports();
+    assert.equal(await runCli(["install", "cursor", "--yes"]), 1, "no key goes into a file others can read");
+    assert.equal(readFileSync(file, "utf8"), "{}\n");
+    delete process.env.TELEGRAPH_API_KEY;
+    assert.equal(await runCli(["install", "cursor", "--yes"]), 0, "without a key there is nothing to protect");
+    assert.ok(JSON.parse(readFileSync(file, "utf8")).mcpServers.telegraph);
   } finally {
+    fs.chmodSync = realChmod;
+    syncBuiltinESMExports();
     process.env = saved;
   }
 });
