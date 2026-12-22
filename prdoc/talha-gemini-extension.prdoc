@@ -38,7 +38,7 @@ flowchart TD
 
 ## 6. Tested at
 
-- Commit: this branch on `d9e04a0`, macOS (Apple silicon), Node 20. `npm ci && npm test`: 91 pass, 0 fail.
+- Commit: this branch on `d9e04a0`, macOS (Apple silicon), Node 24.11. `npm ci && npm test`: 91 pass, 0 fail.
 - `gemini-extension.json` parses as JSON, and its fields match Gemini CLI's `docs/extensions/reference.md` (name, version, description, mcpServers, settings with `envVar` and `sensitive`).
 - Not run: installing the extension in Gemini CLI (not installed on this machine); the gallery listing (needs the topic and the daily crawl).
 
