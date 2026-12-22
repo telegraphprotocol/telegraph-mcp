@@ -35,6 +35,7 @@ Every entry needs your key in `TELEGRAPH_API_KEY`. `setup --client <app>` writes
 | Claude Code | `claude mcp add --scope user telegraph -e TELEGRAPH_API_KEY=$TELEGRAPH_API_KEY -- npx -y @telegraphprotocol/telegraph-protocol-mcp@latest` |
 | Claude Desktop, Cursor, any other MCP client | Add to `mcpServers`: `{"telegraph": {"command": "npx", "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"], "env": {"TELEGRAPH_API_KEY": "anjoman_your_key_here"}}}` |
 | OpenClaw | `openclaw mcp add telegraph --command npx --arg=-y --arg @telegraphprotocol/telegraph-protocol-mcp@latest`, then add `"env": {"TELEGRAPH_API_KEY": "anjoman_your_key_here"}` to the entry in `~/.openclaw/openclaw.json` |
+| Gemini CLI | `gemini extensions install https://github.com/telegraphprotocol/telegraph-mcp`; it asks for the key. The extension also adds the `anjoman` skill, which needs its own key (`ANJOMAN_API_KEY` or `node scripts/anjoman.mjs login`); `/skills disable anjoman` turns it off |
 | Continue, Goose, LangChain, ElizaOS | Ready files in [examples/](examples/) |
 
 ## Advanced: your own wallet
