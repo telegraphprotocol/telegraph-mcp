@@ -6,10 +6,18 @@
 /skills/
 /submissions/
 /.agents/
+/prdoc/
+/.github/
 /Dockerfile
 /PUBLISHING.md
+/DISTRIBUTION.md
 /server.json
 /skills.sh.json
+/glama.json
 /start-mcp.sh
 /tsconfig.json
+/.env.example
 *.mcpb
+# Build output of a release run: the npm tarball must never end up inside the bundle.
+/artifacts/
+*.tgz

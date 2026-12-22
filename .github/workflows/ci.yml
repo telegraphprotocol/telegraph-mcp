@@ -4,6 +4,10 @@ on:
     branches: [main]
   pull_request:
 
+# Nothing here publishes: a read-only token is all any job needs.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -11,20 +15,40 @@ jobs:
       matrix:
         node: [20, 22]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      # One version for the release: package.json, package-lock.json, server.json and manifest.json.
+      - run: node scripts/version.mjs
       - run: npm test
       # The published package must carry the built code and the guides the docs tool reads.
       - run: npm pack --dry-run --json | node -e "const f=JSON.parse(require('fs').readFileSync(0))[0].files.map(x=>x.path); for (const p of ['dist/index.js','dist/http-server.js','guides/']) if(!f.some(x=>x.startsWith(p))) {console.error('missing '+p); process.exit(1)}"
 
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Claude Desktop installs this manifest, so a broken one is only found by the user.
+      - run: npx --yes @anthropic-ai/mcpb@2.1.2 validate manifest.json
+      # The whole advisory list is on the run's summary; only a critical one in the shipped
+      # dependencies stops the build. PUBLISHING.md says which highs are open and why.
+      - name: Dependency advisories
+        run: |
+          { echo '## npm audit (production dependencies)'; echo '```'; npm audit --omit=dev || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          npm audit --omit=dev --audit-level=critical
+
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -t telegraph-mcp .
       - run: |
           docker run -d --name mcp -p 3000:3000 telegraph-mcp serve

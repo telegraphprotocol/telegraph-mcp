@@ -1,0 +1,432 @@
+name: Release
+
+# A release starts when a version bump reaches main, which means the release PR was approved.
+# Every job first asks whether its channel already has this version, so a rerun after a partial
+# failure finishes the rest and never republishes what is already out.
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+    inputs:
+      rollback_to:
+        description: Leave empty to release. Or an already published version (for example 2.4.3) to point npm latest back at; nothing is published then.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+  # Every waiting run is kept: by default a newer one cancels it, and a release would be lost.
+  queue: max
+
+env:
+  PACKAGE: "@telegraphprotocol/telegraph-protocol-mcp"
+  MCP_PUBLISHER_VERSION: v1.8.34
+  MCPB_VERSION: 2.1.2
+
+jobs:
+  # Builds once, from this commit. Every later job publishes these exact files.
+  build:
+    # Releases come only from reviewed code on main, also when started by hand.
+    if: github.ref == 'refs/heads/main' && inputs.rollback_to == ''
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.v.outputs.release }}
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+      mcpb_sha256: ${{ steps.sums.outputs.mcpb_sha256 }}
+      tarball: ${{ steps.pack.outputs.tarball }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Read the version
+        id: v
+        run: |
+          version=$(node scripts/version.mjs)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # A version with a dash (2.4.2-rc.1) is a prerelease: it goes to the next tag, never latest.
+          case "$version" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;; *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;; esac
+          # A push that changed package.json but not the version (a dependency bump) is not a release:
+          # rebuilding would give a bundle that differs from the released one, and moving latest would
+          # undo a rollback. A run started by hand always releases (that is how a failed one is finished).
+          release=true
+          if [ "${{ github.event_name }}" = push ]; then
+            before=$(git show "${{ github.event.before }}:package.json" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).version)}catch{console.log("")}})')
+            [ "$before" = "$version" ] && release=false
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "version $version, release $release"
+
+      - run: npm ci
+      - run: npm test
+      - name: Dependency advisories
+        run: |
+          { echo '## npm audit (production dependencies)'; echo '```'; npm audit --omit=dev || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          npm audit --omit=dev --audit-level=critical
+
+      - name: Pack the npm tarball
+        id: pack
+        run: |
+          tarball=$(npm pack --silent)
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+          mkdir -p artifacts && cp "$tarball" artifacts/
+          # The same contents check CI runs, against the real tarball this time.
+          # Written outside the repository: the bundle below packs this directory.
+          tar tzf "$tarball" | sed 's|^package/||' > "$RUNNER_TEMP/files.txt"
+          for p in dist/index.js dist/http-server.js guides/ package.json; do
+            grep -q "^$p" "$RUNNER_TEMP/files.txt" || { echo "the tarball is missing $p"; exit 1; }
+          done
+          grep -q '"mcpName"' <(tar xzOf "$tarball" package/package.json) || { echo "mcpName is missing: the registry cannot verify the server name"; exit 1; }
+
+      - name: Install the tarball and talk to it over stdio
+        run: |
+          # What a user gets from npm, started the way an MCP client starts it.
+          work=$(mktemp -d) && cp "${{ steps.pack.outputs.tarball }}" "$work/"
+          cd "$work" && npm init -y >/dev/null && npm install --no-audit --no-fund "./${{ steps.pack.outputs.tarball }}" >/dev/null
+          init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+          listed='{"jsonrpc":"2.0","method":"notifications/initialized"}'
+          tools='{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+          # Piped straight into node: a shell round-trip would mangle the escapes in the tool text.
+          printf '%s\n%s\n%s\n' "$init" "$listed" "$tools" \
+            | TELEGRAPH_API_KEY="anjoman_$(printf 'o%.0s' $(seq 40))" node_modules/.bin/telegraph-protocol-mcp 2>/dev/null \
+            | node -e '
+            const lines = require("fs").readFileSync(0, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+            const info = lines.find((m) => m.result?.serverInfo)?.result.serverInfo;
+            const tools = lines.find((m) => m.result?.tools)?.result.tools ?? [];
+            if (info?.version !== process.argv[1]) throw new Error(`the installed server reports ${info?.version}, not ${process.argv[1]}`);
+            if (tools.length !== 8) throw new Error(`${tools.length} tools, expected 8`);
+            console.log(`installed ${info.name} ${info.version}, ${tools.length} tools`);
+          ' "${{ steps.v.outputs.version }}"
+
+      - name: Free-tool check against the public node
+        run: node scripts/smoke.mjs
+
+      - name: Build the Claude Desktop bundle
+        run: |
+          # Only runtime dependencies go into the bundle.
+          npm prune --omit=dev
+          npx --yes "@anthropic-ai/mcpb@${MCPB_VERSION}" validate manifest.json
+          npx --yes "@anthropic-ai/mcpb@${MCPB_VERSION}" pack . telegraph.mcpb
+          cp telegraph.mcpb artifacts/
+
+      - name: Start the server from inside the bundle
+        run: |
+          # What Claude Desktop runs after installing the bundle: its own files, nothing from this checkout.
+          work=$(mktemp -d) && cd "$work" && unzip -q "$GITHUB_WORKSPACE/telegraph.mcpb"
+          entry=$(node -p 'require("./manifest.json").server.entry_point')
+          init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+          printf '%s\n%s\n%s\n' "$init" '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            | TELEGRAPH_API_KEY="anjoman_$(printf 'o%.0s' $(seq 40))" node "$entry" 2>/dev/null \
+            | node -e '
+            const lines = require("fs").readFileSync(0, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+            const info = lines.find((m) => m.result?.serverInfo)?.result.serverInfo;
+            const tools = lines.find((m) => m.result?.tools)?.result.tools ?? [];
+            if (info?.version !== process.argv[1]) throw new Error(`the bundle reports ${info?.version}, not ${process.argv[1]}`);
+            if (tools.length !== 8) throw new Error(`the bundle lists ${tools.length} tools, expected 8`);
+            console.log(`bundle starts: ${info.version}, ${tools.length} tools`);
+          ' "${{ steps.v.outputs.version }}"
+
+      - name: Checksums
+        id: sums
+        run: |
+          # Only the bundle: it is the one file the release carries. The tarball's
+          # integrity hash comes from npm, so a checksum for it here could never be checked.
+          cd artifacts && sha256sum telegraph.mcpb > SHA256SUMS && cat SHA256SUMS
+          echo "mcpb_sha256=$(sha256sum telegraph.mcpb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          { echo "## Built v${{ steps.v.outputs.version }}"; echo '```'; cat SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ steps.v.outputs.version }}
+          path: artifacts/
+          if-no-files-found: error
+
+  # npm, through Trusted Publishing: OIDC, no token, provenance attached automatically.
+  npm:
+    needs: build
+    if: needs.build.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      state: ${{ steps.publish.outputs.state }}
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ needs.build.outputs.version }}
+          path: artifacts
+
+      # Trusted publishing needs npm 11.5.1+, and dist-tags over OIDC need 11.21.0+.
+      - run: |
+          npm install -g npm@12.2.3
+          node -e 'const [a,b]=process.argv[1].split(".").map(Number); if (a<11 || (a===11 && b<21)) throw new Error("npm is too old for OIDC dist-tags: "+process.argv[1])' "$(npm --version)"
+
+      - name: Publish, unless this version is already on npm
+        id: publish
+        run: |
+          version="${{ needs.build.outputs.version }}"
+          # An existing version is never overwritten: npm forbids it, and so does this step.
+          if npm view "$PACKAGE@$version" version >/dev/null 2>&1; then
+            echo "$PACKAGE@$version is already published; leaving it alone."
+            echo "state=skipped" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Everything is published to next first; latest is moved only after the checks below.
+          npm publish "artifacts/${{ needs.build.outputs.tarball }}" --tag next --provenance
+          echo "state=published" >> "$GITHUB_OUTPUT"
+
+      # Only what this run published: a version published before this pipeline existed has no
+      # attestation and never will, so checking it again would fail a rerun for no reason.
+      - name: Wait for npm to serve it, then check provenance
+        if: steps.publish.outputs.state == 'published'
+        run: |
+          version="${{ needs.build.outputs.version }}"
+          # The attestation can appear a moment after the version does, so both are waited for
+          # together: asserting too early would fail a publish that in fact worked.
+          for i in $(seq 1 40); do
+            if [ -n "$(npm view "$PACKAGE@$version" dist.attestations.url 2>/dev/null)" ]; then
+              npm view "$PACKAGE@$version" version dist.integrity dist.attestations
+              exit 0
+            fi
+            echo "not public with provenance yet ($i/40)"; sleep 15
+          done
+          # A missing attestation means the publish did not come from this workflow.
+          echo "$version is not on npm with a provenance attestation"; exit 1
+
+      - name: Move latest (stable releases only)
+        if: needs.build.outputs.prerelease == 'false'
+        run: |
+          version="${{ needs.build.outputs.version }}"
+          npm dist-tag add "$PACKAGE@$version" latest
+          # npm may serve the old answer from its cache for 5 minutes.
+          for i in $(seq 1 24); do
+            [ "$(npm view "$PACKAGE" dist-tags.latest)" = "$version" ] && exit 0
+            echo "latest is not $version yet ($i/24)"; sleep 15
+          done
+          echo "latest did not move to $version"; exit 1
+
+  github_release:
+    needs: [build, npm]
+    if: needs.build.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    outputs:
+      state: ${{ steps.release.outputs.state }}
+    steps:
+      # No checkout: this job publishes the built artifact and talks to the GitHub API.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ needs.build.outputs.version }}
+          path: artifacts
+
+      - name: Create the release, unless it already carries the bundle
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # No checkout in this job, so gh has to be told which repository it works on.
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="v${{ needs.build.outputs.version }}"
+          flags=()
+          [ "${{ needs.build.outputs.prerelease }}" = "true" ] && flags+=(--prerelease)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # Nothing published before is replaced: a release that already has the bundle is left as it is.
+            if gh release view "$tag" --json assets -q '.assets[].name' | grep -qx 'telegraph.mcpb'; then
+              echo "$tag already has telegraph.mcpb; leaving the release alone."
+              echo "state=skipped" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            gh release upload "$tag" artifacts/telegraph.mcpb artifacts/SHA256SUMS
+          else
+            gh release create "$tag" --target "${{ github.sha }}" --title "$tag" \
+              --generate-notes "${flags[@]}" artifacts/telegraph.mcpb artifacts/SHA256SUMS
+          fi
+          echo "state=published" >> "$GITHUB_OUTPUT"
+
+      # Says, verifiably, that this bundle came from this workflow and this commit.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: steps.release.outputs.state == 'published'
+        with:
+          subject-path: artifacts/telegraph.mcpb
+
+      # Only a bundle this run uploaded: two builds of the same code are never byte-identical.
+      - name: The link Anjoman uses serves this bundle
+        if: needs.build.outputs.prerelease == 'false' && steps.release.outputs.state == 'published'
+        run: |
+          # Anjoman's Claude Desktop card downloads releases/latest/download/telegraph.mcpb.
+          url=https://github.com/${{ github.repository }}/releases/latest/download/telegraph.mcpb
+          curl -fsSL "$url" -o latest.mcpb
+          got=$(sha256sum latest.mcpb | cut -d' ' -f1)
+          test "$got" = "${{ needs.build.outputs.mcpb_sha256 }}" || { echo "$url serves $got, not ${{ needs.build.outputs.mcpb_sha256 }}"; exit 1; }
+          echo "$url matches this release"
+
+  # The public MCP Registry. Only stable versions, and only once npm is serving the package,
+  # because the registry verifies ownership by reading mcpName from the published package.
+  registry:
+    needs: [build, npm]
+    if: needs.build.outputs.release == 'true' && needs.build.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      state: ${{ steps.publish.outputs.state }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Download mcp-publisher and verify its signature
+        run: |
+          os=$(uname -s | tr '[:upper:]' '[:lower:]')
+          arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          # A pinned version, not releases/latest: an unverified binary is never run.
+          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$archive"
+          tar xzf "$archive" mcp-publisher
+
+      - name: Publish the server entry, unless this version is already there
+        id: publish
+        run: |
+          # The OIDC token may publish anything under io.github.telegraphprotocol/*, so the
+          # entry being published is checked to be this server and not another one.
+          grep -q '"name": "io.github.telegraphprotocol/telegraph"' server.json \
+            || { echo "server.json does not name io.github.telegraphprotocol/telegraph"; exit 1; }
+          ./mcp-publisher validate
+          # Not publish --skip-existing: it wants the stored entry identical to server.json, and the
+          # registry drops "isRequired": false, so every rerun would fail.
+          version="${{ needs.build.outputs.version }}"
+          if curl -fsS -o /dev/null "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.telegraphprotocol%2Ftelegraph/versions/$version"; then
+            echo "$version is already in the registry; leaving it alone."
+            echo "state=skipped" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # github-oidc: the repository itself is the identity, so nobody has to sign in as telegraphprotocol.
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
+          echo "state=published" >> "$GITHUB_OUTPUT"
+
+      - name: Check the registry entry
+        run: |
+          version="${{ needs.build.outputs.version }}"
+          api="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.telegraphprotocol/telegraph"
+          for i in $(seq 1 20); do
+            curl -fsS "$api" -o entry.json
+            node -e '
+              const d = require("./entry.json");
+              const s = (d.servers ?? []).map((x) => x.server ?? x).find((x) => x.version === process.argv[1]);
+              if (!s) process.exit(1);
+              const p = (s.packages ?? [])[0] ?? {};
+              if (p.identifier !== process.argv[2]) throw new Error(`the entry points at ${p.identifier}`);
+              if (p.transport?.type !== "stdio") throw new Error(`transport is ${p.transport?.type}`);
+              const key = (p.environmentVariables ?? []).find((e) => e.name === "TELEGRAPH_API_KEY");
+              if (!key?.isSecret) throw new Error("the entry does not mark TELEGRAPH_API_KEY as a secret");
+              console.log(`registry serves ${s.name} ${s.version} -> ${p.identifier}@${p.version} (${p.transport.type})`);
+            ' "$version" "$PACKAGE" && exit 0
+            echo "not visible yet ($i/20)"; sleep 15
+          done
+          echo "the registry did not show $version"; exit 1
+
+  # Points npm latest back at a version known to work, until a corrective version is out.
+  # It lives in this file because npm Trusted Publishing trusts one workflow file. It publishes
+  # and deletes nothing.
+  rollback:
+    if: github.ref == 'refs/heads/main' && inputs.rollback_to != ''
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm install -g npm@12.2.3
+      - name: Move latest
+        env:
+          VERSION: ${{ inputs.rollback_to }}
+        run: |
+          npm view "$PACKAGE@$VERSION" version >/dev/null || { echo "$PACKAGE@$VERSION is not published"; exit 1; }
+          was=$(npm view "$PACKAGE" dist-tags.latest)
+          npm dist-tag add "$PACKAGE@$VERSION" latest
+          # npm may serve the old answer from its cache for 5 minutes.
+          for i in $(seq 1 24); do
+            if [ "$(npm view "$PACKAGE" dist-tags.latest)" = "$VERSION" ]; then
+              echo "latest moved from $was to $VERSION" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "latest is not $VERSION yet ($i/24)"; sleep 15
+          done
+          echo "latest did not move to $VERSION"; exit 1
+
+  # One place to see what each channel did, and one issue when something failed.
+  report:
+    needs: [build, npm, github_release, registry]
+    if: always() && needs.build.result != 'skipped' && needs.build.outputs.release != 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Summary and failure notice
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # No checkout in this job, so gh has to be told which repository it works on.
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The build job may have failed before it could read the version.
+          version="${{ needs.build.outputs.version || github.sha }}"
+          row() { printf '| %s | %s |\n' "$1" "$2" >> "$GITHUB_STEP_SUMMARY"; }
+          {
+            echo "## Release v$version"
+            echo "| Channel | Result |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          row "build and tests" "${{ needs.build.result }}"
+          row "npm" "${{ needs.npm.result }} (${{ needs.npm.outputs.state || 'n/a' }})"
+          row "GitHub release" "${{ needs.github_release.result }} (${{ needs.github_release.outputs.state || 'n/a' }})"
+          row "MCP Registry" "${{ needs.registry.result }} (${{ needs.registry.outputs.state || 'n/a' }})"
+
+          failed=""
+          for pair in "build:${{ needs.build.result }}" "npm:${{ needs.npm.result }}" "github-release:${{ needs.github_release.result }}" "registry:${{ needs.registry.result }}"; do
+            case "${pair#*:}" in failure|cancelled) failed="$failed ${pair%%:*}" ;; esac
+          done
+          [ -z "$failed" ] && { echo "every channel is done"; exit 0; }
+
+          title="Release v$version failed"
+          # printf, so the body is not indented into a markdown code block.
+          body=$(printf '%s\n\n%s\n\n%s\n%s\n' \
+            "These channels did not finish:$failed" \
+            "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            "Rerun the workflow once the cause is fixed: a channel that already has this version skips itself." \
+            "Recovery steps are in PUBLISHING.md.")
+          existing=$(gh issue list --state open --search "$title in:title" --json number -q '.[0].number')
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          exit 1

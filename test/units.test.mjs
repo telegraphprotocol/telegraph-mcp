@@ -1051,3 +1051,34 @@ test("a call that never left this machine can be sent again as soon as the netwo
     globalThis.fetch = original;
   }
 });
+
+test("the release version is the same in every file, and a release file out of step fails the check", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { cpSync } = await import("node:fs");
+  const script = join(import.meta.dirname, "..", "scripts", "version.mjs");
+  const run = (cwd) => spawnSync(process.execPath, [join(cwd, "scripts", "version.mjs")], { encoding: "utf8", timeout: 10_000 });
+
+  const ok = run(join(import.meta.dirname, ".."));
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout.trim(), JSON.parse(readFileSync(join(import.meta.dirname, "..", "package.json"), "utf8")).version);
+
+  // A copy of the four release files, with one of them left behind.
+  const copy = home();
+  mkdirSync(join(copy, "scripts"));
+  cpSync(script, join(copy, "scripts", "version.mjs"));
+  for (const f of ["package.json", "package-lock.json", "server.json", "manifest.json"]) {
+    cpSync(join(import.meta.dirname, "..", f), join(copy, f));
+  }
+  const stale = JSON.parse(readFileSync(join(copy, "manifest.json"), "utf8"));
+  stale.version = "0.0.1";
+  writeFileSync(join(copy, "manifest.json"), JSON.stringify(stale, null, 2) + "\n");
+
+  const bad = run(copy);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /manifest\.json:version = 0\.0\.1/);
+
+  // --set puts them back in step.
+  const set = spawnSync(process.execPath, [join(copy, "scripts", "version.mjs"), "--set", "9.9.9"], { encoding: "utf8", timeout: 10_000 });
+  assert.equal(set.status, 0, set.stderr);
+  assert.equal(run(copy).stdout.trim(), "9.9.9");
+});
