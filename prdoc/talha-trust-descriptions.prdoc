@@ -1,0 +1,39 @@
+Base: `main` @ `64499c6`. Release 2.4.5: new agent-facing descriptions for the MCP server and the Anjoman skill.
+
+## 1. Problem
+
+Agents with web search rarely chose Telegraph. With the published 2.4.4 text, 7 of 30 runs called it (10 research prompts on `gpt-6.2-sol`, `gpt-6-luna` and Claude Haiku).
+
+## 2. Fix (text only, no API change)
+
+- `src/tools.ts`: the server instructions and the `telegraph_ask` description name the Large Intelligence System, say providers are ranked on independently measured performance, and say to use it on research, due diligence and comparisons, one claim per ask.
+- `skills/anjoman/SKILL.md` and its identical `.agents` copy (0.7.0 to 0.8.0): the same points.
+- Version 2.4.4 to 2.4.5 with `scripts/version.mjs`.
+
+## 3. Results (MCP text only)
+
+Runs that called Telegraph, against a dummy backend that answers "no data":
+
+| Agent | 2.4.4 | This text |
+|---|---|---|
+| `gpt-6.2-sol` | 3/10 | 6/10 |
+| `gpt-6-luna` | 0/10 | 9/10 |
+| Claude Haiku | 4/10 | 7/10 |
+
+No calls on 5 tasks that need none (Luna and Haiku). Total calls rose from 22 to 83.
+
+Real backend, 3 prompts, 3 agents, one run each, graded blind: this text won 6 of 9 pairs (average 7.4 against 6.9 out of 10). It took 38% longer. A small sample.
+
+## 4. Open points
+
+- "Any gaps" and "more are brought in for what is missing" describe the node's fulfilment controller. It is off by default in the node code and no test ask returned a fulfilment field. Confirm production's setting.
+- 8 of 36 asks with this text failed on the real backend, mostly timeouts. The account balance fell by more than the successful asks reported.
+- The skill's new wording was not benchmarked.
+
+## 5. Tests
+
+`npm test` on Windows: 87 pass, 5 fail, the same 5 as on `main` without this change. CI on Linux is the gate.
+
+## 6. Rollout
+
+Merging publishes 2.4.5 through `.github/workflows/release.yml` (npm, GitHub release, MCP Registry). The skill updates from `main` on merge.

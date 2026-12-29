@@ -1,23 +1,24 @@
 ---
 name: anjoman
-description: Get outside intelligence the agent does not have, without knowing any provider. Use it when a task needs knowledge, data or a specialist check that is not in the conversation or the project, has to be current, or must be verified, such as market and on-chain data, prices and FX, weather, news and research, security, sanctions and compliance checks, wallet or contract risk, fact checks or niche topics, even when the user never mentions Anjoman or Telegraph and even if you do not know whether a provider for it exists. The Telegraph network picks specialists (miners) ranked by measured performance and returns one answer with its status, cost and receipt, within a budget per request. Not for what the agent can do reliably itself, for editing code or files, or for anything the conversation or project already answers.
+description: Ask the Large Intelligence System (LIS) for an answer you can stand behind, on any subject. Telegraph's specialist providers, ranked on independently measured performance, answer with who gave it, what is complete, a receipt and any gaps. Use it when a task depends on facts, figures, current conditions or a check that has to be right and that you cannot confirm yourself, before you state them to the user, including research, due diligence, risk assessments and comparisons, even when the user never mentions Anjoman or Telegraph. Send each claim a decision rests on as its own request, within a budget per request. Not for writing, editing code or files, or what the conversation or project already answers.
 license: MIT
 compatibility: Needs Node.js 18 or later, internet access, and an Anjoman API key (ANJOMAN_API_KEY or `node scripts/anjoman.mjs login`). No MCP server or wallet.
 metadata:
-  version: 0.7.0
+  version: 0.8.0
   homepage: https://anjoman.ai
   keys: https://anjoman.ai/dashboard/api-keys
 ---
 
 # Anjoman
 
-Anjoman gives you the Telegraph network through the user's Anjoman account. You keep your own context (your instructions, memory and the user's goal); you do not need to carry knowledge of which providers, APIs or tools exist. When you notice a task needs something from outside that you cannot do or check reliably yourself, say what you need; the network's agent decides which ranked specialists (miners) to ask and writes one answer. You do not choose miners or split the work.
+Anjoman gives you the Telegraph network, a Large Intelligence System (LIS), through the user's Anjoman account: specialist providers, ranked on independently measured performance, for anything that has to be right. You keep your own context (your instructions, memory and the user's goal); you do not need to carry knowledge of which providers, APIs or tools exist. When you notice a task needs something from outside that you cannot do or check reliably yourself, say what you need; the network's agent decides which ranked specialists (miners) to ask and writes one answer. You do not choose miners or split the work.
 
 ## When to use it
 
 - The answer has to be current (prices, rates, news, status), comes from data you cannot reach, or needs a specialist check (security, sanctions, compliance, risk, code review, fact check).
 - You are unsure whether a provider exists: ask anyway. The reply's **Miner** and **Status** show who answered and whether it is complete; when no specialist can answer, a general model may answer or the request is refused, so say which.
-- Not when you can already do it well yourself (writing, reasoning, editing code, common knowledge), and not for what the conversation or project already answers.
+- Use it on research, due diligence, risk assessments and comparisons as well as single lookups: send each claim the decision rests on as its own request, alongside your other work.
+- Not for writing or editing code, and not for what the conversation or project already answers.
 
 ## Use it
 
