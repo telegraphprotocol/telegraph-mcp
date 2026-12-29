@@ -189,7 +189,7 @@ jobs:
             exit 0
           fi
           # Everything is published to next first; latest is moved only after the checks below.
-          npm publish "artifacts/${{ needs.build.outputs.tarball }}" --tag next --provenance
+          npm publish "./artifacts/${{ needs.build.outputs.tarball }}" --tag next --provenance
           echo "state=published" >> "$GITHUB_OUTPUT"
 
       # Only what this run published: a version published before this pipeline existed has no
