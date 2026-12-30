@@ -11,6 +11,28 @@ import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workf
 const MAY_BE_CHARGED =
 	'This question may have been charged. Check your recent questions at https://anjoman.ai before you ask it again.';
 
+const API = 'https://backend.telegraphprotocol.com';
+
+/** The answer the account kept for an earlier attempt, if there is one. Reading it is free. */
+async function savedAnswer(
+	this: IExecuteFunctions,
+	idempotencyKey: string,
+): Promise<IDataObject | undefined> {
+	const read = async (path: string) =>
+		(await this.helpers.httpRequestWithAuthentication.call(this, 'telegraphProtocolApi', {
+			method: 'GET',
+			url: `${API}${path}`,
+			json: true,
+			returnFullResponse: true,
+			ignoreHttpStatusErrors: true,
+		})) as { body?: IDataObject };
+	const { body } = await read(`/asks?idempotencyKey=${idempotencyKey}`);
+	const [ask] = (body?.asks ?? []) as IDataObject[];
+	if (!ask) return undefined;
+	const { body: saved } = await read(`/asks/${ask.id}`);
+	return saved?.status === 'ok' ? { result: saved.result, receipt: saved.receipt } : undefined;
+}
+
 export class TelegraphProtocol implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Telegraph Protocol',
@@ -121,7 +143,7 @@ export class TelegraphProtocol implements INodeType {
 						'telegraphProtocolApi',
 						{
 							method: 'POST',
-							url: 'https://backend.telegraphprotocol.com/engine/ask',
+							url: `${API}/engine/ask`,
 							body: { query, maxBudgetUsd, idempotencyKey },
 							json: true,
 							timeout: 300_000, // a long answer can take minutes, and giving up early loses one already paid for
@@ -141,8 +163,13 @@ export class TelegraphProtocol implements INodeType {
 					);
 				}
 
-				const { statusCode, body } = response;
-				if (statusCode >= 400) {
+				const { statusCode } = response;
+				// 409: an earlier attempt of this same item already asked, so its answer is there to read.
+				const saved =
+					statusCode === 409 &&
+					(await savedAnswer.call(this, idempotencyKey).catch(() => undefined));
+				const body = saved || response.body;
+				if (statusCode >= 400 && !saved) {
 					const message = String(body?.message ?? `Telegraph returned status ${statusCode}`).slice(
 						0,
 						1000,
@@ -164,15 +191,25 @@ export class TelegraphProtocol implements INodeType {
 					);
 				}
 
-				const result = (body.result ?? {}) as IDataObject;
+				const result = (body?.result ?? {}) as IDataObject;
+				if ((result.result ?? result.fulfillment ?? null) === null) {
+					const message = 'Telegraph replied without an answer';
+					throw new NodeApiError(
+						this.getNode(),
+						{ message },
+						{ itemIndex, message, description: MAY_BE_CHARGED },
+					);
+				}
 				const fulfillment = (result.fulfillment ?? {}) as IDataObject;
-				const fields = result.result as IDataObject | undefined;
-				// A plain question comes back as { answer: "text" }: give the text itself, so $json.answer can be used as is.
-				const textOnly = Object.keys(fields ?? {}).join() === 'answer';
+				// Most replies are { answer: "text" }, some with more fields: give the text itself, so $json.answer can be used
+				// as is, and the rest as data. A reply without a text is given whole.
+				const { answer: text, ...data } = (result.result ?? {}) as IDataObject;
+				const hasText = typeof text === 'string';
 				output.push({
 					json: this.getNodeParameter('simplify', itemIndex)
 						? {
-								answer: textOnly ? fields?.answer : fields,
+								answer: hasText ? text : result.result,
+								data: hasText && Object.keys(data).length ? data : undefined,
 								status: fulfillment.status ?? 'answered',
 								missing: fulfillment.missing_ids,
 								miner: result.miner_name ?? result.miner_id,

@@ -43,7 +43,7 @@ Pending: the store submissions themselves, from the company accounts.
 ## 5. Tests
 
 - `npm test`: 92 pass, 0 fail. The version test now also covers the Codex plugin. Red before green: with its npm version one release behind, `node scripts/version.mjs` fails.
-- `n8n-nodes-telegraph`: lint clean, 8 tests pass.
+- `n8n-nodes-telegraph`: lint clean, 13 tests pass. Five of them failed before their fix.
 
 ## 6. Tested at
 
@@ -51,7 +51,7 @@ Pending: the store submissions themselves, from the company accounts.
 - Codex CLI 0.180.0: marketplace added from this branch, plugin installed, 8 tools, balance read with a real key, also from a project whose `.npmrc` points npm elsewhere.
 - Grok CLI 1.0.122: xAI's two catalog checks pass with `"path": "plugins/grok"`, the plugin installs from the catalog, and the hosted server lists 8 tools with a real key.
 - Cursor: `validate-template.mjs` from Cursor's plugin template passes. Not opened in the Cursor app.
-- n8n: the node's code answered two paid questions through the real account API, and a retry was refused and not charged. Not run inside n8n with a real key.
+- n8n: the node's code answered paid questions through the real account API, and a retry of a two-item run got the first answer back free and asked only the item that had failed. Not run inside n8n with a real key.
 - The npm tarball and the Claude Desktop bundle carry none of the new files. `npx skills` still finds one skill. The Claude Code plugin still validates.
 - Not run: `n8n-publish.yml`, any install from GitHub (needs the merge), Windows, Linux.
 

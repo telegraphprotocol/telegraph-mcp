@@ -20,9 +20,9 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 | --- | --- |
 | Question | One complete question, with the units, dates or places it depends on |
 | Maximum Cost (USD) | The most this question may cost. Default 0.05, lowest 0.01 |
-| Simplify | On: `answer`, `status`, `missing`, `miner`, `intent`, `cost_usd`, `signal_hash`, `warnings`. Off: the whole reply with its receipt |
+| Simplify | On: `answer`, `data`, `status`, `missing`, `miner`, `intent`, `cost_usd`, `signal_hash`, `warnings`. Off: the whole reply with its receipt |
 
-`answer` is text for a plain question, or the answer's fields when it has several. `miner` is the provider that answered.
+`answer` is the answer as text, and `data` holds any extra fields it came with, such as `price_usd`. A few answers have fields and no text: then `answer` is those fields. `miner` is the provider that answered.
 `status` is `answered` or `complete`; `partial`, `unverifiable` and `unavailable` mean the answer is not one to rely on as it is, and `missing` names what is left out.
 
 ## Credentials
@@ -38,7 +38,7 @@ n8n tests the credential by reading your balance, which is free.
 - Each question costs about $0.01 per provider whose answer is used, never more than **Maximum Cost (USD)**.
 - Every input item is a separate paid question: 100 items are 100 questions.
 - An AI Agent can call the tool several times in one run, and the cap applies to each call. Limit the agent's **Max Iterations**, and set **Maximum Cost (USD)** yourself instead of letting the model fill it.
-- If n8n retries the node in the same run, the repeat is refused and not charged again.
+- If n8n retries the node in the same run, questions that were already answered are not charged again: their saved answers are used.
 - If no answer comes back, the message says whether the question may have been charged.
 
 ## Usage

@@ -43,7 +43,7 @@ async function run({ params = [{}], reply = ok, continueOnFail = false, executio
 		helpers: {
 			httpRequestWithAuthentication: async (credential, options) => {
 				sent.push({ credential, ...options });
-				return await reply();
+				return await reply(options);
 			},
 		},
 	};
@@ -86,6 +86,15 @@ test('a partial answer says so and names what is missing; an answer with fields 
 	assert.deepEqual(json.missing, ['volume']);
 });
 
+test('the answer is the text when there is one, with its other fields beside it', async () => {
+	const result = { answer: 'BTC is at 97,000 US dollars.', price_usd: 97000 };
+	const { json } = (
+		await run({ reply: async () => ({ statusCode: 200, body: { result: { result } } }) })
+	).output[0];
+	assert.equal(json.answer, 'BTC is at 97,000 US dollars.');
+	assert.deepEqual(json.data, { price_usd: 97000 });
+});
+
 test('raw output returns the whole reply', async () => {
 	assert.deepEqual((await run({ params: [{ simplify: false }] })).output[0].json, REPLY);
 });
@@ -124,9 +133,57 @@ test('says whether a failed question may have been charged', async () => {
 	];
 	for (const [reply, expected] of cases) {
 		const { sent, error } = await run({ reply });
-		assert.equal(sent.length, 1); // never resent by the node itself
+		assert.equal(sent.filter((s) => s.method === 'POST').length, 1); // never resent by the node itself
 		assert.match(error.description, expected);
 	}
+});
+
+test('a retry gets back the answers already paid for, and asks only what failed', async () => {
+	const saved = new Map(); // what the account keeps: idempotency key -> reply
+	let limited = true;
+	const reply = async ({ url, body }) => {
+		const key = new URL(url).searchParams.get('idempotencyKey');
+		if (key) return { statusCode: 200, body: { asks: saved.has(key) ? [{ id: key }] : [] } };
+		if (!body) return { statusCode: 200, body: { status: 'ok', ...saved.get(url.split('/').pop()) } };
+		if (saved.has(body.idempotencyKey)) return { statusCode: 409, body: { message: 'submitted' } };
+		if (body.query === 'q3' && limited) {
+			limited = false;
+			return { statusCode: 429, body: { message: 'too many' } };
+		}
+		saved.set(body.idempotencyKey, { result: { result: { answer: `a ${body.query}` } } });
+		return { statusCode: 200, body: saved.get(body.idempotencyKey) };
+	};
+	const params = [{ question: 'q1' }, { question: 'q2' }, { question: 'q3' }];
+	assert.match((await run({ params, reply })).error.message, /too many/);
+	const { output, error } = await run({ params, reply });
+	assert.equal(error, undefined);
+	assert.deepEqual(
+		output.map((o) => o.json.answer),
+		['a q1', 'a q2', 'a q3'],
+	);
+	assert.equal(saved.size, 3); // each question was paid once
+});
+
+test('a reply with no answer in it is an error, not an answer', async () => {
+	for (const body of ['<html>sign in</html>', '', null, {}, { result: {} }]) {
+		const { output, error } = await run({ reply: async () => ({ statusCode: 200, body }) });
+		assert.equal(output, undefined);
+		assert.match(error.description, /may have been charged/);
+	}
+});
+
+test('a reply that says nothing could answer keeps its status', async () => {
+	const body = { result: { result: null, fulfillment: { status: 'unavailable' } } };
+	const { output } = await run({ reply: async () => ({ statusCode: 200, body }) });
+	assert.equal(output[0].json.status, 'unavailable');
+});
+
+test('a repeat whose saved answer cannot be read says so', async () => {
+	const reply = async ({ method }) => {
+		if (method === 'GET') throw new Error('socket hang up');
+		return { statusCode: 409, body: { message: 'already submitted' } };
+	};
+	assert.match((await run({ reply })).error.description, /repeat was not charged/);
 });
 
 test('continue on fail keeps the other items', async () => {

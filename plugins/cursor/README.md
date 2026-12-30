@@ -17,22 +17,6 @@ When a task needs knowledge, live data or a specialist check the agent does not 
 
 The key can spend the account's balance, so treat it like a password. Revoke it on the API keys page to cut access at once.
 
-## MCP
-
-```json
-{
-  "mcpServers": {
-    "telegraph": {
-      "type": "http",
-      "url": "https://mcp.telegraphprotocol.com/mcp",
-      "headers": {
-        "Authorization": "Bearer ${TELEGRAPH_API_KEY}"
-      }
-    }
-  }
-}
-```
-
 ## What agents can do
 
 | Tool | Cost | What it does |
