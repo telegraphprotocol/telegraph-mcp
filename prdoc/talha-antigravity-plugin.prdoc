@@ -1,0 +1,53 @@
+Base: `main` @ `5c23212` (2.4.5). Makes the repo a Google Antigravity plugin, and keeps the Gemini and Antigravity versions in step with the release. No server code change.
+
+## 1. Problem
+
+- Google replaced Gemini CLI with Antigravity for free, Pro and Ultra users on 18 June 2026. Antigravity installs plugins, and this repo has no plugin manifest, so Telegraph cannot be installed as one or submitted to the Antigravity Marketplace.
+- `gemini-extension.json` still says 2.4.4 while the release is 2.4.5, so the Gemini CLI gallery shows the old version. `scripts/version.mjs` does not know the file.
+
+## 2. Fix
+
+- `.antigravity-plugin/plugin.json` and `.antigravity-plugin/README.md` (new): the manifest and the page a user reads before installing.
+- `mcp_config.json` (new, repo root, where Antigravity reads it): the hosted server `https://mcp.telegraphprotocol.com` with the user's Anjoman API key as a Bearer header. Antigravity asks for the key when the plugin is turned on.
+- `assets/logo.png` (new): the docs site logo, 400x400.
+- `scripts/version.mjs`: also checks and writes `gemini-extension.json` (now 2.4.5) and `.antigravity-plugin/plugin.json`. The existing version test covers all six files.
+- `README.md`: one row for Antigravity. `PUBLISHING.md`, `ci.yml`: the list of version files. `.mcpbignore`: keeps the new files out of the Claude Desktop bundle.
+
+## 3. Flow
+
+```mermaid
+flowchart TD
+  subgraph Before
+    A1[Antigravity user] -.no plugin manifest.-> A2[adds the server by hand in mcp_config.json]
+    A3[release 2.4.5] -.gemini-extension.json not updated.-> A4[gallery shows 2.4.4]
+  end
+  subgraph After
+    B1[agy plugin install github.com/telegraphprotocol/telegraph-mcp] --> B2[turn it on: asks for the Anjoman API key]
+    B2 --> B3[connects to mcp.telegraphprotocol.com]
+    B4[scripts/version.mjs --set] --> B5[all six release files, gallery included]
+  end
+```
+
+## 4. Requirements
+
+1. `agy plugin validate --strict` passes with no error and no warning.
+2. No key is in the repo: `${TELEGRAPH_API_KEY}` is filled in by the user in Antigravity.
+3. The manifest has every field the Marketplace asks for: name, displayName, description, version, logo, suggestedPrompts, author, plus a README.
+4. CI fails when either Google file is out of step with the release.
+
+## 5. Tests
+
+- "the release version is the same in every file, and a release file out of step fails the check": now copies and checks all six files.
+- With `gemini-extension.json` set back to 2.4.4, `node scripts/version.mjs` exits 1 and names the file.
+
+## 6. Tested at
+
+- macOS (Apple silicon), this branch on `5c23212`. `npm ci && npm test`: 92 pass, 0 fail.
+- Antigravity CLI 1.6.6, throwaway home folder: `agy plugin validate --strict .` passed (one note: the plugin is off until the key is filled in); `agy plugin install <folder>` installed 1 MCP server and 1 skill.
+- Not run: turning the plugin on with a real key and calling a tool in Antigravity (needs a Google sign-in and an Anjoman key); installing from the GitHub link (needs this merged).
+
+## 7. Rollout
+
+1. Review and merge. No npm release is needed.
+2. Try it: `agy plugin install https://github.com/telegraphprotocol/telegraph-mcp`, turn it on in `/plugin`, run `telegraph_account`.
+3. Send the Antigravity Marketplace form, https://forms.gle/2EX5RFYPoJe1UgxR9.

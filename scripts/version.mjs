@@ -23,6 +23,8 @@ const PLACES = [
   ["manifest.json", ["version"]],
   [`${PLUGIN}/.claude-plugin/plugin.json`, ["version"]],
   [`${PLUGIN}/.mcp.json`, ["mcpServers", "telegraph", "args", 1], PIN],
+  ["gemini-extension.json", ["version"]],
+  [".antigravity-plugin/plugin.json", ["version"]],
 ];
 
 const read = (file) => JSON.parse(readFileSync(join(root, file), "utf8"));

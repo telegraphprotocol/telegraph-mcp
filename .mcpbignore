@@ -16,6 +16,9 @@
 /server.json
 /skills.sh.json
 /glama.json
+/.antigravity-plugin/
+/assets/
+/mcp_config.json
 /start-mcp.sh
 /tsconfig.json
 /.env.example

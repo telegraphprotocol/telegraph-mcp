@@ -26,8 +26,9 @@ Nothing is published from anyone's own computer, and no publish token is used.
    git commit -am "Release 2.5.0"
    ```
 
-   `scripts/version.mjs` keeps `package.json`, `package-lock.json`, `server.json` (two fields), `manifest.json` and the
-   Claude Code plugin (`plugins/telegraph-protocol`: its version and the npm version it runs) in step. CI fails if they ever disagree.
+   `scripts/version.mjs` keeps `package.json`, `package-lock.json`, `server.json` (two fields), `manifest.json`,
+   `gemini-extension.json`, `.antigravity-plugin/plugin.json` and the Claude Code plugin (`plugins/telegraph-protocol`: its
+   version and the npm version it runs) in step. CI fails if they ever disagree.
 
 2. Get the PR reviewed and merge it. **The approved PR is the approval to publish.**
 

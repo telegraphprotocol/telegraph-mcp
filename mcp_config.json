@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "telegraph": {
+      "serverUrl": "https://mcp.telegraphprotocol.com",
+      "headers": {
+        "Authorization": "Bearer ${TELEGRAPH_API_KEY}"
+      },
+      "variables": [
+        {
+          "name": "TELEGRAPH_API_KEY",
+          "title": "Anjoman API key",
+          "description": "Starts with anjoman_. Questions are paid from your Anjoman balance.",
+          "link": "https://anjoman.ai/dashboard/api-keys"
+        }
+      ]
+    }
+  }
+}
