@@ -1,4 +1,7 @@
-// Runs inside a real VS Code: see STATUS.md for the command. No network, no real key.
+// Runs inside a real VS Code, not in CI. No network, no real key. From this extension's folder:
+//   TELEGRAPH_TEST_OUT=/tmp/telegraph-vscode code --user-data-dir /tmp/vsc-data --extensions-dir /tmp/vsc-ext \
+//     --use-inmemory-secretstorage --extensionDevelopmentPath=$PWD --extensionTestsPath=$PWD/test/index.js
+// The file named in TELEGRAPH_TEST_OUT then says PASS.
 const assert = require("node:assert");
 const vscode = require("vscode");
 

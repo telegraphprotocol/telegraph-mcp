@@ -21,19 +21,19 @@ Nothing is published from anyone's own computer, and no publish token is used.
 1. Open a release PR from a branch:
 
    ```bash
-   node scripts/version.mjs --set 2.5.0     # writes all six release files
+   node scripts/version.mjs --set 2.5.0     # writes every release file
    npm install --package-lock-only          # only if dependencies changed
    git commit -am "Release 2.5.0"
    ```
 
    `scripts/version.mjs` keeps `package.json`, `package-lock.json`, `server.json` (two fields), `manifest.json`,
-   `gemini-extension.json`, `.antigravity-plugin/plugin.json` and the Claude Code plugin (`plugins/telegraph-protocol`: its
-   version and the npm version it runs) in step. CI fails if they ever disagree.
+   `gemini-extension.json`, `.antigravity-plugin/plugin.json` and the Claude Code and Copilot plugins
+   (`plugins/telegraph-protocol`, `plugins/telegraph`: their version and the npm version they run) in step. CI fails if they ever disagree.
 
 2. Get the PR reviewed and merge it. **The approved PR is the approval to publish.**
 
 3. The release workflow starts on the merge. It:
-   - checks the six files agree, runs `npm ci`, the full test suite, and the dependency audit;
+   - checks the release files agree, runs `npm ci`, the full test suite, and the dependency audit;
    - packs the npm tarball, checks it carries `dist/`, `guides/` and `mcpName`;
    - installs that tarball in an empty folder, starts it as an MCP client would and checks it reports the right version
      and all 8 tools;

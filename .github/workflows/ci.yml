@@ -22,7 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       # One version for the release: package.json, package-lock.json, server.json, manifest.json,
-      # gemini-extension.json, .antigravity-plugin/plugin.json and the Claude Code plugin.
+      # gemini-extension.json, .antigravity-plugin/plugin.json and the Claude Code and Copilot plugins.
       - run: node scripts/version.mjs
       - run: npm test
       # The published package must carry the built code and the guides the docs tool reads.

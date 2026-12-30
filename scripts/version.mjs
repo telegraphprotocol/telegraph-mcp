@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The release version lives in six files. This keeps them in step.
+// The release version lives in the files listed in PLACES. This keeps them in step.
 //   node scripts/version.mjs            check: exits 1 and lists what disagrees
 //   node scripts/version.mjs --set 2.5.0  write it everywhere
 // package-lock.json carries the version twice (the lockfile root and the root package entry).
@@ -10,7 +10,8 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
-const PLUGIN = "plugins/telegraph-protocol";
+const PLUGIN = "plugins/telegraph-protocol"; // Claude Code
+const COPILOT = "plugins/telegraph";
 const PIN = "@telegraphprotocol/telegraph-protocol-mcp@";
 
 /** Where the version sits in each file: a path into the parsed JSON, and the text before the version, if any. */
@@ -23,6 +24,8 @@ const PLACES = [
   ["manifest.json", ["version"]],
   [`${PLUGIN}/.claude-plugin/plugin.json`, ["version"]],
   [`${PLUGIN}/.mcp.json`, ["mcpServers", "telegraph", "args", 1], PIN],
+  [`${COPILOT}/plugin.json`, ["version"]],
+  [`${COPILOT}/mcp.json`, ["mcpServers", "telegraph", "args", 1], PIN],
   ["gemini-extension.json", ["version"]],
   [".antigravity-plugin/plugin.json", ["version"]],
 ];

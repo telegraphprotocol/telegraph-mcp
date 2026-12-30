@@ -6,7 +6,7 @@ is a testnet beta.
 
 ## Requirements
 
-- Node.js 20 or newer (`npx` downloads the server, pinned to version 2.4.5).
+- Node.js 20 or newer (`npx` downloads the server at a fixed version).
 - An Anjoman API key for paid asks: https://anjoman.ai/dashboard/api-keys. The free tools work without one.
 
 ## Set up
