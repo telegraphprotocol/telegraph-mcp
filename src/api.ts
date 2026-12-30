@@ -25,16 +25,18 @@ export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd" | "m
 
 // One account object per key (and home folder), kept across requests: a hosted server builds a new MCP server for
 // every request, and its repeat guard and retry keys must outlive that request without ever crossing to another key.
+// Someone signed in gets a new key every few minutes, so their object is found by account and given the new key.
 const accounts = new Map<string, AnjomanApi>();
 const MAX_ACCOUNTS = 1_000;
-export function accountFor(cfg: KeyLimits & Pick<Config, "apiUrl" | "apiKey">): AnjomanApi {
-  const id = createHash("sha256").update(`${cfg.apiUrl}\n${cfg.apiKey}\n${cfg.home}`).digest("hex");
+export function accountFor(cfg: KeyLimits & Pick<Config, "apiUrl" | "apiKey" | "account">): AnjomanApi {
+  const id = createHash("sha256").update(`${cfg.apiUrl}\n${cfg.account ?? cfg.apiKey}\n${cfg.home}`).digest("hex");
   let a = accounts.get(id);
   if (a) accounts.delete(id); // re-added below, so the Map's order is last use and the busiest keys stay
   else {
     if (accounts.size >= MAX_ACCOUNTS) accounts.delete(accounts.keys().next().value!); // least recently used
     a = new AnjomanApi(cfg.apiUrl, cfg.apiKey!, cfg);
   }
+  a.key = cfg.apiKey!;
   accounts.set(id, a);
   return a;
 }
@@ -70,7 +72,7 @@ export class AnjomanApi {
 
   constructor(
     private baseUrl: string,
-    private key: string,
+    public key: string,
     private limits: KeyLimits,
   ) {
     this.spent = new SpendLog(limits.home);
