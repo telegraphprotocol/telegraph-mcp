@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The release version lives in four files. This keeps them in step.
+// The release version lives in six files. This keeps them in step.
 //   node scripts/version.mjs            check: exits 1 and lists what disagrees
 //   node scripts/version.mjs --set 2.5.0  write it everywhere
 // package-lock.json carries the version twice (the lockfile root and the root package entry).
@@ -10,7 +10,10 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
-/** Where the version sits in each file: a path into the parsed JSON. */
+const PLUGIN = "plugins/telegraph-protocol";
+const PIN = "@telegraphprotocol/telegraph-protocol-mcp@";
+
+/** Where the version sits in each file: a path into the parsed JSON, and the text before the version, if any. */
 const PLACES = [
   ["package.json", ["version"]],
   ["package-lock.json", ["version"]],
@@ -18,6 +21,8 @@ const PLACES = [
   ["server.json", ["version"]],
   ["server.json", ["packages", 0, "version"]],
   ["manifest.json", ["version"]],
+  [`${PLUGIN}/.claude-plugin/plugin.json`, ["version"]],
+  [`${PLUGIN}/.mcp.json`, ["mcpServers", "telegraph", "args", 1], PIN],
 ];
 
 const read = (file) => JSON.parse(readFileSync(join(root, file), "utf8"));
@@ -27,9 +32,9 @@ const at = (obj, path) => path.reduce((o, k) => o?.[k], obj);
 function versions() {
   const files = new Map();
   const found = [];
-  for (const [file, path] of PLACES) {
+  for (const [file, path, prefix = ""] of PLACES) {
     if (!files.has(file)) files.set(file, read(file));
-    found.push([`${file}:${path.join(".") || "(root)"}`, at(files.get(file), path)]);
+    found.push([`${file}:${path.join(".") || "(root)"}`, at(files.get(file), path)?.replace(prefix, "")]);
   }
   return { files, found };
 }
@@ -64,14 +69,14 @@ function set(version) {
     process.exit(1);
   }
   const edited = new Set();
-  for (const [file, path] of PLACES) {
+  for (const [file, path, prefix = ""] of PLACES) {
     const json = read(file);
     const parent = at(json, path.slice(0, -1));
     if (parent === undefined) {
       console.error(`${file} has no ${path.join(".")}`);
       process.exit(1);
     }
-    parent[path.at(-1)] = version;
+    parent[path.at(-1)] = prefix + version;
     // Written whole each time, so the last write of a file holds every change to it.
     writeFileSync(join(root, file), JSON.stringify(json, null, 2) + "\n");
     edited.add(file);

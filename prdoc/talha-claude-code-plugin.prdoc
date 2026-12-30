@@ -1,0 +1,55 @@
+Base: `main` @ `5c23212` (2.4.5). Makes the repo a Claude Code plugin marketplace with one plugin, `telegraph-protocol`. No server code change.
+
+## 1. Problem
+
+Claude Code users add Telegraph with a long `claude mcp add` command that writes the API key in plain text into their config. There is no plugin to install, and Anthropic's plugin directory takes only a GitHub folder that holds a plugin.
+
+## 2. Fix
+
+- `.claude-plugin/marketplace.json` (new): marketplace `telegraphprotocol`, one entry.
+- `plugins/telegraph-protocol/` (new): `plugin.json`, `.mcp.json`, README, LICENSE, logo. It runs `npx -y @telegraphprotocol/telegraph-protocol-mcp@2.4.5`, takes the API key from a required sensitive option, and sets `TELEGRAPH_HOME` to the plugin's data folder. It is a subfolder because Claude Code copies the plugin folder and installs any lockfile in it; at the root that would be the whole repo. It has no skill: the tools carry their own instructions, and the `anjoman` skill needs a second key.
+- `scripts/version.mjs`: also keeps the plugin's version and its pinned npm version in step. The directory refuses `@latest`.
+- `.mcpbignore`: keeps the new folders out of the Claude Desktop bundle.
+- `README.md`, `PUBLISHING.md`, a `ci.yml` comment: say so.
+
+## 3. Flow
+
+```mermaid
+flowchart TD
+  subgraph Before
+    A1[Claude Code user] --> A2[claude mcp add with the key on the command line]
+    A2 --> A3[key in plain text in the config]
+  end
+  subgraph After
+    B1["/plugin install telegraph-protocol --marketplace telegraphprotocol/telegraph-mcp"] --> B2[asks for the API key]
+    B2 --> B3[credential store]
+    B3 --> B4[starts the pinned npm package]
+    B4 --> B5[spend.json in the plugin data folder]
+  end
+```
+
+## 4. Requirements
+
+1. The npm version is exact and equals `package.json`.
+2. The key is a sensitive option and is in no file of the repo.
+3. The user's `~/.telegraph` wallet is never read.
+4. The plugin name `telegraph-protocol` is permanent: a rename breaks installs.
+
+## 5. Tests
+
+- Changed: "the release version is the same in every file, and a release file out of step fails the check" now covers the two plugin files, and that `@latest` in the plugin fails the check. With `scripts/version.mjs` put back, it fails.
+- `npm test`: 92 pass, 0 fail.
+
+## 6. Tested at
+
+- This branch on `5c23212`, macOS, Node 24.11, Claude Code 2.1.340.
+- `claude plugin validate . --strict` and `claude plugin validate plugins/telegraph-protocol --profile directory --strict`: passed, nothing to report.
+- Throwaway home and config: marketplace added from the local folder, plugin installed, `claude mcp list` shows it connected, uninstalled. The fake key was put in the throwaway credentials file by hand, because that home has no macOS keychain.
+- The `.mcp.json` command from an empty npm cache: 8 tools, version 2.4.5, `telegraph_find_intents` answered live, a fake key refused with 401, no `~/.telegraph` created. Start took 12 s cold, 2 s warm. On an overloaded machine one cold start passed Claude Code's 30 s limit; the README says to reconnect.
+- Not run: install from GitHub (needs the merge), the key prompt in the terminal, a paid ask, Windows.
+
+## 7. Rollout
+
+1. Merge. The install command works from then on.
+2. Later releases bump the plugin through `scripts/version.mjs --set`. Between the merge of a release PR and the npm publish, a new install of the plugin points at a version that is not out yet, for a few minutes.
+3. The Anthropic directory submission is separate and needs an owner's claude.ai account.

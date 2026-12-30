@@ -5,6 +5,8 @@
 /scripts/
 /skills/
 /submissions/
+/plugins/
+/.claude-plugin/
 /.agents/
 /prdoc/
 /.github/

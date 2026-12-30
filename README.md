@@ -32,6 +32,7 @@ Every entry needs your key in `TELEGRAPH_API_KEY`. `setup --client <app>` writes
 
 | App | How |
 |---|---|
+| Claude Code (plugin) | `/plugin install telegraph-protocol --marketplace telegraphprotocol/telegraph-mcp`; it asks for the key and keeps it in the credential store. Use this or the line below, not both |
 | Claude Code | `claude mcp add --scope user telegraph -e TELEGRAPH_API_KEY=$TELEGRAPH_API_KEY -- npx -y @telegraphprotocol/telegraph-protocol-mcp@latest` |
 | Claude Desktop, Cursor, any other MCP client | Add to `mcpServers`: `{"telegraph": {"command": "npx", "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"], "env": {"TELEGRAPH_API_KEY": "anjoman_your_key_here"}}}` |
 | OpenClaw | `openclaw mcp add telegraph --command npx --arg=-y --arg @telegraphprotocol/telegraph-protocol-mcp@latest`, then add `"env": {"TELEGRAPH_API_KEY": "anjoman_your_key_here"}` to the entry in `~/.openclaw/openclaw.json` |

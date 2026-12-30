@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "telegraph": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@telegraphprotocol/telegraph-protocol-mcp@2.4.5"
+      ],
+      "env": {
+        "TELEGRAPH_API_KEY": "${user_config.api_key}",
+        "TELEGRAPH_HOME": "${CLAUDE_PLUGIN_DATA}"
+      }
+    }
+  }
+}

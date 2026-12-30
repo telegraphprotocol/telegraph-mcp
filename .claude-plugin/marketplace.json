@@ -1,0 +1,15 @@
+{
+  "name": "telegraphprotocol",
+  "description": "Plugins from Telegraph Protocol",
+  "owner": {
+    "name": "Telegraph Protocol",
+    "email": "info@telegraphprotocol.com"
+  },
+  "plugins": [
+    {
+      "name": "telegraph-protocol",
+      "source": "./plugins/telegraph-protocol",
+      "description": "Live data, research and specialist checks from ranked providers, paid per answer from your Anjoman account."
+    }
+  ]
+}
