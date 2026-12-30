@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Config, KeyPayment } from "./config.js";
+import { forgetKey } from "./oauth.js";
 import { Dedupe, SpendLog, requestKey } from "./limits.js";
 
 // Key mode: asks go through the user's Anjoman account, which pays for them itself — from its escrow balance, or
@@ -25,7 +26,8 @@ export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd" | "m
 
 // One account object per key (and home folder), kept across requests: a hosted server builds a new MCP server for
 // every request, and its repeat guard and retry keys must outlive that request without ever crossing to another key.
-// Someone signed in gets a new key every few minutes, so their object is found by account and given the new key.
+// Someone signed in gets a new key every few minutes, so their object is found by account. Several apps of one account
+// share it, each through its own view with its own key: one app's ask must never go out with another's.
 const accounts = new Map<string, AnjomanApi>();
 const MAX_ACCOUNTS = 1_000;
 export function accountFor(cfg: KeyLimits & Pick<Config, "apiUrl" | "apiKey" | "account">): AnjomanApi {
@@ -36,9 +38,8 @@ export function accountFor(cfg: KeyLimits & Pick<Config, "apiUrl" | "apiKey" | "
     if (accounts.size >= MAX_ACCOUNTS) accounts.delete(accounts.keys().next().value!); // least recently used
     a = new AnjomanApi(cfg.apiUrl, cfg.apiKey!, cfg);
   }
-  a.key = cfg.apiKey!;
   accounts.set(id, a);
-  return a;
+  return a.key === cfg.apiKey ? a : Object.create(a, { key: { value: cfg.apiKey } });
 }
 
 /**
@@ -72,7 +73,7 @@ export class AnjomanApi {
 
   constructor(
     private baseUrl: string,
-    public key: string,
+    readonly key: string,
     private limits: KeyLimits,
   ) {
     this.spent = new SpendLog(limits.home);
@@ -222,6 +223,7 @@ export class AnjomanApi {
     } catch {
       parsed = { message: text.slice(0, 300) };
     }
+    if (res.status === 401) forgetKey(this.key);
     if (!res.ok) {
       const message = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message || parsed.error || `status ${res.status}`;
       // Capped: the API passes the node's and the miners' own words on. The status is kept

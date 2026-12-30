@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { API_KEY_RE, type Config } from "./config.js";
-import { challenge, resourceMetadata, signedIn } from "./oauth.js";
+import { challenge, isChecked, resourceMetadata, signedIn } from "./oauth.js";
 import { createServer, INSTRUCTIONS, TITLE, VERSION, WEBSITE } from "./tools.js";
 
 // Hosted: one process serves many users over Streamable HTTP. Each request carries the user's own Anjoman API key
@@ -22,6 +22,9 @@ const keyId = (key: string) => createHash("sha256").update(key).digest("hex");
 const VALID_MS = 10 * 60_000;
 const INVALID_MS = 60_000;
 const MAX_REFUSED_PER_MIN = 20;
+// Tokens from signing in are counted apart and far higher: everyone using Claude or ChatGPT comes from a few of their
+// addresses, and each sends an expired token about once an hour before it renews.
+const MAX_REFUSED_TOKENS_PER_MIN = 300;
 const checked = new Map<string, { ok: boolean; until: number; pending?: Promise<boolean> }>();
 const refused = new Map<string, { n: number; since: number }>();
 
@@ -53,9 +56,9 @@ async function keyIsLive(apiUrl: string, key: string): Promise<boolean | "unreac
   }
 }
 
-function tooManyRefused(ip: string): boolean {
+function tooManyRefused(ip: string, max = MAX_REFUSED_PER_MIN): boolean {
   const r = refused.get(ip);
-  return !!r && Date.now() - r.since < 60_000 && r.n >= MAX_REFUSED_PER_MIN;
+  return !!r && Date.now() - r.since < 60_000 && r.n >= max;
 }
 function noteRefused(ip: string) {
   const r = refused.get(ip);
@@ -140,8 +143,14 @@ async function handle(base: Config, req: IncomingMessage, res: ServerResponse, t
       if (live !== false) forgive(ip);
     }
   } else if (key && base.oauth) {
-    // Not counted against the caller's address: everyone using Claude or ChatGPT comes from a few of theirs.
+    const from = `token:${callerAddress(req, trustProxy)}`;
+    const known = isChecked(key);
+    if (!known) {
+      if (tooManyRefused(from, MAX_REFUSED_TOKENS_PER_MIN)) return send(res, 429, rpcError(-32002, "Too many new sign-ins to check from this address. Wait a minute."));
+      noteRefused(from); // before the check, as above
+    }
     const found = await signedIn(base, key);
+    if (!known && found !== false) forgive(from);
     if (typeof found === "object") {
       ({ account, key: apiKey } = found);
       live = true;

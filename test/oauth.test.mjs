@@ -18,7 +18,7 @@ const ACCOUNTS = { [TOKEN]: "owner", [RENEWED]: "owner", [OTHER]: "other", [SHOR
 const SECRET = "x".repeat(32);
 const asks = []; // Authorization header of every paid ask
 const exchanges = []; // every token the account API was asked about
-let fake, hosted, url, home, down = false;
+let fake, hosted, url, home, down = false, intentsWait = 0, forgotten = "";
 
 before(async () => {
   fake = createServer((req, res) => {
@@ -34,7 +34,9 @@ before(async () => {
         return res.end(JSON.stringify(account ? { active: true, key: `anjoman_mcp_${token}`, expiresIn: token === SHORT ? 5 : 600, account } : { active: false }));
       }
       if (req.url === "/asks/summary") return res.writeHead(req.headers.authorization === `Bearer ${KEY}` ? 200 : 401).end("{}");
+      if (req.url === "/engine/v1/intents") return setTimeout(() => res.end(JSON.stringify({ intents: [{ intent_name: "WEATHER_CHECK_TEMPERATURE" }] })), intentsWait);
       if (req.url === "/engine/ask") {
+        if (req.headers.authorization === forgotten) return res.writeHead(401).end(JSON.stringify({ message: "This API key is not recognised." }));
         asks.push(req.headers.authorization);
         return res.end(JSON.stringify({ result: { result: { price_usd: 1 }, cost_usd: 0.01, payments: [{}] }, receipt: {} }));
       }
@@ -106,6 +108,30 @@ test("another account shares nothing with the first", async () => {
   await c.close();
 });
 
+test("an ask that waits for the node still goes out with its own app's key when another app of the account calls meanwhile", async () => {
+  const [first, second] = [await client(TOKEN), await client(RENEWED)];
+  intentsWait = 200;
+  const slow = first.callTool({ name: "telegraph_ask", arguments: { question: "is it raining in oslo", intent: "WEATHER_CHECK_TEMPERATURE" } });
+  await new Promise((r) => setTimeout(r, 50));
+  await second.listTools();
+  await slow;
+  intentsWait = 0;
+  assert.equal(asks.at(-1), `Bearer anjoman_mcp_${TOKEN}`);
+  await first.close();
+  await second.close();
+});
+
+test("a key the account API no longer knows is dropped, so the next request gets a new one", async () => {
+  const c = await client(TOKEN);
+  const before = exchanges.length;
+  forgotten = `Bearer anjoman_mcp_${TOKEN}`;
+  assert.ok((await c.callTool({ name: "telegraph_ask", arguments: { question: "silver price in usd" } })).isError);
+  forgotten = "";
+  assert.ok(!(await c.callTool({ name: "telegraph_ask", arguments: { question: "silver price in usd" } })).isError);
+  assert.equal(exchanges.length, before + 1);
+  await c.close();
+});
+
 test("a token that is expired, revoked or for another server gets 401; one the account API cannot check gets 503", async () => {
   assert.equal((await post("z".repeat(43))).status, 401);
   assert.equal((await post("eyJ." + "j".repeat(400))).status, 401, "a token of another kind is not even sent on");
@@ -133,4 +159,16 @@ test("the two settings go together, and the address is checked", () => {
   assert.throws(() => loadConfig({ TELEGRAPH_PUBLIC_URL: "https://mcp.test" }), /set together/);
   assert.throws(() => loadConfig({ TELEGRAPH_PUBLIC_URL: "https://mcp.test/", TELEGRAPH_OAUTH_SECRET: SECRET }), /trailing slash/);
   assert.equal(loadConfig({}).oauth, undefined);
+});
+
+test("a refused token is remembered, and one address cannot send made-up tokens without end", async () => {
+  const before = exchanges.length;
+  for (let i = 0; i < 3; i++) assert.equal((await post("q".repeat(43))).status, 401);
+  assert.equal(exchanges.length, before + 1);
+  const statuses = [];
+  for (let i = 0; i < 301; i++) statuses.push((await post(`junk-${String(i).padStart(40, "0")}`)).status);
+  assert.equal(statuses.at(-1), 429);
+  assert.ok(exchanges.length - before <= 300);
+  assert.notEqual((await post(TOKEN)).status, 429, "someone signed in still gets through");
+  assert.notEqual((await post(KEY)).status, 429, "and so does an API key");
 });
