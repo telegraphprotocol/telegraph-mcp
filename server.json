@@ -3,7 +3,7 @@
   "name": "io.github.telegraphprotocol/telegraph",
   "title": "Telegraph Protocol",
   "websiteUrl": "https://anjoman.ai",
-  "description": "Outside intelligence on demand for agents: live data, research and checks from ranked providers.",
+  "description": "Open intelligence marketplace for AI agents: specialists ranked by measured task performance.",
   "repository": {
     "url": "https://github.com/telegraphprotocol/telegraph-mcp",
     "source": "github"

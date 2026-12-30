@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "telegraph",
   "version": "2.4.5",
-  "description": "MCP server for outside data an agent cannot check itself: live prices, FX, weather, news, web and academic search, security, sanctions and fact checks from ranked providers. Needs an Anjoman API key; asks are paid per answer.",
+  "description": "Telegraph connects AI agents to an open marketplace of specialist intelligence through one MCP integration. Describe what you need with telegraph_ask; Telegraph selects providers ranked by independently measured task performance, can combine several for one objective, and returns who answered, what it cost and any gaps. Paid per request from an Anjoman account; discovery tools are free.",
   "author": {
     "name": "Telegraph Protocol",
     "url": "https://telegraphprotocol.com"

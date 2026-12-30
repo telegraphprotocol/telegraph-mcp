@@ -2,7 +2,7 @@
   "name": "telegraph-protocol",
   "displayName": "Telegraph Protocol",
   "version": "2.4.5",
-  "description": "Ask Telegraph for live data, research and specialist checks your agent cannot do itself. Ranked providers answer, with who answered, the cost and a receipt. Asks are paid per answer from your Anjoman account.",
+  "description": "Telegraph connects AI agents to an open marketplace of specialist intelligence through one MCP integration. Describe what you need with telegraph_ask; Telegraph selects providers ranked by independently measured task performance, can combine several for one objective, and returns who answered, what it cost and any gaps. Paid per request from an Anjoman account; discovery tools are free.",
   "author": {
     "name": "Telegraph Protocol",
     "email": "info@telegraphprotocol.com",

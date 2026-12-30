@@ -1,7 +1,7 @@
 {
   "name": "@telegraphprotocol/telegraph-protocol-mcp",
   "version": "2.4.5",
-  "description": "One integration that gives AI agents outside intelligence on demand: live data, research, security and compliance checks and specialist answers from providers ranked by measured performance, paid per answer. Local (stdio) or hosted (Streamable HTTP).",
+  "description": "Telegraph connects AI agents to an open marketplace of specialist intelligence through one MCP integration. Describe what you need with telegraph_ask; Telegraph selects providers ranked by independently measured task performance, can combine several for one objective, and returns who answered, what it cost and any gaps. Paid per request from an Anjoman account; discovery tools are free.",
   "mcpName": "io.github.telegraphprotocol/telegraph",
   "main": "dist/index.js",
   "bin": {

@@ -1,10 +1,11 @@
-Base: `main` @ `5c23212` (2.4.5). Adds the files that marketplaces read: a Claude Code plugin, an Antigravity plugin, a Copilot plugin, a VS Code extension, and the hosted server in the MCP Registry entry. No change to the server, its tools or the npm package.
+Base: `main` @ `5c23212` (2.4.5). Adds the files that marketplaces read: a Claude Code plugin, an Antigravity plugin, a Copilot plugin, a VS Code extension, the hosted server in the MCP Registry entry, and the approved listing descriptions. No change to the server or its tools; in the npm package only the description changes.
 
 ## 1. Problem
 
 - Claude Code, Antigravity and Copilot install plugins from a public repository. This repo has none, so those users add Telegraph by hand, with the API key in plain text in a config file. The VS Code Marketplace has no Telegraph extension.
 - The MCP Registry entry names only the npm package, so catalogs built from it (Docker's community catalog, for example) do not know the hosted server.
 - `gemini-extension.json` still says 2.4.4 while the release is 2.4.5, so the Gemini CLI gallery shows the old version. `scripts/version.mjs` does not know that file.
+- The listing descriptions say "outside intelligence on demand", which does not say what Telegraph is, and directories copy them from this repo.
 
 ## 2. Fix
 
@@ -15,6 +16,7 @@ Base: `main` @ `5c23212` (2.4.5). Adds the files that marketplaces read: a Claud
 5. **MCP Registry:** `server.json` gets a `remotes` entry for `https://mcp.telegraphprotocol.com`. It is published with the next release, not by this merge.
 6. **Versions:** `scripts/version.mjs` also keeps the Gemini, Antigravity, Claude Code and Copilot files in step, including the pinned npm version. `gemini-extension.json` moves to 2.4.5.
 7. `.mcpbignore` keeps the new files out of the Claude Desktop bundle. `README.md` and `PUBLISHING.md` say how to install and what the pins mean for a release.
+8. **Descriptions:** every listing file uses the text approved on 30 Dec: one short line in `server.json` (93 characters, the limit is 100), one paragraph in the npm, Claude Desktop, Gemini, Claude Code, Antigravity, Copilot and VS Code files, and the skill version in `skills.sh.json`. Text only. What the model reads (`src/tools.ts`, `SKILL.md`) is unchanged.
 
 ## 3. Flow
 
@@ -73,11 +75,12 @@ Pending: the marketplace submissions themselves, from the company accounts.
 - VS Code 1.145.2: the extension test passes.
 - `server.json` is valid against its registry schema. The hosted server answers without a key with a clear "API key needed" error.
 - Claude Desktop bundle built with mcpb 2.1.2: none of the new files inside. The npm tarball has none either.
+- After the description change: `npm test` 92 pass, 0 fail; both `claude plugin validate` commands pass; `server.json` is valid against its schema. The other app checks above ran before it.
 - Not run: any install from GitHub (needs the merge), a real API key, a paid ask, Windows, Linux. The account API (`backend.telegraphprotocol.com`) returned 502 on 30 Dec, so no key could be tried.
 
 ## 7. Rollout
 
 1. Merge. Nothing is published: the version is unchanged, so the release workflow does not run. The Claude Code and Antigravity install commands in the README work from then on.
-2. The registry entry with the hosted address goes out with the next release.
+2. The registry entry with the hosted address, and the new descriptions on npm and in the MCP Registry, go out with the next release.
 3. From now on the two npm plugins follow `main`: between a release merge and the npm publish they point at a version that is not out yet, and `rollback_to` does not reach them. `PUBLISHING.md` says what to do.
 4. Undo: revert the merge. Installed plugins keep running 2.4.5.

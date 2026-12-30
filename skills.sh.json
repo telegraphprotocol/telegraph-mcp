@@ -4,7 +4,7 @@
   "groupings": [
     {
       "title": "Anjoman",
-      "description": "Outside intelligence on demand for your agent: live data, research, security and compliance checks from specialists ranked by measured performance, without knowing any provider. One script and one API key; one answer with its cost and receipt, within a budget per request.",
+      "description": "Telegraph's open marketplace of specialist intelligence for your agent, through the Anjoman skill: providers ranked by independently measured task performance answer, with who answered, what it cost and any gaps. One script and one API key, within a budget per request.",
       "skills": [
         "anjoman"
       ]
