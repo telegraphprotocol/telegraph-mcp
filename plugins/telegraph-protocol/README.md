@@ -1,6 +1,10 @@
 # Telegraph Protocol for Claude Code
 
-Telegraph gives Claude outside intelligence when its own knowledge is not enough: live data, web, news and academic search, security and compliance checks, and fact checks. Claude states what it needs in plain words. Ranked providers (called miners) answer, and each reply says who answered, whether the answer is complete, what it cost, and gives a receipt.
+Telegraph connects Claude to an open marketplace of specialist intelligence. Describe what you need with
+`telegraph_ask`; Telegraph selects providers ranked by independently measured task performance, can combine several for
+one objective, and returns who answered, what it cost and any gaps. Capabilities depend on the providers currently on
+the network, and a ranking informs the choice without guaranteeing a correct answer. Paid per request from an Anjoman
+account; the discovery tools are free.
 
 ## Install
 

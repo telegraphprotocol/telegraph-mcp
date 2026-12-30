@@ -1,8 +1,10 @@
 # Telegraph for Antigravity
 
-Telegraph answers what your agent cannot know or check on its own: live prices and FX rates, weather, web and news
-search, research, security and compliance checks. Providers are ranked by measured performance, and every answer says
-who gave it, whether it is complete and what it cost.
+Telegraph connects your agent to an open marketplace of specialist intelligence. Describe what you need with
+`telegraph_ask`; Telegraph selects providers ranked by independently measured task performance, can combine several for
+one objective, and returns who answered, what it cost and any gaps. Capabilities depend on the providers currently on
+the network, and a ranking informs the choice without guaranteeing a correct answer. Paid per request from an Anjoman
+account; the discovery tools are free.
 
 ## Before you install
 

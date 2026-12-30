@@ -1,9 +1,10 @@
 # Telegraph MCP for VS Code
 
-Adds [Telegraph](https://telegraphprotocol.com)'s hosted MCP server to VS Code, so an agent can ask for data it does
-not have: crypto, stock and FX prices, weather, web, news and academic search, security, sanctions and address-risk
-checks, code review and fact checks. Telegraph picks ranked providers, and each answer says who answered, whether it
-is complete and what it cost.
+Adds [Telegraph](https://telegraphprotocol.com)'s hosted MCP server to VS Code. Telegraph connects Copilot agent mode to
+an open marketplace of specialist intelligence. Describe what you need with `telegraph_ask`; Telegraph selects providers
+ranked by independently measured task performance, can combine several for one objective, and returns who answered, what
+it cost and any gaps. Capabilities depend on the providers currently on the network, and a ranking informs the choice
+without guaranteeing a correct answer. Paid per request from an Anjoman account; the discovery tools are free.
 
 Published by Telegraph Protocol, who run the service. The network is a testnet beta.
 

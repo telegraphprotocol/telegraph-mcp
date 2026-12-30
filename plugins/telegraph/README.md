@@ -1,8 +1,11 @@
 # Telegraph plugin for GitHub Copilot
 
-Starts the [Telegraph MCP server](https://github.com/telegraphprotocol/telegraph-mcp) in Copilot, so the agent can ask
-for data it does not have or cannot check itself. Maintained by Telegraph Protocol, who run the service. The network
-is a testnet beta.
+This plugin starts the [Telegraph MCP server](https://github.com/telegraphprotocol/telegraph-mcp) in Copilot. Telegraph
+connects the agent to an open marketplace of specialist intelligence. Describe what you need with `telegraph_ask`;
+Telegraph selects providers ranked by independently measured task performance, can combine several for one objective,
+and returns who answered, what it cost and any gaps. Capabilities depend on the providers currently on the network, and
+a ranking informs the choice without guaranteeing a correct answer. Paid per request from an Anjoman account; the
+discovery tools are free. Maintained by Telegraph Protocol, who run the service. The network is a testnet beta.
 
 ## Requirements
 
