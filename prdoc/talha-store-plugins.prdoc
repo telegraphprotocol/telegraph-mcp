@@ -1,0 +1,63 @@
+Base: `talha/marketplace-pack` (#49), so merge #49 first. Adds the Codex, Cursor and Grok plugins and the n8n node to this repository, so no new repositories are needed. No change to the server, its tools or the npm package's code.
+
+## 1. Problem
+
+- Codex, Cursor, Grok and n8n each read a plugin from a public repository, and ours has none for them.
+- The first plan was one repository per plugin. That is four more to review, release and keep in step, and none of the four stores asks for it.
+
+## 2. Fix
+
+1. **Codex:** `plugins/codex/`, listed in `.agents/plugins/marketplace.json`. It runs the pinned npm server on the user's computer.
+2. **Cursor:** `plugins/cursor/`, listed in `.cursor-plugin/marketplace.json`. It uses the hosted server with the user's key.
+3. **Grok:** `plugins/grok/`. xAI's catalog points at this folder and a commit. It uses the hosted server.
+4. **n8n:** `n8n-nodes-telegraph/`, its own npm package with its own version, tests and dependencies. `.github/workflows/n8n-publish.yml` publishes it, started by hand from `main` through the `release` environment.
+5. **Versions:** `scripts/version.mjs` also keeps the Codex plugin's version and pinned npm version in step.
+6. `package.json` ships `.agents/skills` instead of all of `.agents`, and `.mcpbignore` leaves the new folders out, so the npm package and the Claude Desktop bundle carry none of this.
+7. CI runs the n8n node's lint and tests in a job of its own. `README.md`, `PUBLISHING.md` and `DISTRIBUTION.md` say how each one is installed and updated.
+
+## 3. Flow
+
+```mermaid
+flowchart TD
+  subgraph Before
+    A1[Codex, Cursor, Grok, n8n] --> A2[a new repository for each]
+    A2 --> A3[four more places to review and release]
+  end
+  subgraph After
+    B1[Codex, Cursor, Grok] --> B2[a folder in telegraph-mcp]
+    B3[n8n] --> B4[n8n-nodes-telegraph folder]
+    B4 --> B5[own npm package, published by hand from main]
+  end
+```
+
+## 4. Requirements
+
+1. One repository holds every plugin.
+2. The Codex plugin runs an exact npm version, equal to `package.json`. CI fails otherwise.
+3. No key is in the repository. Codex reads it from `~/.codex/.env`, Grok from the shell; Cursor and n8n ask for it.
+4. The MCP server's npm package and Claude Desktop bundle do not grow.
+5. The n8n node is published only from reviewed code on `main`, with the approval the `release` environment asks for.
+
+Pending: the store submissions themselves, from the company accounts.
+
+## 5. Tests
+
+- `npm test`: 92 pass, 0 fail. The version test now also covers the Codex plugin. Red before green: with its npm version one release behind, `node scripts/version.mjs` fails.
+- `n8n-nodes-telegraph`: lint clean, 8 tests pass.
+
+## 6. Tested at
+
+- macOS (Apple silicon), Node 24.
+- Codex CLI 0.180.0: marketplace added from this branch, plugin installed, 8 tools, balance read with a real key, also from a project whose `.npmrc` points npm elsewhere.
+- Grok CLI 1.0.122: xAI's two catalog checks pass with `"path": "plugins/grok"`, the plugin installs from the catalog, and the hosted server lists 8 tools with a real key.
+- Cursor: `validate-template.mjs` from Cursor's plugin template passes. Not opened in the Cursor app.
+- n8n: the node's code answered two paid questions through the real account API, and a retry was refused and not charged. Not run inside n8n with a real key.
+- The npm tarball and the Claude Desktop bundle carry none of the new files. `npx skills` still finds one skill. The Claude Code plugin still validates.
+- Not run: `n8n-publish.yml`, any install from GitHub (needs the merge), Windows, Linux.
+
+## 7. Rollout
+
+1. Merge #49, then this. Nothing is published by the merge: the MCP version does not change, and the n8n workflow is started by hand.
+2. Codex users can add this repository at once.
+3. Cursor, Grok and n8n need a submission from the company accounts. `PUBLISHING.md` has the steps, with the one-time npm token for the first n8n release.
+4. Undo: revert the merge. If the n8n node was published, deprecate that version on npm.

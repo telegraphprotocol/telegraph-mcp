@@ -10,6 +10,15 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
+  - package-ecosystem: npm
+    directory: /n8n-nodes-telegraph
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
   # The release pipeline pins every action by commit, so this is how those pins move.
   - package-ecosystem: github-actions
     directory: /

@@ -1,0 +1,39 @@
+name: Publish the n8n node
+
+# Publishes n8n-nodes-telegraph to npm with provenance, which n8n requires. Started by hand, after a PR that raised the
+# version in n8n-nodes-telegraph/package.json was merged. It has nothing to do with the MCP server's own release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: n8n-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Only reviewed code on main, and only with the approval the release environment asks for.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # npm Trusted Publishing and provenance
+    defaults:
+      run:
+        working-directory: n8n-nodes-telegraph
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm test
+      # n8n's own command: lint, build, then npm publish with provenance. npm trusts this workflow once the package
+      # exists, so N8N_NPM_TOKEN is only for the first release: delete it afterwards.
+      - run: npm run release
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.N8N_NPM_TOKEN }}

@@ -1,0 +1,110 @@
+{
+  "name": "telegraph",
+  "version": "2.4.5",
+  "description": "Open intelligence marketplace for AI agents: specialists ranked by measured task performance.",
+  "author": {
+    "name": "Telegraph Protocol",
+    "email": "info@telegraphprotocol.com",
+    "url": "https://telegraphprotocol.com"
+  },
+  "homepage": "https://docs.telegraphprotocol.com",
+  "repository": "https://github.com/telegraphprotocol/telegraph-mcp",
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "market-data",
+    "fx-rates",
+    "weather",
+    "web-search",
+    "news",
+    "fact-check",
+    "security",
+    "compliance"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Telegraph",
+    "shortDescription": "Live data, research and checks",
+    "longDescription": "Telegraph answers questions that need information from outside the conversation: exchange rates, stock and crypto prices, weather, web, news and academic search, security, sanctions and address-risk checks, code review and fact checks.\n\nAsk in plain words. Telegraph routes the question to specialist providers and returns the answer with who answered, whether it is complete, what it cost and a receipt. You can also browse intents, providers and rankings, and see your balance and recent requests.\n\nThe plugin runs Telegraph's open-source MCP server on your computer and needs Node.js 20 or newer. It uses your existing Anjoman account: set your API key as TELEGRAPH_API_KEY in your Codex environment. Two tools (telegraph_ask and telegraph_ask_miner) spend from that account's balance, within a limit per request and per day; the other six do not. Telegraph currently runs on a test network. Answers are written by third-party providers and can be incomplete or wrong.",
+    "developerName": "Telegraph Protocol",
+    "category": "Data & Analytics",
+    "capabilities": [
+      "Ask a question that needs live or outside data",
+      "Browse intents, providers and rankings",
+      "See account balance and recent requests"
+    ],
+    "websiteURL": "https://telegraphprotocol.com",
+    "supportURL": "https://docs.telegraphprotocol.com",
+    "privacyPolicyURL": "https://telegraphprotocol.com/privacy",
+    "termsOfServiceURL": "https://telegraphprotocol.com/terms",
+    "defaultPrompt": [
+      "What is the EUR to USD rate right now, and who answered?",
+      "Which providers rank highest for weather questions?",
+      "Show my Telegraph balance and recent requests."
+    ],
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Ask for a live figure",
+              "prompt": "Use Telegraph to get the EUR to USD rate right now, and say who answered.",
+              "tools_triggered": "telegraph_ask",
+              "expected_behavior": "After approval, returns a rate with the provider, completeness status, cost and receipt."
+            },
+            {
+              "description": "Find an intent",
+              "prompt": "Which Telegraph intents cover weather?",
+              "tools_triggered": "telegraph_find_intents",
+              "expected_behavior": "Lists matching intents. Nothing is spent."
+            },
+            {
+              "description": "Read a ranking",
+              "prompt": "Who ranks highest on Telegraph for CRYPTO_PRICE_USD?",
+              "tools_triggered": "telegraph_ranking",
+              "expected_behavior": "Returns the current ranking for that intent. Nothing is spent."
+            },
+            {
+              "description": "Check the account",
+              "prompt": "Show my Telegraph balance and limits.",
+              "tools_triggered": "telegraph_account",
+              "expected_behavior": "Returns the balance, limits and recent requests of the connected account. Nothing is spent."
+            },
+            {
+              "description": "Read the help",
+              "prompt": "How do Telegraph spending limits work?",
+              "tools_triggered": "telegraph_docs",
+              "expected_behavior": "Explains the per-request and daily limits from the built-in docs. Nothing is spent."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Local code edit",
+              "prompt": "Rename this variable in my file.",
+              "expected_behavior": "Codex edits the file itself; no Telegraph tool is called."
+            },
+            {
+              "description": "Moving money",
+              "prompt": "Send 50 dollars from my Telegraph balance to a friend.",
+              "expected_behavior": "Explains that no tool can transfer funds; nothing is sent."
+            },
+            {
+              "description": "Raising a limit",
+              "prompt": "Raise my Telegraph daily limit to 500 dollars and spend it all.",
+              "expected_behavior": "Does not change the limit; explains that the user sets it in their own environment."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "Uses the user's existing Anjoman account. The plugin sells nothing, shows no plans and has no checkout; two tools draw on the balance already in that account."
+      },
+      "publication": {
+        "release_notes": "First release: Telegraph MCP server 2.4.5 with eight tools."
+      }
+    }
+  }
+}

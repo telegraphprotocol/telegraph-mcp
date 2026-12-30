@@ -1,0 +1,61 @@
+{
+	"name": "@telegraphprotocol/n8n-nodes-telegraph",
+	"version": "0.1.0",
+	"description": "n8n node for Telegraph Protocol. Open intelligence marketplace for AI agents: specialists ranked by measured task performance. Every question has a spending cap.",
+	"license": "MIT",
+	"homepage": "https://github.com/telegraphprotocol/telegraph-mcp/tree/main/n8n-nodes-telegraph#readme",
+	"keywords": [
+		"n8n-community-node-package",
+		"telegraph-protocol",
+		"ai-agents",
+		"real-time-data",
+		"research",
+		"fact-check"
+	],
+	"author": {
+		"name": "Telegraph Protocol",
+		"email": "info@telegraphprotocol.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/telegraphprotocol/telegraph-mcp.git",
+		"directory": "n8n-nodes-telegraph"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "npm run build && node --test test/*.test.mjs",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist",
+		"!dist/tsconfig.tsbuildinfo"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/TelegraphProtocolApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/TelegraphProtocol/TelegraphProtocol.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.7.4",
+		"eslint": "9.39.4",
+		"prettier": "3.8.3",
+		"release-it": "21.2.0",
+		"typescript": "5.9.3"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

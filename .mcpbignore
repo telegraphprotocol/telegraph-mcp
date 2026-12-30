@@ -27,3 +27,5 @@
 /artifacts/
 *.tgz
 /vscode-extension/
+/n8n-nodes-telegraph/
+/.cursor-plugin/
