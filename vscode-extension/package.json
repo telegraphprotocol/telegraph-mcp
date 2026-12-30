@@ -1,0 +1,55 @@
+{
+  "name": "telegraph",
+  "displayName": "Telegraph MCP",
+  "description": "Adds Telegraph's MCP server to VS Code: live data, research and checks from ranked providers for Copilot agent mode. Paid per answer.",
+  "version": "1.0.0",
+  "publisher": "telegraphprotocol",
+  "license": "MIT",
+  "icon": "icon.png",
+  "homepage": "https://docs.telegraphprotocol.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/telegraphprotocol/telegraph-mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/telegraphprotocol/telegraph-mcp/issues"
+  },
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "categories": [
+    "AI",
+    "Chat"
+  ],
+  "keywords": [
+    "mcp",
+    "copilot",
+    "research",
+    "real-time-data",
+    "fact-check"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "telegraph.setApiKey",
+        "title": "Set API Key",
+        "category": "Telegraph"
+      },
+      {
+        "command": "telegraph.removeApiKey",
+        "title": "Remove API Key",
+        "category": "Telegraph"
+      }
+    ],
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "telegraph",
+        "label": "Telegraph"
+      }
+    ]
+  }
+}

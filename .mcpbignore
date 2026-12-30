@@ -26,3 +26,5 @@
 # Build output of a release run: the npm tarball must never end up inside the bundle.
 /artifacts/
 *.tgz
+/plugins/
+/vscode-extension/

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "telegraph",
+  "version": "1.0.0",
+  "description": "MCP server for outside data an agent cannot check itself: live prices, FX, weather, news, web and academic search, security, sanctions and fact checks from ranked providers. Needs an Anjoman API key; asks are paid per answer.",
+  "author": {
+    "name": "Telegraph Protocol",
+    "url": "https://telegraphprotocol.com"
+  },
+  "homepage": "https://docs.telegraphprotocol.com",
+  "repository": "https://github.com/telegraphprotocol/telegraph-mcp",
+  "license": "MIT",
+  "keywords": ["mcp", "research", "real-time-data", "fact-check", "security"]
+}
