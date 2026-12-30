@@ -43,10 +43,16 @@ Nothing is published from anyone's own computer, and no publish token is used.
 
 4. Watch the run. Its summary has a row per channel. A failure also opens an issue named `Release v<version> failed`.
 
+   The Claude Code and Copilot plugins read their npm version from `main`, so from the merge until npm has the version,
+   a new or updated plugin cannot start. That is a few minutes on a good run. If the run stops before the npm publish,
+   fix it and rerun at once, or revert the release PR.
+
 ### Prereleases
 
 A version with a dash is a prerelease: `2.5.0-rc.1`. It is published to npm under the **`next`** tag, the GitHub release
 is marked pre-release, and the MCP Registry is skipped. `latest` never moves. Use one to try a release end to end.
+
+The plugins are the exception: they follow `main`, so merging a prerelease gives it to every plugin user who updates.
 
 ```bash
 npx -y @telegraphprotocol/telegraph-protocol-mcp@next
@@ -169,7 +175,9 @@ So after a partial failure, fix the cause and rerun the workflow from the Action
    mcp-publisher status --status deprecated io.github.telegraphprotocol/telegraph <bad version>
    ```
 
-4. **Publish a corrective version.** Fix the problem, then release the next patch version as usual.
+4. **Publish a corrective version.** Fix the problem, then release the next patch version as usual. The Claude Code and
+   Copilot plugins pin the version on `main`, so steps 1 and 2 do not reach them and only this step does. If the fix takes
+   time, revert the bad change and release that as the patch at once.
 5. **Never unpublish.** It breaks everyone who pinned that version. A version that must not be used gets
    `npm deprecate` with the reason.
 

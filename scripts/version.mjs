@@ -23,7 +23,7 @@ const PLACES = [
   ["server.json", ["packages", 0, "version"]],
   ["manifest.json", ["version"]],
   [`${PLUGIN}/.claude-plugin/plugin.json`, ["version"]],
-  [`${PLUGIN}/.mcp.json`, ["mcpServers", "telegraph", "args", 1], PIN],
+  [`${PLUGIN}/.mcp.json`, ["mcpServers", "telegraph", "args", 3], PIN],
   [`${COPILOT}/plugin.json`, ["version"]],
   [`${COPILOT}/mcp.json`, ["mcpServers", "telegraph", "args", 1], PIN],
   ["gemini-extension.json", ["version"]],

@@ -1085,9 +1085,15 @@ test("the release version is the same in every file, and a release file out of s
   assert.equal(run(copy).stdout.trim(), "9.9.9");
   assert.match(readFileSync(join(copy, "plugins/telegraph/mcp.json"), "utf8"), /telegraph-protocol-mcp@9\.9\.9"/);
 
+  // npx must not run in the open project: that folder's .npmrc could name another registry, and a checkout of this
+  // repository would run its own copy.
+  const args = JSON.parse(readFileSync(join(copy, pluginMcp), "utf8")).mcpServers.telegraph.args;
+  assert.deepEqual(args.slice(0, 3), ["-y", "--prefix", "${CLAUDE_PLUGIN_DATA}"]);
+  assert.equal(JSON.parse(readFileSync(join(copy, "plugins/telegraph/mcp.json"), "utf8")).mcpServers.telegraph.cwd, "${PLUGIN_DATA}");
+
   // The Claude Code plugin must run an exact version: the directory refuses @latest.
   const pin = readFileSync(join(copy, pluginMcp), "utf8");
   assert.match(pin, /telegraph-protocol-mcp@9\.9\.9"/);
   writeFileSync(join(copy, pluginMcp), pin.replace("@9.9.9", "@latest"));
-  assert.match(run(copy).stderr, /\.mcp\.json:mcpServers\.telegraph\.args\.1: latest/);
+  assert.match(run(copy).stderr, /\.mcp\.json:mcpServers\.telegraph\.args\.3: latest/);
 });
