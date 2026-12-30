@@ -1,6 +1,7 @@
 {
   "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
   "notGrouped": "bottom",
+  "hidden": ["telegraph"],
   "groupings": [
     {
       "title": "Anjoman",

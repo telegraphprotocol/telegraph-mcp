@@ -39,7 +39,7 @@ npm, the registry and the GitHub release were checked on 21 December 2026, the r
 | **Cursor directory** | — | unknown | **not checked** |
 | **mcp.so** | — | paid submission ($69) | not planned unless the team wants it |
 | **Claude and ChatGPT directories** | — | remote servers only | parked: needs the hosted server, and they do not allow money transfers |
-| **skills.sh** (Anjoman skill) | [repo page](https://skills.sh/telegraphprotocol/telegraph-mcp) | listed from installs made with the skills CLI | no submission step; `skills.sh.json` groups it. Still shows the removed `telegraph` skill |
+| **skills.sh** (Anjoman skill) | [repo page](https://skills.sh/telegraphprotocol/telegraph-mcp) | listed from installs made with the skills CLI | no submission step; `skills.sh.json` groups it and hides the removed `telegraph` skill. Checked 30 December: Snyk rated the 8 December text Critical (E004), so the CLI refuses the install when it cannot prompt and `-y` is not given; needs a re-audit after skill 0.9.0 |
 | **LobeHub** | [listing](https://lobehub.com/mcp/telegraphprotocol-telegraph-mcp) | its own publish flow, or a claim | **out of date:** named `@telegraph/mcp-server`, with the old wallet settings |
 | **ClawHub** (Anjoman skill) | — | `clawhub skill publish` | **not published.** `submissions/openclaw/README.md` is the playbook |
 

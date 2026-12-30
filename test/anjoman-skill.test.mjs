@@ -270,6 +270,9 @@ test("the always-on rule is marked so it can be found and removed, and the skill
   assert.match(front, /^name: anjoman$/m);
   const description = /^description: (.+)$/m.exec(front)?.[1] ?? "";
   assert.ok(description.length > 100 && description.length <= 1024, `description is ${description.length} characters`);
+  // skills.sh's Snyk audit rated the skill Critical for sending paid requests nobody asked for, which blocks installs.
+  assert.match(description, /paid .*get the user's agreement/);
+  assert.doesNotMatch(description, /even when the user never mentions/);
   assert.doesNotMatch(skill, /--conversation|anjoman\.mjs (auto|job|cancel)\b/, "the skill text names no removed command");
 });
 
