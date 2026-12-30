@@ -70,5 +70,28 @@
         }
       ]
     }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.telegraphprotocol.com",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Your Anjoman API key, from https://anjoman.ai/dashboard/api-keys",
+          "isRequired": true,
+          "isSecret": true,
+          "value": "Bearer {TELEGRAPH_API_KEY}",
+          "variables": {
+            "TELEGRAPH_API_KEY": {
+              "description": "An Anjoman API key (anjoman_…), from https://anjoman.ai/dashboard/api-keys. Paid asks are charged to that account.",
+              "isRequired": true,
+              "isSecret": true,
+              "format": "string"
+            }
+          }
+        }
+      ]
+    }
   ]
 }
