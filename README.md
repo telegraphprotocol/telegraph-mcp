@@ -1,5 +1,7 @@
 # Telegraph MCP server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-telegraphprotocol-telegraph-mcp-08b3a24c/badge.svg)](https://www.tensorblock.co/mcp/servers/github-telegraphprotocol-telegraph-mcp-08b3a24c)
+
 An agent carries its own context: who it is, its memory, goals and permissions. It should not also have to carry the outside world: which data providers, models and APIs exist, their keys, and how to combine them. Telegraph is one integration for that. When a task needs knowledge, data or a specialist check the agent does not have, it says what it needs in plain words; the Telegraph network picks providers (miners) ranked by measured performance and returns one answer with its status, cost and receipt. The agent does not need to know beforehand which provider can answer, new providers reach it without changing the integration, and it pays per answer.
 
 Two ways to add it:
