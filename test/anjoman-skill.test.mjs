@@ -263,6 +263,7 @@ test("there is one skill: the telegraph skill is gone, and the copy under .agent
 test("the always-on rule is marked so it can be found and removed, and the skill file is well formed", async () => {
   const r = await run(["rule"]);
   assert.match(r.stdout, /<!-- anjoman:start -->[\s\S]*<!-- anjoman:end -->/);
+  assert.match(r.stdout, /Requests are paid/, "the rule counts as a yes to paid requests, so it says they are paid");
   assert.doesNotMatch(r.stdout, /conversation id/);
   // A Windows checkout may have CRLF line endings; the file in git is LF.
   const skill = readFileSync(new URL("../skills/anjoman/SKILL.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
