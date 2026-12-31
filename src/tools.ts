@@ -280,7 +280,12 @@ export function registerTools(server: McpServer, cfg: Config): Payer | undefined
       await checkIntent(a.intent);
       const body = a.endpoint ? { method: a.method || "GET", endpoint: a.endpoint, payload: a.payload || {} } : askBody(a);
       // The slug always names one miner; an id can be refused as ambiguous (409). Id only for the direct form, which takes no slug.
-      const id = minerKey(a.miner, await miners().catch(() => [] as any[]), !!a.endpoint);
+      const direct = !!a.endpoint;
+      const listed = direct && /^\d+$/.test(a.miner) ? [] : await miners().catch(() => {
+        if (direct) throw new Error("Could not load the miner list to look up this slug. Try again or use the numeric registration id. Nothing was asked.");
+        return [] as any[];
+      });
+      const id = minerKey(a.miner, listed, direct);
       if (api) return keyEngineAnswer(await api.askMiner(id, { ...body, ...payBody() }));
       return answer(await payer!.post(`/engine/v1/ask/${encodeURIComponent(id)}`, body), true);
     }),

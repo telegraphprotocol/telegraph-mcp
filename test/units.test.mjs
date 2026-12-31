@@ -457,6 +457,59 @@ test("key mode: telegraph_ask goes to the node's ask, and no second ask tool is 
   }
 });
 
+test("key mode: a direct miner slug reports a failed list lookup without making an ask", async () => {
+  const tools = await keyTools();
+  const api = fakeApi([[503, { message: "temporarily unavailable" }]]);
+  try {
+    const r = await tools.telegraph_ask_miner.handler({ miner: "crypto-kraken", endpoint: "/q" });
+    assert.equal(r.isError, true);
+    assert.match(r.content[0].text, /Could not load the miner list.*numeric registration id.*Nothing was asked/);
+    assert.equal(api.calls.length, 1);
+    assert.match(api.calls[0].url, /\/engine\/v1\/miners$/);
+  } finally {
+    api.restore();
+  }
+});
+
+test("key mode: a direct registration id does not need the miner list", async () => {
+  const tools = await keyTools();
+  const api = fakeApi([[200, { result: { result: { value: 42 }, cost_usd: 0.01 }, receipt: {} }]]);
+  try {
+    const r = await tools.telegraph_ask_miner.handler({ miner: "377", endpoint: "/q" });
+    assert.notEqual(r.isError, true);
+    assert.equal(api.calls.length, 1);
+    assert.match(api.calls[0].url, /\/engine\/ask\/377$/);
+  } finally {
+    api.restore();
+  }
+});
+
+test("key mode: a direct slug resolves to its id when the list is available", async () => {
+  const tools = await keyTools();
+  const api = fakeApi([[200, { miners: [{ id: 377, slug: "crypto-kraken" }] }], [200, { result: { result: { value: 42 }, cost_usd: 0.01 }, receipt: {} }]]);
+  try {
+    const r = await tools.telegraph_ask_miner.handler({ miner: "crypto-kraken", endpoint: "/q" });
+    assert.notEqual(r.isError, true);
+    assert.equal(api.calls.length, 2);
+    assert.match(api.calls[1].url, /\/engine\/ask\/377$/);
+  } finally {
+    api.restore();
+  }
+});
+
+test("key mode: a question-form slug still works without the miner list", async () => {
+  const tools = await keyTools();
+  const api = fakeApi([[503, { message: "temporarily unavailable" }], [200, { result: { result: { value: 42 }, cost_usd: 0.01 }, receipt: {} }]]);
+  try {
+    const r = await tools.telegraph_ask_miner.handler({ miner: "crypto-kraken", question: "What is the value?" });
+    assert.notEqual(r.isError, true);
+    assert.equal(api.calls.length, 2);
+    assert.match(api.calls[1].url, /\/engine\/ask\/crypto-kraken$/);
+  } finally {
+    api.restore();
+  }
+});
+
 test("key mode: an unknown intent is an error that points at telegraph_find_intents, and nothing is asked", async () => {
   const tools = await keyTools();
   const list = [200, { intents: [{ intent_name: "CRYPTO_PRICE_USD" }] }];
