@@ -107,7 +107,7 @@ export class AnjomanApi {
       daily_limit_usd: this.limits.dailyLimitUsd > 0 ? this.limits.dailyLimitUsd : "none",
       ask_budget_usd: this.budgetUsd() ?? "none (one miner answers)",
       counted_by: (this.limits.hosted
-        ? "this hosted server, per API key. The account itself has no daily limit. "
+        ? "this hosted server, per account for people who signed in and per API key otherwise. The account itself has no daily limit. "
         : "this MCP server (TELEGRAPH_DAILY_LIMIT_USD), in TELEGRAPH_HOME/spend.json. Every app pointed at the " +
           "same home folder shares this count; apps given different home folders each keep their own, and the account " +
           "itself has no daily limit. ") +
@@ -157,7 +157,7 @@ export class AnjomanApi {
     if (!ok) {
       throw new Error(
         `Today's asks have cost $${today}; this one (up to $${hold}) would pass the $${l.dailyLimitUsd} daily limit ` +
-          (l.hosted ? "(this hosted server's limit per key). " : "(TELEGRAPH_DAILY_LIMIT_USD). ") +
+          (l.hosted ? "(this hosted server's limit per signed-in account or API key). " : "(TELEGRAPH_DAILY_LIMIT_USD). ") +
           "Nothing was asked and nothing was paid. An ask whose answer never arrived " +
           "keeps its whole hold, since the account may have been billed for it. telegraph_account shows the count, " +
           "which resets at midnight UTC.",
