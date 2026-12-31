@@ -32,7 +32,9 @@ function readGuides(): Guide[] {
 
 // The guide sections ("## ...") that match the most words of query, best first.
 export function searchGuides(guides: Guide[], query: string, max = 3): string {
-  const words = query.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+  const words = [...new Set(query.toLowerCase().split(/\s+/)
+    .map((word) => word.replace(/^[^\p{L}\p{N}_]+|[^\p{L}\p{N}_]+$/gu, ""))
+    .filter((word) => word.length > 1))];
   const hits: { score: number; text: string }[] = [];
   for (const g of guides) {
     for (const section of g.text.split(/\n(?=## )/)) {
