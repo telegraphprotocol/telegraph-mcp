@@ -263,6 +263,7 @@ test("there is one skill: the telegraph skill is gone, and the copy under .agent
 test("the always-on rule is marked so it can be found and removed, and the skill file is well formed", async () => {
   const r = await run(["rule"]);
   assert.match(r.stdout, /<!-- anjoman:start -->[\s\S]*<!-- anjoman:end -->/);
+  assert.match(r.stdout, /Requests are paid/, "the rule counts as a yes to paid requests, so it says they are paid");
   assert.doesNotMatch(r.stdout, /conversation id/);
   // A Windows checkout may have CRLF line endings; the file in git is LF.
   const skill = readFileSync(new URL("../skills/anjoman/SKILL.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -270,6 +271,9 @@ test("the always-on rule is marked so it can be found and removed, and the skill
   assert.match(front, /^name: anjoman$/m);
   const description = /^description: (.+)$/m.exec(front)?.[1] ?? "";
   assert.ok(description.length > 100 && description.length <= 1024, `description is ${description.length} characters`);
+  // skills.sh's Snyk audit rated the skill Critical for sending paid requests nobody asked for, which blocks installs.
+  assert.match(description, /paid .*get the user's agreement/);
+  assert.doesNotMatch(description, /even when the user never mentions/);
   assert.doesNotMatch(skill, /--conversation|anjoman\.mjs (auto|job|cancel)\b/, "the skill text names no removed command");
 });
 

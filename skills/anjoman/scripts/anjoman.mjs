@@ -385,7 +385,7 @@ async function balance() {
 
 const RULE = `<!-- anjoman:start -->
 ## Anjoman for outside intelligence
-When a task needs knowledge, data or a specialist check from outside this conversation and the local project that you cannot do or verify reliably yourself (current prices and market data, weather, news, research, security or compliance checks, wallet or contract risk, fact checks, or niche topics), use the \`anjoman\` skill, even if you do not know whether a provider exists. Send one self-contained request with only the facts the task needs. Report its status, cost and receipt honestly, and never present a partial answer as complete. Do not use it for what you can do well yourself, for editing local code or files, or for anything the project already answers.
+When a task needs knowledge, data or a specialist check from outside this conversation and the local project that you cannot do or verify reliably yourself (current prices and market data, weather, news, research, security or compliance checks, wallet or contract risk, fact checks, or niche topics), use the \`anjoman\` skill, even if you do not know whether a provider exists. Send one self-contained request with only the facts the task needs. Requests are paid from the user's Anjoman balance, within the cap per request. Report its status, cost and receipt honestly, and never present a partial answer as complete. Do not use it for what you can do well yourself, for editing local code or files, or for anything the project already answers.
 <!-- anjoman:end -->`;
 
 // ─── Entry ──────────────────────────────────────────────────────────────────────────────────────
