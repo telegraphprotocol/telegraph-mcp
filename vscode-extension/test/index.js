@@ -30,11 +30,12 @@ exports.run = async () => {
     },
   };
   const own = {};
+  let errors = 0;
   const fake = {
     ...vscode,
     commands: { ...vscode.commands, registerCommand: (id, fn) => ((own[id] = fn), { dispose() {} }) },
     lm: { registerMcpServerDefinitionProvider: (id, p) => ((provider = p), { dispose() {} }) },
-    window: { showInputBox: async (o) => {
+    window: { showErrorMessage: async () => void errors++, showInputBox: async (o) => {
       assert.equal(o.password, true);
       assert.ok(o.validateInput("sk-nope"));
       assert.equal(o.validateInput(" anjoman_fakefakefakefakefake "), undefined);
@@ -55,6 +56,18 @@ exports.run = async () => {
   assert.ok(def instanceof vscode.McpHttpServerDefinition);
   assert.equal(def.uri.toString(), "https://mcp.telegraphprotocol.com/mcp");
   assert.equal(def.headers.Authorization, "Bearer anjoman_fakefakefakefakefake");
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => ({ status: 401 });
+    assert.equal(await provider.resolveMcpServerDefinition(def), undefined, "refused key: not started");
+    assert.equal(errors, 1, "refused key: the user is told");
+    globalThis.fetch = async () => ({ status: 400 });
+    assert.equal(await provider.resolveMcpServerDefinition(def), def, "good key: started");
+    globalThis.fetch = async () => { throw new Error("offline"); };
+    assert.equal(await provider.resolveMcpServerDefinition(def), def, "offline: left to VS Code");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
   await own["telegraph.removeApiKey"]();
   assert.deepEqual(await provider.provideMcpServerDefinitions(), []);
   assert.equal(fired, 2, "VS Code is told when the key is set and removed");

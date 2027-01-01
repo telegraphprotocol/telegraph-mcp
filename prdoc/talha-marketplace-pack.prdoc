@@ -12,7 +12,7 @@ Base: `main` @ `5c23212` (2.4.5). Adds the files that marketplaces read: a Claud
 1. **Claude Code:** `.claude-plugin/marketplace.json` and `plugins/telegraph-protocol/`. It runs the pinned npm package, takes the key from a required sensitive option, and keeps the server's files in the plugin's data folder.
 2. **Antigravity:** `.antigravity-plugin/`, `mcp_config.json` and `assets/logo.png`. It uses the hosted server with the user's key.
 3. **Copilot:** `plugins/telegraph/`, an Agent Plugins 1.0.0 package that runs the pinned npm package.
-4. **VS Code:** `vscode-extension/`. It registers the hosted server and keeps the key in Secret Storage. Merging does not publish it.
+4. **VS Code:** `vscode-extension/`. It registers the hosted server and keeps the key in Secret Storage. If the server refuses the key, it says so and offers to set another (VS Code itself would ask for an OAuth client ID). Merging does not publish it.
 5. **MCP Registry:** `server.json` gets a `remotes` entry for `https://mcp.telegraphprotocol.com`. It is published with the next release, not by this merge.
 6. **Versions:** `scripts/version.mjs` also keeps the Gemini, Antigravity, Claude Code and Copilot files in step, including the pinned npm version. `gemini-extension.json` moves to 2.4.5.
 7. `.mcpbignore` keeps the new files out of the Claude Desktop bundle. `README.md` and `PUBLISHING.md` say how to install and what the pins mean for a release.
@@ -72,7 +72,7 @@ Pending: the marketplace submissions themselves, from the company accounts.
 - Claude Code plugin added and installed from this folder into a throwaway config; its command, started inside this checkout, answers with 2.4.5 and 8 tools.
 - `agy plugin validate --strict` and a local install (Antigravity CLI 1.6.6): passed, on the Antigravity part alone, before the parts were joined.
 - Copilot CLI 1.0.129 with a stand-in model: 8 tools, with no key and with a dummy key.
-- VS Code 1.145.2: the extension test passes.
+- VS Code 1.145.2: the extension test passes. On 31 Dec (commit `8dce3b0`) the packaged extension was also installed and used by hand against this server run locally with a stand-in account: 8 tools listed, a free call answered, a refused key gives the new message, removing the key removes the tools.
 - `server.json` is valid against its registry schema. The hosted server answers without a key with a clear "API key needed" error.
 - Claude Desktop bundle built with mcpb 2.1.2: none of the new files inside. The npm tarball has none either.
 - After the description change: `npm test` 92 pass, 0 fail; both `claude plugin validate` commands pass; `server.json` is valid against its schema. The other app checks above ran before it.

@@ -40,10 +40,37 @@ function activate(context) {
           ),
         ];
       },
+      // Runs just before VS Code connects. For a refused key VS Code itself would ask for an "OAuth client ID".
+      resolveMcpServerDefinition: async (server) => {
+        if (!(await keyRefused(server.headers))) return server;
+        refusedKey(context); // not awaited: the message stays open until answered
+        return undefined;
+      },
     }),
   );
 
   firstRun(context); // not awaited: the message stays open until answered, and activation must not wait for it
+}
+
+// An empty POST calls no tool: the server answers 401 to a wrong or revoked key, 400 to a good one.
+// Any other trouble (offline, server down) is left for VS Code to report.
+async function keyRefused(headers) {
+  try {
+    const res = await fetch(SERVER, { method: "POST", headers, signal: AbortSignal.timeout(10_000) });
+    return res.status === 401;
+  } catch {
+    return false;
+  }
+}
+
+async function refusedKey(context) {
+  const pick = await vscode.window.showErrorMessage(
+    "Telegraph refused this API key. It may be mistyped, revoked or expired.",
+    "Set API Key",
+    "Create a Key",
+  );
+  if (pick === "Set API Key") await setApiKey(context);
+  if (pick === "Create a Key") await vscode.env.openExternal(vscode.Uri.parse(KEYS_PAGE));
 }
 
 async function firstRun(context) {
