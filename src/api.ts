@@ -22,7 +22,7 @@ const RETRY_KEY_MS = 10 * 60_000;
 const FLOOR_USD = 0.01; // the network's price for a single miner call
 
 /** What the user allows this account to spend, per ask and in a day. */
-export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd" | "maxBudgetUsdc" | "hosted">;
+export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd" | "maxBudgetUsdc" | "hosted" | "account">;
 
 // One account object per key (and home folder), kept across requests: a hosted server builds a new MCP server for
 // every request, and its repeat guard and retry keys must outlive that request without ever crossing to another key.
@@ -134,6 +134,9 @@ export class AnjomanApi {
     const ask = requestKey(path, body);
     // A reply that arrived is an answer: the engine throws on anything it refused.
     const { value, repeated } = await this.dedupe.run(ask, () => true, () => this.count(ask, costOf, run, accountDedupes, capUsd));
+    // The repeat guard is shared by every app of a signed-in account, and this app may have been disconnected since its
+    // key was given. A repeat never reaches the account API by itself, so the key is checked first: a dead one throws.
+    if (repeated && this.limits.account) await this.request("GET", "/asks/summary");
     return repeated ? { ...value, repeated: true } : value;
   }
 

@@ -33,7 +33,11 @@ before(async () => {
         const account = ACCOUNTS[token];
         return res.end(JSON.stringify(account ? { active: true, key: `anjoman_mcp_${token}`, expiresIn: token === SHORT ? 5 : 600, account } : { active: false }));
       }
-      if (req.url === "/asks/summary") return res.writeHead(req.headers.authorization === `Bearer ${KEY}` ? 200 : 401).end("{}");
+      if (req.url === "/asks/summary") {
+        const auth = req.headers.authorization;
+        const live = auth !== forgotten && (auth === `Bearer ${KEY}` || auth.startsWith("Bearer anjoman_mcp_"));
+        return res.writeHead(live ? 200 : 401).end("{}");
+      }
       if (req.url === "/engine/v1/intents") return setTimeout(() => res.end(JSON.stringify({ intents: [{ intent_name: "WEATHER_CHECK_TEMPERATURE" }] })), intentsWait);
       if (req.url === "/engine/ask") {
         if (req.headers.authorization === forgotten) return res.writeHead(401).end(JSON.stringify({ message: "This API key is not recognised." }));
@@ -130,6 +134,20 @@ test("a key the account API no longer knows is dropped, so the next request gets
   assert.ok(!(await c.callTool({ name: "telegraph_ask", arguments: { question: "silver price in usd" } })).isError);
   assert.equal(exchanges.length, before + 1);
   await c.close();
+});
+
+test("a disconnected app does not get another app's answer from the repeat guard", async () => {
+  const [first, second] = [await client(TOKEN), await client(RENEWED)];
+  const ask = { name: "telegraph_ask", arguments: { question: "platinum price in usd" } };
+  await first.callTool(ask);
+  const paid = asks.length;
+  forgotten = `Bearer anjoman_mcp_${RENEWED}`;
+  const r = await second.callTool(ask);
+  forgotten = "";
+  assert.ok(r.isError, r.content[0].text);
+  assert.equal(asks.length, paid);
+  await first.close();
+  await second.close();
 });
 
 test("a token that is expired, revoked or for another server gets 401; one the account API cannot check gets 503", async () => {
