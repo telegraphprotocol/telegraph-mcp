@@ -12,6 +12,7 @@ const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
 const PLUGIN = "plugins/telegraph-protocol"; // Claude Code
 const COPILOT = "plugins/telegraph";
+const CODEX = "plugins/codex";
 const PIN = "@telegraphprotocol/telegraph-protocol-mcp@";
 
 /** Where the version sits in each file: a path into the parsed JSON, and the text before the version, if any. */
@@ -26,6 +27,8 @@ const PLACES = [
   [`${PLUGIN}/.mcp.json`, ["mcpServers", "telegraph", "args", 3], PIN],
   [`${COPILOT}/plugin.json`, ["version"]],
   [`${COPILOT}/mcp.json`, ["mcpServers", "telegraph", "args", 1], PIN],
+  [`${CODEX}/.codex-plugin/plugin.json`, ["version"]],
+  [`${CODEX}/.mcp.json`, ["mcpServers", "telegraph", "args", 1], PIN],
   ["gemini-extension.json", ["version"]],
   [".antigravity-plugin/plugin.json", ["version"]],
 ];

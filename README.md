@@ -38,6 +38,7 @@ Every entry needs your key in `TELEGRAPH_API_KEY`. `setup --client <app>` writes
 | OpenClaw | `openclaw mcp add telegraph --command npx --arg=-y --arg @telegraphprotocol/telegraph-protocol-mcp@latest`, then add `"env": {"TELEGRAPH_API_KEY": "anjoman_your_key_here"}` to the entry in `~/.openclaw/openclaw.json` |
 | Gemini CLI | `gemini extensions install https://github.com/telegraphprotocol/telegraph-mcp`; it asks for the key. The extension also adds the `anjoman` skill, which needs its own key (`ANJOMAN_API_KEY` or `node scripts/anjoman.mjs login`); `/skills disable anjoman` turns it off |
 | Google Antigravity | `agy plugin install https://github.com/telegraphprotocol/telegraph-mcp`, then open `/plugin` and turn Telegraph on; it asks for the key. It uses the hosted server, so nothing else is installed |
+| Codex | `codex plugin marketplace add telegraphprotocol/telegraph-mcp`, then `codex plugin add telegraph@telegraph`; the key goes in `~/.codex/.env` ([steps](plugins/codex/README.md)) |
 | Continue, Goose, LangChain, ElizaOS | Ready files in [examples/](examples/) |
 
 ## Advanced: your own wallet

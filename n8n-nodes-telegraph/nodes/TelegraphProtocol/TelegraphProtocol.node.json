@@ -1,0 +1,19 @@
+{
+	"node": "@telegraphprotocol/n8n-nodes-telegraph.telegraphProtocol",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Data & Storage", "Miscellaneous"],
+	"alias": ["research", "fact check", "live data", "prices", "weather", "news"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/telegraphprotocol/telegraph-mcp/tree/main/n8n-nodes-telegraph#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/telegraphprotocol/telegraph-mcp/tree/main/n8n-nodes-telegraph"
+			}
+		]
+	}
+}

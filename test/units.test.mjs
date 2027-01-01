@@ -1068,7 +1068,7 @@ test("the release version is the same in every file, and a release file out of s
   mkdirSync(join(copy, ".antigravity-plugin"));
   cpSync(script, join(copy, "scripts", "version.mjs"));
   const pluginMcp = "plugins/telegraph-protocol/.mcp.json";
-  for (const f of ["package.json", "package-lock.json", "server.json", "manifest.json", "gemini-extension.json", ".antigravity-plugin/plugin.json", "plugins/telegraph-protocol/.claude-plugin/plugin.json", pluginMcp, "plugins/telegraph/plugin.json", "plugins/telegraph/mcp.json"]) {
+  for (const f of ["package.json", "package-lock.json", "server.json", "manifest.json", "gemini-extension.json", ".antigravity-plugin/plugin.json", "plugins/telegraph-protocol/.claude-plugin/plugin.json", pluginMcp, "plugins/telegraph/plugin.json", "plugins/telegraph/mcp.json", "plugins/codex/.codex-plugin/plugin.json", "plugins/codex/.mcp.json"]) {
     cpSync(join(import.meta.dirname, "..", f), join(copy, f));
   }
   const stale = JSON.parse(readFileSync(join(copy, "manifest.json"), "utf8"));
@@ -1090,6 +1090,9 @@ test("the release version is the same in every file, and a release file out of s
   const args = JSON.parse(readFileSync(join(copy, pluginMcp), "utf8")).mcpServers.telegraph.args;
   assert.deepEqual(args.slice(0, 3), ["-y", "--prefix", "${CLAUDE_PLUGIN_DATA}"]);
   assert.equal(JSON.parse(readFileSync(join(copy, "plugins/telegraph/mcp.json"), "utf8")).mcpServers.telegraph.cwd, "${PLUGIN_DATA}");
+  const codex = JSON.parse(readFileSync(join(copy, "plugins/codex/.mcp.json"), "utf8")).mcpServers.telegraph;
+  assert.equal(codex.cwd, "."); // the installed plugin's own folder
+  assert.equal(codex.args[1], "@telegraphprotocol/telegraph-protocol-mcp@9.9.9");
 
   // The Claude Code plugin must run an exact version: the directory refuses @latest.
   const pin = readFileSync(join(copy, pluginMcp), "utf8");

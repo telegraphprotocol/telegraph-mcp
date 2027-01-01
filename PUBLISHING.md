@@ -27,8 +27,8 @@ Nothing is published from anyone's own computer, and no publish token is used.
    ```
 
    `scripts/version.mjs` keeps `package.json`, `package-lock.json`, `server.json` (two fields), `manifest.json`,
-   `gemini-extension.json`, `.antigravity-plugin/plugin.json` and the Claude Code and Copilot plugins
-   (`plugins/telegraph-protocol`, `plugins/telegraph`: their version and the npm version they run) in step. CI fails if they ever disagree.
+   `gemini-extension.json`, `.antigravity-plugin/plugin.json` and the Claude Code, Copilot and Codex
+   plugins (`plugins/telegraph-protocol`, `plugins/telegraph`, `plugins/codex`: their version and the npm version they run) in step. CI fails if they ever disagree.
 
 2. Get the PR reviewed and merge it. **The approved PR is the approval to publish.**
 
@@ -43,7 +43,7 @@ Nothing is published from anyone's own computer, and no publish token is used.
 
 4. Watch the run. Its summary has a row per channel. A failure also opens an issue named `Release v<version> failed`.
 
-   The Claude Code and Copilot plugins read their npm version from `main`, so from the merge until npm has the version,
+   The Claude Code, Copilot and Codex plugins read their npm version from `main`, so from the merge until npm has the version,
    a new or updated plugin cannot start. That is a few minutes on a good run. If the run stops before the npm publish,
    fix it and rerun at once, or revert the release PR.
 
@@ -175,8 +175,8 @@ So after a partial failure, fix the cause and rerun the workflow from the Action
    mcp-publisher status --status deprecated io.github.telegraphprotocol/telegraph <bad version>
    ```
 
-4. **Publish a corrective version.** Fix the problem, then release the next patch version as usual. The Claude Code and
-   Copilot plugins pin the version on `main`, so steps 1 and 2 do not reach them and only this step does. If the fix takes
+4. **Publish a corrective version.** Fix the problem, then release the next patch version as usual. The Claude Code,
+   Copilot and Codex plugins pin the version on `main`, so steps 1 and 2 do not reach them and only this step does. If the fix takes
    time, revert the bad change and release that as the patch at once.
 5. **Never unpublish.** It breaks everyone who pinned that version. A version that must not be used gets
    `npm deprecate` with the reason.
@@ -223,6 +223,31 @@ npx skills add telegraphprotocol/telegraph-mcp --skill anjoman
 
 **ClawHub** (OpenClaw's registry) takes a publish from the CLI. See
 [`submissions/openclaw/README.md`](./submissions/openclaw/README.md).
+
+---
+
+## The n8n node
+
+[`n8n-nodes-telegraph`](./n8n-nodes-telegraph) is its own npm package, `@telegraphprotocol/n8n-nodes-telegraph`, with its own
+version. The MCP release does not touch it.
+
+1. Raise `version` in `n8n-nodes-telegraph/package.json` and its lock file in a PR, and merge it once approved.
+2. In GitHub, open **Actions**, **Publish the n8n node**, **Run workflow**, on `main`. It publishes with provenance, which
+   n8n requires.
+
+npm sets up Trusted Publishing only for a package that exists. So for the first release only, add a short-lived npm token
+as the secret `N8N_NPM_TOKEN` in the `release` environment. Then add this repository and `n8n-publish.yml` as the package's
+trusted publisher, delete the secret and revoke the token.
+
+## Store plugins
+
+| Folder | Store | How an update reaches it |
+|---|---|---|
+| `plugins/codex`, listed in `.agents/plugins/marketplace.json` | users add this repository in Codex | from `main` |
+| `plugins/cursor`, listed in `.cursor-plugin/marketplace.json` | the form at cursor.com/marketplace/publish | from this repository, after Cursor's review |
+| `plugins/grok` | a PR to `xai-org/plugin-marketplace` with `"path": "plugins/grok"` | the catalog pins a commit: send a new PR to move it |
+
+Cursor and Grok use the hosted server, so they pin no npm version.
 
 ---
 

@@ -1,0 +1,20 @@
+{
+  "name": "telegraph",
+  "interface": {
+    "displayName": "Telegraph"
+  },
+  "plugins": [
+    {
+      "name": "telegraph",
+      "source": {
+        "source": "local",
+        "path": "./plugins/codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Data & Analytics"
+    }
+  ]
+}

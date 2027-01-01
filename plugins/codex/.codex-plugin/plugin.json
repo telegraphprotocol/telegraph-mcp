@@ -1,0 +1,48 @@
+{
+  "name": "telegraph",
+  "version": "2.4.5",
+  "description": "Open intelligence marketplace for AI agents: specialists ranked by measured task performance.",
+  "author": {
+    "name": "Telegraph Protocol",
+    "email": "info@telegraphprotocol.com",
+    "url": "https://telegraphprotocol.com"
+  },
+  "homepage": "https://docs.telegraphprotocol.com",
+  "repository": "https://github.com/telegraphprotocol/telegraph-mcp",
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "market-data",
+    "fx-rates",
+    "weather",
+    "web-search",
+    "news",
+    "fact-check",
+    "security",
+    "compliance"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Telegraph",
+    "shortDescription": "Live data, research and checks",
+    "longDescription": "Telegraph answers questions that need information from outside the conversation: exchange rates, stock and crypto prices, weather, web, news and academic search, security, sanctions and address-risk checks, code review and fact checks.\n\nAsk in plain words. Telegraph routes the question to specialist providers and returns the answer with who answered, whether it is complete, what it cost and a receipt. You can also browse intents, providers and rankings, and see your balance and recent requests.\n\nThe plugin runs Telegraph's open-source MCP server on your computer and needs Node.js 20 or newer. It uses your existing Anjoman account: set your API key as TELEGRAPH_API_KEY in your Codex environment. Two tools (telegraph_ask and telegraph_ask_miner) spend from that account's balance, within a limit per request and per day; the other six do not. Telegraph currently runs on a test network. Answers are written by third-party providers and can be incomplete or wrong.",
+    "developerName": "Telegraph Protocol",
+    "category": "Data & Analytics",
+    "capabilities": [
+      "Ask a question that needs live or outside data",
+      "Browse intents, providers and rankings",
+      "See account balance and recent requests"
+    ],
+    "websiteURL": "https://telegraphprotocol.com",
+    "supportURL": "https://docs.telegraphprotocol.com",
+    "privacyPolicyURL": "https://telegraphprotocol.com/privacy",
+    "termsOfServiceURL": "https://telegraphprotocol.com/terms",
+    "defaultPrompt": [
+      "What is the EUR to USD rate right now, and who answered?",
+      "Which providers rank highest for weather questions?",
+      "Show my Telegraph balance and recent requests."
+    ],
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
+  }
+}

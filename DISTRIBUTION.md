@@ -36,12 +36,15 @@ npm, the registry and the GitHub release were checked on 21 December 2026, the r
 | **Cline marketplace** | — | an issue on `cline/mcp-marketplace` with a 400×400 logo | **not submitted** |
 | **mcpservers.org** | — | a form; free with review, or paid for a faster one | **not submitted** |
 | **Smithery (now part of Arcade)** | — | was `smithery.yaml` plus a CLI publish | **check the current process first;** its docs moved |
-| **Cursor directory** | — | unknown | **not checked** |
+| **Cursor marketplace** | — | a form; reads `plugins/cursor` here | **not submitted** |
 | **mcp.so** | — | paid submission ($69) | not planned unless the team wants it |
 | **Claude and ChatGPT directories** | — | remote servers only | parked: needs the hosted server, and they do not allow money transfers |
 | **skills.sh** (Anjoman skill) | [repo page](https://skills.sh/telegraphprotocol/telegraph-mcp) | listed from installs made with the skills CLI | no submission step; `skills.sh.json` groups it. Still shows the removed `telegraph` skill |
 | **LobeHub** | [listing](https://lobehub.com/mcp/telegraphprotocol-telegraph-mcp) | its own publish flow, or a claim | **out of date:** named `@telegraph/mcp-server`, with the old wallet settings |
 | **ClawHub** (Anjoman skill) | — | `clawhub skill publish` | **not published.** `submissions/openclaw/README.md` is the playbook |
+| **Codex** | users add this repository | `.agents/plugins/marketplace.json`, from `main` | works once this is on `main` |
+| **Grok marketplace** | — | pull request to `xai-org/plugin-marketplace`, pinned to a commit of `plugins/grok` | **not submitted** |
+| **n8n** | — | npm package `@telegraphprotocol/n8n-nodes-telegraph`, then n8n's Creator Portal | **not published** |
 
 ## Rules for any new listing
 

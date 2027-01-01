@@ -22,7 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       # One version for the release: package.json, package-lock.json, server.json, manifest.json,
-      # gemini-extension.json, .antigravity-plugin/plugin.json and the Claude Code and Copilot plugins.
+      # gemini-extension.json, .antigravity-plugin/plugin.json and the Claude Code, Copilot and Codex plugins.
       - run: node scripts/version.mjs
       - run: npm test
       # The published package must carry the built code and the guides the docs tool reads.
@@ -45,6 +45,23 @@ jobs:
         run: |
           { echo '## npm audit (production dependencies)'; echo '```'; npm audit --omit=dev || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           npm audit --omit=dev --audit-level=critical
+
+  # The n8n node is its own npm package, with its own dependencies.
+  n8n:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: n8n-nodes-telegraph
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24 # as in n8n-publish.yml; npm 10 refuses this lock file
+          cache: npm
+          cache-dependency-path: n8n-nodes-telegraph/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
 
   docker:
     runs-on: ubuntu-latest

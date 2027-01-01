@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "telegraph": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@telegraphprotocol/telegraph-protocol-mcp@2.4.5"
+      ],
+      "cwd": ".",
+      "env": {
+        "TELEGRAPH_HOME": "./.telegraph"
+      },
+      "env_vars": [
+        "TELEGRAPH_API_KEY",
+        "TELEGRAPH_MAX_ASK_USD",
+        "TELEGRAPH_DAILY_LIMIT_USD"
+      ],
+      "startup_timeout_sec": 120,
+      "tool_timeout_sec": 150,
+      "tools": {
+        "telegraph_ask": {
+          "approval_mode": "prompt"
+        },
+        "telegraph_ask_miner": {
+          "approval_mode": "prompt"
+        }
+      }
+    }
+  }
+}

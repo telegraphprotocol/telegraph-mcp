@@ -44,7 +44,7 @@
     "dist",
     "guides",
     "README.md",
-    ".agents"
+    ".agents/skills"
   ],
   "engines": {
     "node": ">=20"
