@@ -1,11 +1,14 @@
 {
   "name": "telegraph",
-  "version": "2.4.4",
-  "description": "Gives your agent outside intelligence on demand: live data, research, security checks and specialist answers from ranked providers, paid from your Anjoman account.",
+  "version": "2.4.5",
+  "description": "Telegraph connects AI agents to an open marketplace of specialist intelligence through one MCP integration. Describe what you need with telegraph_ask; Telegraph selects providers ranked by independently measured task performance, can combine several for one objective, and returns who answered, what it cost and any gaps. Paid per request from an Anjoman account; discovery tools are free.",
   "mcpServers": {
     "telegraph": {
       "command": "npx",
-      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"],
+      "args": [
+        "-y",
+        "@telegraphprotocol/telegraph-protocol-mcp@latest"
+      ],
       "env": {
         "TELEGRAPH_API_KEY": "${TELEGRAPH_API_KEY}"
       }

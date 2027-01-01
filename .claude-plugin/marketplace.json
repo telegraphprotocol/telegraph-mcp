@@ -1,0 +1,15 @@
+{
+  "name": "telegraphprotocol",
+  "description": "Plugins from Telegraph Protocol",
+  "owner": {
+    "name": "Telegraph Protocol",
+    "email": "info@telegraphprotocol.com"
+  },
+  "plugins": [
+    {
+      "name": "telegraph-protocol",
+      "source": "./plugins/telegraph-protocol",
+      "description": "Telegraph connects AI agents to an open marketplace of specialist intelligence through one MCP integration. Describe what you need with telegraph_ask; Telegraph selects providers ranked by independently measured task performance, can combine several for one objective, and returns who answered, what it cost and any gaps. Paid per request from an Anjoman account; discovery tools are free."
+    }
+  ]
+}

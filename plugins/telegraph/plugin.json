@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "telegraph",
+  "version": "2.4.5",
+  "description": "Telegraph connects AI agents to an open marketplace of specialist intelligence through one MCP integration. Describe what you need with telegraph_ask; Telegraph selects providers ranked by independently measured task performance, can combine several for one objective, and returns who answered, what it cost and any gaps. Paid per request from an Anjoman account; discovery tools are free.",
+  "author": {
+    "name": "Telegraph Protocol",
+    "url": "https://telegraphprotocol.com"
+  },
+  "homepage": "https://docs.telegraphprotocol.com",
+  "repository": "https://github.com/telegraphprotocol/telegraph-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "research",
+    "real-time-data",
+    "fact-check",
+    "security"
+  ]
+}

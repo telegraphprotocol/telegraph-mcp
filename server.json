@@ -3,7 +3,7 @@
   "name": "io.github.telegraphprotocol/telegraph",
   "title": "Telegraph Protocol",
   "websiteUrl": "https://anjoman.ai",
-  "description": "Outside intelligence on demand for agents: live data, research and checks from ranked providers.",
+  "description": "Open intelligence marketplace for AI agents: specialists ranked by measured task performance.",
   "repository": {
     "url": "https://github.com/telegraphprotocol/telegraph-mcp",
     "source": "github"
@@ -67,6 +67,29 @@
           "description": "max_budget_usdc each ask sends, in micro-USDC, the first call included. Default 260000; 0 asks one miner only.",
           "isRequired": false,
           "format": "string"
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.telegraphprotocol.com",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Your Anjoman API key, from https://anjoman.ai/dashboard/api-keys",
+          "isRequired": true,
+          "isSecret": true,
+          "value": "Bearer {TELEGRAPH_API_KEY}",
+          "variables": {
+            "TELEGRAPH_API_KEY": {
+              "description": "An Anjoman API key (anjoman_…), from https://anjoman.ai/dashboard/api-keys. Paid asks are charged to that account.",
+              "isRequired": true,
+              "isSecret": true,
+              "format": "string"
+            }
+          }
         }
       ]
     }

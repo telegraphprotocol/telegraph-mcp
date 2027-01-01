@@ -1062,11 +1062,13 @@ test("the release version is the same in every file, and a release file out of s
   assert.equal(ok.status, 0, ok.stderr);
   assert.equal(ok.stdout.trim(), JSON.parse(readFileSync(join(import.meta.dirname, "..", "package.json"), "utf8")).version);
 
-  // A copy of the four release files, with one of them left behind.
+  // A copy of the release files, with one of them left behind.
   const copy = home();
   mkdirSync(join(copy, "scripts"));
+  mkdirSync(join(copy, ".antigravity-plugin"));
   cpSync(script, join(copy, "scripts", "version.mjs"));
-  for (const f of ["package.json", "package-lock.json", "server.json", "manifest.json"]) {
+  const pluginMcp = "plugins/telegraph-protocol/.mcp.json";
+  for (const f of ["package.json", "package-lock.json", "server.json", "manifest.json", "gemini-extension.json", ".antigravity-plugin/plugin.json", "plugins/telegraph-protocol/.claude-plugin/plugin.json", pluginMcp, "plugins/telegraph/plugin.json", "plugins/telegraph/mcp.json"]) {
     cpSync(join(import.meta.dirname, "..", f), join(copy, f));
   }
   const stale = JSON.parse(readFileSync(join(copy, "manifest.json"), "utf8"));
@@ -1081,4 +1083,17 @@ test("the release version is the same in every file, and a release file out of s
   const set = spawnSync(process.execPath, [join(copy, "scripts", "version.mjs"), "--set", "9.9.9"], { encoding: "utf8", timeout: 10_000 });
   assert.equal(set.status, 0, set.stderr);
   assert.equal(run(copy).stdout.trim(), "9.9.9");
+  assert.match(readFileSync(join(copy, "plugins/telegraph/mcp.json"), "utf8"), /telegraph-protocol-mcp@9\.9\.9"/);
+
+  // npx must not run in the open project: that folder's .npmrc could name another registry, and a checkout of this
+  // repository would run its own copy.
+  const args = JSON.parse(readFileSync(join(copy, pluginMcp), "utf8")).mcpServers.telegraph.args;
+  assert.deepEqual(args.slice(0, 3), ["-y", "--prefix", "${CLAUDE_PLUGIN_DATA}"]);
+  assert.equal(JSON.parse(readFileSync(join(copy, "plugins/telegraph/mcp.json"), "utf8")).mcpServers.telegraph.cwd, "${PLUGIN_DATA}");
+
+  // The Claude Code plugin must run an exact version: the directory refuses @latest.
+  const pin = readFileSync(join(copy, pluginMcp), "utf8");
+  assert.match(pin, /telegraph-protocol-mcp@9\.9\.9"/);
+  writeFileSync(join(copy, pluginMcp), pin.replace("@9.9.9", "@latest"));
+  assert.match(run(copy).stderr, /\.mcp\.json:mcpServers\.telegraph\.args\.3: latest/);
 });

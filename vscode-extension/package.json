@@ -1,0 +1,55 @@
+{
+  "name": "telegraph",
+  "displayName": "Telegraph MCP",
+  "description": "Telegraph connects AI agents to an open marketplace of specialist intelligence through one MCP integration. Describe what you need with telegraph_ask; Telegraph selects providers ranked by independently measured task performance, can combine several for one objective, and returns who answered, what it cost and any gaps. Paid per request from an Anjoman account; discovery tools are free.",
+  "version": "1.0.0",
+  "publisher": "telegraphprotocol",
+  "license": "MIT",
+  "icon": "icon.png",
+  "homepage": "https://docs.telegraphprotocol.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/telegraphprotocol/telegraph-mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/telegraphprotocol/telegraph-mcp/issues"
+  },
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "categories": [
+    "AI",
+    "Chat"
+  ],
+  "keywords": [
+    "mcp",
+    "copilot",
+    "research",
+    "real-time-data",
+    "fact-check"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "telegraph.setApiKey",
+        "title": "Set API Key",
+        "category": "Telegraph"
+      },
+      {
+        "command": "telegraph.removeApiKey",
+        "title": "Remove API Key",
+        "category": "Telegraph"
+      }
+    ],
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "telegraph",
+        "label": "Telegraph"
+      }
+    ]
+  }
+}

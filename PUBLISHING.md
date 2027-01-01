@@ -21,18 +21,19 @@ Nothing is published from anyone's own computer, and no publish token is used.
 1. Open a release PR from a branch:
 
    ```bash
-   node scripts/version.mjs --set 2.5.0     # writes all four release files
+   node scripts/version.mjs --set 2.5.0     # writes every release file
    npm install --package-lock-only          # only if dependencies changed
    git commit -am "Release 2.5.0"
    ```
 
-   `scripts/version.mjs` keeps `package.json`, `package-lock.json`, `server.json` (two fields) and `manifest.json` in
-   step. CI fails if they ever disagree.
+   `scripts/version.mjs` keeps `package.json`, `package-lock.json`, `server.json` (two fields), `manifest.json`,
+   `gemini-extension.json`, `.antigravity-plugin/plugin.json` and the Claude Code and Copilot plugins
+   (`plugins/telegraph-protocol`, `plugins/telegraph`: their version and the npm version they run) in step. CI fails if they ever disagree.
 
 2. Get the PR reviewed and merge it. **The approved PR is the approval to publish.**
 
 3. The release workflow starts on the merge. It:
-   - checks the four files agree, runs `npm ci`, the full test suite, and the dependency audit;
+   - checks the release files agree, runs `npm ci`, the full test suite, and the dependency audit;
    - packs the npm tarball, checks it carries `dist/`, `guides/` and `mcpName`;
    - installs that tarball in an empty folder, starts it as an MCP client would and checks it reports the right version
      and all 8 tools;
@@ -42,10 +43,16 @@ Nothing is published from anyone's own computer, and no publish token is used.
 
 4. Watch the run. Its summary has a row per channel. A failure also opens an issue named `Release v<version> failed`.
 
+   The Claude Code and Copilot plugins read their npm version from `main`, so from the merge until npm has the version,
+   a new or updated plugin cannot start. That is a few minutes on a good run. If the run stops before the npm publish,
+   fix it and rerun at once, or revert the release PR.
+
 ### Prereleases
 
 A version with a dash is a prerelease: `2.5.0-rc.1`. It is published to npm under the **`next`** tag, the GitHub release
 is marked pre-release, and the MCP Registry is skipped. `latest` never moves. Use one to try a release end to end.
+
+The plugins are the exception: they follow `main`, so merging a prerelease gives it to every plugin user who updates.
 
 ```bash
 npx -y @telegraphprotocol/telegraph-protocol-mcp@next
@@ -168,7 +175,9 @@ So after a partial failure, fix the cause and rerun the workflow from the Action
    mcp-publisher status --status deprecated io.github.telegraphprotocol/telegraph <bad version>
    ```
 
-4. **Publish a corrective version.** Fix the problem, then release the next patch version as usual.
+4. **Publish a corrective version.** Fix the problem, then release the next patch version as usual. The Claude Code and
+   Copilot plugins pin the version on `main`, so steps 1 and 2 do not reach them and only this step does. If the fix takes
+   time, revert the bad change and release that as the patch at once.
 5. **Never unpublish.** It breaks everyone who pinned that version. A version that must not be used gets
    `npm deprecate` with the reason.
 
