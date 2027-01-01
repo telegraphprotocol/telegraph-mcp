@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Config, KeyPayment } from "./config.js";
+import { forgetKey } from "./oauth.js";
 import { Dedupe, SpendLog, requestKey } from "./limits.js";
 
 // Key mode: asks go through the user's Anjoman account, which pays for them itself — from its escrow balance, or
@@ -21,14 +22,16 @@ const RETRY_KEY_MS = 10 * 60_000;
 const FLOOR_USD = 0.01; // the network's price for a single miner call
 
 /** What the user allows this account to spend, per ask and in a day. */
-export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd" | "maxBudgetUsdc" | "hosted">;
+export type KeyLimits = Pick<Config, "home" | "maxAskUsd" | "dailyLimitUsd" | "maxBudgetUsdc" | "hosted" | "account">;
 
 // One account object per key (and home folder), kept across requests: a hosted server builds a new MCP server for
 // every request, and its repeat guard and retry keys must outlive that request without ever crossing to another key.
+// Someone signed in gets a new key every few minutes, so their object is found by account. Several apps of one account
+// share it, each through its own view with its own key: one app's ask must never go out with another's.
 const accounts = new Map<string, AnjomanApi>();
 const MAX_ACCOUNTS = 1_000;
-export function accountFor(cfg: KeyLimits & Pick<Config, "apiUrl" | "apiKey">): AnjomanApi {
-  const id = createHash("sha256").update(`${cfg.apiUrl}\n${cfg.apiKey}\n${cfg.home}`).digest("hex");
+export function accountFor(cfg: KeyLimits & Pick<Config, "apiUrl" | "apiKey" | "account">): AnjomanApi {
+  const id = createHash("sha256").update(`${cfg.apiUrl}\n${cfg.account ?? cfg.apiKey}\n${cfg.home}`).digest("hex");
   let a = accounts.get(id);
   if (a) accounts.delete(id); // re-added below, so the Map's order is last use and the busiest keys stay
   else {
@@ -36,7 +39,7 @@ export function accountFor(cfg: KeyLimits & Pick<Config, "apiUrl" | "apiKey">): 
     a = new AnjomanApi(cfg.apiUrl, cfg.apiKey!, cfg);
   }
   accounts.set(id, a);
-  return a;
+  return a.key === cfg.apiKey ? a : Object.create(a, { key: { value: cfg.apiKey } });
 }
 
 /**
@@ -70,7 +73,7 @@ export class AnjomanApi {
 
   constructor(
     private baseUrl: string,
-    private key: string,
+    readonly key: string,
     private limits: KeyLimits,
   ) {
     this.spent = new SpendLog(limits.home);
@@ -104,7 +107,7 @@ export class AnjomanApi {
       daily_limit_usd: this.limits.dailyLimitUsd > 0 ? this.limits.dailyLimitUsd : "none",
       ask_budget_usd: this.budgetUsd() ?? "none (one miner answers)",
       counted_by: (this.limits.hosted
-        ? "this hosted server, per API key. The account itself has no daily limit. "
+        ? "this hosted server, per account for people who signed in and per API key otherwise. The account itself has no daily limit. "
         : "this MCP server (TELEGRAPH_DAILY_LIMIT_USD), in TELEGRAPH_HOME/spend.json. Every app pointed at the " +
           "same home folder shares this count; apps given different home folders each keep their own, and the account " +
           "itself has no daily limit. ") +
@@ -131,6 +134,9 @@ export class AnjomanApi {
     const ask = requestKey(path, body);
     // A reply that arrived is an answer: the engine throws on anything it refused.
     const { value, repeated } = await this.dedupe.run(ask, () => true, () => this.count(ask, costOf, run, accountDedupes, capUsd));
+    // The repeat guard is shared by every app of a signed-in account, and this app may have been disconnected since its
+    // key was given. A repeat never reaches the account API by itself, so the key is checked first: a dead one throws.
+    if (repeated && this.limits.account) await this.request("GET", "/asks/summary");
     return repeated ? { ...value, repeated: true } : value;
   }
 
@@ -154,7 +160,7 @@ export class AnjomanApi {
     if (!ok) {
       throw new Error(
         `Today's asks have cost $${today}; this one (up to $${hold}) would pass the $${l.dailyLimitUsd} daily limit ` +
-          (l.hosted ? "(this hosted server's limit per key). " : "(TELEGRAPH_DAILY_LIMIT_USD). ") +
+          (l.hosted ? "(this hosted server's limit per signed-in account or API key). " : "(TELEGRAPH_DAILY_LIMIT_USD). ") +
           "Nothing was asked and nothing was paid. An ask whose answer never arrived " +
           "keeps its whole hold, since the account may have been billed for it. telegraph_account shows the count, " +
           "which resets at midnight UTC.",
@@ -220,6 +226,7 @@ export class AnjomanApi {
     } catch {
       parsed = { message: text.slice(0, 300) };
     }
+    if (res.status === 401) forgetKey(this.key);
     if (!res.ok) {
       const message = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message || parsed.error || `status ${res.status}`;
       // Capped: the API passes the node's and the miners' own words on. The status is kept

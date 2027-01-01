@@ -160,8 +160,7 @@ claude mcp add --transport http telegraph https://<your-host>/mcp --header "Auth
 - Each key gets its own repeat guard, retry keys and daily count (`TELEGRAPH_DAILY_LIMIT_USD`, kept under `TELEGRAPH_HOME/keys/`), so one user never sees or pays for another's ask. Logs show a short hash of the key, never the key.
 - Run one copy behind TLS, with a proxy read timeout of at least 120 seconds and no buffering of `text/event-stream`. Keys are sent on every request, so plain HTTP must never face the internet.
 - On a server, put a TLS proxy in front. With Caddy the whole site file is `mcp.example.com { reverse_proxy 127.0.0.1:3000 { flush_interval -1 } }` (Caddy gets the certificate itself), and the container runs with `-p 127.0.0.1:3000:3000 -e TELEGRAPH_TRUST_PROXY=1` so only the proxy can reach it and refused keys are counted per caller (from `X-Forwarded-For`), not for the proxy as a whole. `X-Forwarded-For` is only read from loopback or private addresses (where the proxy or Docker's port mapping connects from), so a caller reaching an open port cannot pick its own address.
-- When the address is fixed, add it to `server.json` as a `remotes` entry (`streamable-http`, header `Authorization`, secret) so the MCP Registry lists the hosted server next to the npm package.
-- Clients that cannot set a header (claude.ai on the web, ChatGPT) need OAuth, which is not offered yet.
+- Clients that cannot set a header (claude.ai on the web, ChatGPT) sign in with OAuth instead of a key. Set `TELEGRAPH_PUBLIC_URL` (this server's address, no trailing slash) and `TELEGRAPH_OAUTH_SECRET` (the account API's `OAUTH_MCP_SECRET`) to turn it on; `TELEGRAPH_API_URL` must then be the account API's public address. The server then serves `/.well-known/oauth-protected-resource`, and its `401` points there. API keys keep working. Limits and the daily count are per account for people who sign in.
 
 ## Make it your agent's default
 

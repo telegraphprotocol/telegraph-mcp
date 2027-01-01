@@ -6,6 +6,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Config } from "./config.js";
 import { Payer, type PaidResponse } from "./pay.js";
 import { Chain } from "./chain.js";
+import { SCOPE } from "./oauth.js";
 import { accountFor, paymentFields, type EngineResult } from "./api.js";
 import { cached, getJson } from "./http.js";
 import { loadGuides, searchGuides } from "./docs.js";
@@ -152,6 +153,12 @@ export function minerKey(given: string, listed: any[], direct: boolean): string 
 }
 
 export function registerTools(server: McpServer, cfg: Config): Payer | undefined {
+  if (cfg.oauth) {
+    // ChatGPT reads from each tool that it needs a signed-in user.
+    const register = server.registerTool.bind(server) as (name: string, def: { _meta?: object }, run: unknown) => unknown;
+    server.registerTool = ((name: string, def: { _meta?: object }, run: unknown) =>
+      register(name, { ...def, _meta: { ...def._meta, securitySchemes: [{ type: "oauth2", scopes: [SCOPE] }] } }, run)) as typeof server.registerTool;
+  }
   // With an API key, asks go through the user's Anjoman account, which pays for them: the wallet is not used.
   const api = cfg.apiKey ? accountFor(cfg) : undefined;
   const payer = cfg.privateKey && !api && !cfg.hosted ? new Payer(cfg, cfg.privateKey) : undefined;

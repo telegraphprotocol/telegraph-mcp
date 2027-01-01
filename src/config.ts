@@ -22,6 +22,8 @@ export interface Config {
   apiUrl: string; // where the key is used
   keyPayment: KeyPayment; // how a key's asks are paid unless a call says otherwise
   hosted?: boolean; // served over HTTP to many users, each with their own key (src/http-server.ts)
+  account?: string; // hosted, signed in with OAuth: whose key apiKey is, as that key is a short-lived one
+  oauth?: { publicUrl: string; secret: string }; // hosted: people may also sign in with their Anjoman account (src/oauth.ts)
 }
 
 // An Anjoman API key. Keys made before the prefix changed start with tgk_ and still work.
@@ -74,6 +76,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const keyPayment = (env.TELEGRAPH_KEY_PAYMENT || "escrow").trim().toLowerCase() as KeyPayment;
   if (!KEY_PAYMENTS.includes(keyPayment)) throw new Error("TELEGRAPH_KEY_PAYMENT must be escrow, solana or evm");
+  const publicUrl = env.TELEGRAPH_PUBLIC_URL || "";
+  const oauthSecret = env.TELEGRAPH_OAUTH_SECRET || "";
+  if (publicUrl && !(URL.canParse(publicUrl) && new URL(publicUrl).origin === publicUrl)) {
+    throw new Error("TELEGRAPH_PUBLIC_URL must be this server's address with no path or trailing slash, such as https://mcp.example.com");
+  }
+  if (!publicUrl !== !oauthSecret) throw new Error("TELEGRAPH_PUBLIC_URL and TELEGRAPH_OAUTH_SECRET must be set together");
   const diamond = env.TELEGRAPH_DIAMOND || DEFAULTS.diamond;
   if (!/^0x[0-9a-fA-F]{40}$/.test(diamond)) throw new Error("TELEGRAPH_DIAMOND must be an address");
   return {
@@ -91,5 +99,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     apiKey: apiKey || undefined,
     apiUrl: (env.TELEGRAPH_API_URL || DEFAULTS.apiUrl).replace(/\/+$/, ""),
     keyPayment,
+    oauth: publicUrl ? { publicUrl, secret: oauthSecret } : undefined,
   };
 }

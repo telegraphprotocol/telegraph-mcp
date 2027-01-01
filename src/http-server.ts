@@ -3,11 +3,13 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { API_KEY_RE, type Config } from "./config.js";
+import { challenge, isChecked, resourceMetadata, signedIn } from "./oauth.js";
 import { createServer, INSTRUCTIONS, TITLE, VERSION, WEBSITE } from "./tools.js";
 
 // Hosted: one process serves many users over Streamable HTTP. Each request carries the user's own Anjoman API key
 // (Authorization: Bearer anjoman_…) and gets its own MCP server built for that key, so nothing one user does reaches
-// another. Key mode only: no wallet, no deposit tool, and never an operator key standing in for a missing one.
+// another. With OAuth set up, the bearer may also be a token from signing in (src/oauth.ts).
+// Key mode only: no wallet, no deposit tool, and never an operator key standing in for a missing one.
 
 const MAX_BODY = 1_000_000; // bytes of one request
 const keyId = (key: string) => createHash("sha256").update(key).digest("hex");
@@ -20,6 +22,9 @@ const keyId = (key: string) => createHash("sha256").update(key).digest("hex");
 const VALID_MS = 10 * 60_000;
 const INVALID_MS = 60_000;
 const MAX_REFUSED_PER_MIN = 20;
+// Tokens from signing in are counted apart and far higher: everyone using Claude or ChatGPT comes from a few of their
+// addresses, and each sends an expired token about once an hour before it renews.
+const MAX_REFUSED_TOKENS_PER_MIN = 300;
 const checked = new Map<string, { ok: boolean; until: number; pending?: Promise<boolean> }>();
 const refused = new Map<string, { n: number; since: number }>();
 
@@ -51,9 +56,9 @@ async function keyIsLive(apiUrl: string, key: string): Promise<boolean | "unreac
   }
 }
 
-function tooManyRefused(ip: string): boolean {
+function tooManyRefused(ip: string, max = MAX_REFUSED_PER_MIN): boolean {
   const r = refused.get(ip);
-  return !!r && Date.now() - r.since < 60_000 && r.n >= MAX_REFUSED_PER_MIN;
+  return !!r && Date.now() - r.since < 60_000 && r.n >= max;
 }
 function noteRefused(ip: string) {
   const r = refused.get(ip);
@@ -115,6 +120,8 @@ async function handle(base: Config, req: IncomingMessage, res: ServerResponse, t
   const path = (req.url || "/").split("?")[0];
   if (req.method === "GET" && path === "/health") return send(res, 200, { ok: true, version: VERSION });
   if (req.method === "GET" && path === "/.well-known/mcp/server-card.json") return send(res, 200, serverCard());
+  const metadata = req.method === "GET" && resourceMetadata(base, path);
+  if (metadata) return send(res, 200, metadata);
   // The MCP endpoint answers at /mcp and at the root, so a bare host URL works too.
   if (path !== "/mcp" && path !== "/") return send(res, 404, { error: "Not found. MCP clients connect to POST /mcp with an Anjoman API key." });
   if (req.method !== "POST") {
@@ -124,6 +131,8 @@ async function handle(base: Config, req: IncomingMessage, res: ServerResponse, t
 
   const key = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || "")?.[1];
   let live: boolean | "unreachable" = false;
+  let account: string | undefined; // set when the person signed in rather than sent a key
+  let apiKey = key;
   if (key && API_KEY_RE.test(key)) {
     if (knownGood(key)) live = true;
     else {
@@ -133,12 +142,26 @@ async function handle(base: Config, req: IncomingMessage, res: ServerResponse, t
       live = await keyIsLive(base.apiUrl, key);
       if (live !== false) forgive(ip);
     }
+  } else if (key && base.oauth) {
+    const from = `token:${callerAddress(req, trustProxy)}`;
+    const known = isChecked(key);
+    if (!known) {
+      if (tooManyRefused(from, MAX_REFUSED_TOKENS_PER_MIN)) return send(res, 429, rpcError(-32002, "Too many new sign-ins to check from this address. Wait a minute."));
+      noteRefused(from); // before the check, as above
+    }
+    const found = await signedIn(base, key);
+    if (!known && found !== false) forgive(from);
+    if (typeof found === "object") {
+      ({ account, key: apiKey } = found);
+      live = true;
+    } else live = found;
   }
-  if (live === "unreachable") return send(res, 503, rpcError(-32003, "Could not confirm the API key with Anjoman just now. Try again shortly."));
+  if (live === "unreachable") return send(res, 503, rpcError(-32003, "Could not confirm the sign-in with Anjoman just now. Try again shortly."));
   if (!key || !live) {
     res.setHeader(
       "WWW-Authenticate",
-      'Bearer realm="telegraph", error="invalid_token", error_description="An Anjoman API key is needed: create one at https://anjoman.ai/dashboard/api-keys"',
+      'Bearer realm="telegraph", error="invalid_token", error_description="An Anjoman API key is needed: create one at https://anjoman.ai/dashboard/api-keys"' +
+        challenge(base, path),
     );
     return send(
       res,
@@ -162,14 +185,16 @@ async function handle(base: Config, req: IncomingMessage, res: ServerResponse, t
     return send(res, 400, rpcError(-32700, "Parse error: the body is not JSON."));
   }
 
-  // This user's own config: their key, a home folder of their own for the daily count, no wallet of any kind.
+  // This user's own config: their key (or the one their sign-in was given), a home folder of their own for the daily
+  // count, no wallet of any kind.
   const cfg: Config = {
     ...base,
-    apiKey: key,
+    apiKey,
+    account,
     hosted: true,
     agentDeposit: false,
     privateKey: undefined,
-    home: join(base.home, "keys", keyId(key).slice(0, 32)),
+    home: join(base.home, "keys", keyId(account ? `account:${account}` : key).slice(0, 32)),
   };
   const { server } = createServer(cfg);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });

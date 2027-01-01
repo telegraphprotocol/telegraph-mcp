@@ -1,0 +1,66 @@
+Base: `main` @ `244d6e3`. People can sign in to the hosted server with their Anjoman account (OAuth), so Claude on the web and ChatGPT can connect. No version change.
+
+## 1. Problem
+
+The hosted server takes only an Anjoman API key in a header. Claude on the web and ChatGPT cannot send one: they connect by signing in (OAuth). So nobody can add `https://mcp.telegraphprotocol.com/mcp` there, and their directories do not take us.
+
+Example: add that address in Claude. It gets a `401` that names no sign-in server, and stops.
+
+## 2. Fix
+
+Hosted mode only, and **off until two settings are set**. The local npm server does not change. API keys keep working.
+
+- `src/oauth.ts` (new): the two metadata documents that say where to sign in, and the check of each token with the account API (`POST /oauth/exchange`). The app's own token is never used for asks: the account API gives back a key that lasts 10 minutes at most.
+- `src/http-server.ts`: a `401` names the metadata. A bearer that is not an API key is checked as a sign-in token. Refused tokens are remembered for a minute and limited to 300 a minute per address. API keys keep their limit of 20.
+- `src/api.ts`: the daily limit and the repeat guard follow the account, not the token, which changes every hour. Each connected app keeps its own key.
+- `src/tools.ts`: each tool says it needs a signed-in user (`securitySchemes`), which ChatGPT reads.
+- `src/config.ts`: `TELEGRAPH_PUBLIC_URL` and `TELEGRAPH_OAUTH_SECRET`. They must be set together.
+
+What was here before: hosted mode, API keys and their check. New: sign-in beside them.
+
+## 3. Flow
+
+```mermaid
+flowchart TD
+  subgraph Before
+    A1[Claude on the web, ChatGPT] --> A2[401: API key needed]
+    A2 --> A3[no way to sign in, stops]
+  end
+  subgraph After
+    B1[Claude on the web, ChatGPT] --> B2[401 names the sign-in server]
+    B2 --> B3[owner signs in to Anjoman and presses Connect]
+    B3 --> B4[MCP call with the app's token]
+    B4 --> B5[backend swaps it for a 10-minute key]
+    B5 --> B6[ask runs on the owner's account]
+  end
+```
+
+## 4. Requirements
+
+1. `/` and `/mcp` each have their own metadata document, since clients compare the address character by character.
+2. The app's token never leaves this server except to the account API's exchange.
+3. Two apps on one account share the daily limit, but one app's ask never goes out with the other's key.
+4. A token that is expired, revoked or made for another server gets a `401`. If the account API is down, it is a `503`.
+5. With the two settings empty, the server behaves as today.
+
+Pending: a try inside Claude and ChatGPT, which needs the deploy.
+
+## 5. Tests
+
+- `npm test`: 103 pass, 0 fail (92 before), macOS, Node 24.
+- `test/oauth.test.mjs` (new, 11 tests): the metadata, asks with the swapped key, a renewed token, two accounts kept apart, two apps of one account, a dead key, refused tokens, and API keys as before.
+- Red before green: the 3 newest tests fail with their fix switched off.
+- End to end on one Mac with the backend and the Anjoman site, using the MCP SDK's own OAuth client and Claude Code's real published document: 151 runs in a row passed. An API key was used the usual way in the same runs.
+
+## 6. Tested at
+
+- This branch, macOS (Apple silicon), Node 24. The account API and the site ran locally; the apps' client documents were the real published ones.
+- Not tested: inside Claude or ChatGPT, over HTTPS, a paid ask after signing in, many users at once.
+
+## 7. Rollout
+
+1. The backend PR (telegraph-backend) and the consent page (anjoman) are deployed first, and sign-in is switched on in the backend.
+2. Build a new image from `main`. Set `TELEGRAPH_PUBLIC_URL=https://mcp.telegraphprotocol.com` (no slash at the end) and `TELEGRAPH_OAUTH_SECRET`, the same value as the backend's `OAUTH_MCP_SECRET`. Restart.
+3. Check: `curl -s https://mcp.telegraphprotocol.com/.well-known/oauth-protected-resource/mcp` returns JSON with `"resource":"https://mcp.telegraphprotocol.com/mcp"`.
+4. Add the address in Claude and in ChatGPT, sign in, run a free tool, press Revoke, and check that it stops.
+5. Undo: empty the two settings and restart. API keys are not affected.
